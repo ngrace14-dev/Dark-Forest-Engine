@@ -318,7 +318,7 @@ body.df-in-opening #hud-root{visibility:hidden}
 #df-opening .fight i{display:block;height:8px;border:1px solid #8d877a;margin:3px 0 8px}
 #df-opening .fight u{display:block;height:100%;background:#d9481c}
 #df-opening .keys{position:absolute;left:14px;bottom:14px;font-size:12px;color:#cfc8ba;text-shadow:0 1px 3px #000;letter-spacing:1px}
-</style><div class="keys">WASD move &middot; Shift run &middot; J strike &middot; E speak &middot; Q crouch, or slide while running</div><div class="goal"></div><div class="fight" hidden></div><div class="say" hidden></div><div class="fade"></div><button>Skip the opening</button>`;
+</style><div class="keys">WASD move &middot; Shift run &middot; J strike &middot; 0 auto-dodge &middot; E speak &middot; Q crouch, or slide while running</div><div class="goal"></div><div class="fight" hidden></div><div class="say" hidden></div><div class="fade"></div><button>Skip the opening</button>`;
         document.body.appendChild(el);
         document.body.classList.add('df-in-opening');
         el.querySelector('button').addEventListener('click', () => this.skip());
@@ -667,7 +667,7 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.companion.goal = null;
         this.sound('scream');
         this.goal('Cut it down to half its strength, or run');
-        this.say('Companion', '"Are you mad? Watch its arms. Strike when it has swung!" [J to strike]', 4);
+        this.say('Companion', '"Are you mad? Watch its arms. Strike when it has swung!" [J to strike, Q to dodge]', 4);
         this.bars2();
     },
 
@@ -689,9 +689,13 @@ body.df-in-opening #hud-root{visibility:hidden}
         w.flinch = Math.max(0, (w.flinch || 0) - dt);
         if (w.swipe > 0) {
             w.swipe -= dt;
+            if (w.swipe <= 0.3 && !w.read) {
+                w.read = true;
+                if (Math.hypot(GameState.x - w.x, GameState.z - w.z) < 3.0 && !World3D.playerKinematics?.state?.dodge?.active) w.missed = AutoDodge.try({ x: w.x, z: w.z, name: 'its claws' });
+            }
             if (w.swipe <= 0) {
                 w.swipe = 0; w.recover = 1.2;
-                if (Math.hypot(GameState.x - w.x, GameState.z - w.z) < 3.0 && !(this.slide > 0)) {
+                if (Math.hypot(GameState.x - w.x, GameState.z - w.z) < 3.0 && !(this.slide > 0) && !w.missed && !World3D.playerKinematics?.state?.dodge?.active) {
                     this.wounds++;
                     World3D._shakeIntensity = 0.45;
                     this.sound('crash');
@@ -704,7 +708,7 @@ body.df-in-opening #hud-root{visibility:hidden}
         w.heading = Math.atan2(dx, dz);
         if (w.recover > 0) { w.recover -= dt; return; }
         if (d > 2.6) this.moveWendigo(GameState.x, GameState.z, 4.6, dt);
-        else { w.swipe = 1.0; this.sound('clash'); }
+        else { w.swipe = 1.0; w.read = w.missed = false; this.sound('clash'); }
     },
 
     fled() {
@@ -892,7 +896,7 @@ body.df-in-opening #hud-root{visibility:hidden}
         if (this.bound) return;
         this.bound = true;
         window.addEventListener('keydown', (e) => {
-            if (!this.active || e.code !== 'KeyQ') return;
+            if (!this.active || e.code !== 'KeyQ' || this.phase === 'fight') return;
             e.preventDefault(); e.stopImmediatePropagation();
             if (!e.repeat && GameState._sprinting) { this.slide = 0.75; GameState._dashTimer = 0.22; }
             GameState._crouched = true;

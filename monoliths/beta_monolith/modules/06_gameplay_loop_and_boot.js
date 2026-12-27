@@ -628,6 +628,7 @@ function bindBetaInputs() {
                 if (res?.ok) { BetaSFX.blink(); BetaUI.toast('🟣 Spawned Purple Pocket-Storage Portal (Party-Only · Scry [E])!'); }
                 else BetaUI.toast(res?.reason || 'Requires Max Innkeeper Rank & Ancient Tome.');
             })
+            .bindAction('Digit0', () => AutoDodge.toggle())
             .bindAction('Digit9', () => {
                 GameState.playerAutoBlock = !GameState.playerAutoBlock;
                 const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;

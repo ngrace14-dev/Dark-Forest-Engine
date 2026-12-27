@@ -88,6 +88,7 @@ const BetaUI = {
 
         const pills = [];
         if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
+        if (GameState.playerAutoDodge) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#06b6d4;">AUTO-DODGE [0]</span>`);
         if (GameState.playerAutoBlock) {
             const blkProf = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
             const pctStr = blkProf ? ` ${Math.round(blkProf.effectiveChance * 100)}%` : '';

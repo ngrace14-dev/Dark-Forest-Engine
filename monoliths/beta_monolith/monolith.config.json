@@ -127,6 +127,7 @@
       "file": "05r_opening.js",
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift"
     },
+    { "file": "05s_auto_dodge.js", "summary": "Automatic dodge with proficiency odds and direction suggestion" },
     {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"

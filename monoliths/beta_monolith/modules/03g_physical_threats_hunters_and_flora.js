@@ -111,7 +111,9 @@ const HostileThreatsSystem = {
                     tx = px; tz = pz; spd = 3.6;
                     if (dPlayer < 2.2 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.2;
-                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
+                            events.push({ kind: 'THREAT_DODGED', threat: t, dmg: 0 });
+                        } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(t, 18);
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {
@@ -156,7 +158,9 @@ const HostileThreatsSystem = {
                     tx = px; tz = pz;
                     if (dPlayer < 3.4 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.4;
-                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
+                            events.push({ kind: 'THREAT_DODGED', threat: t, dmg: 0 });
+                        } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(t, 14, { attackKind: t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash' });
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {

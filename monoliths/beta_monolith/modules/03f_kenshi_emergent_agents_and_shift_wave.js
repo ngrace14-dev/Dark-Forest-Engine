@@ -255,7 +255,9 @@ const NavigationAgendaSystem = {
                     if (dPlayer < 2.3 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.4;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
-                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
+                            events.push({ kind: 'PREDATOR_DODGED', actor: a, dmg: 0 });
+                        } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(a, 10);
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {
@@ -291,7 +293,9 @@ const NavigationAgendaSystem = {
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
-                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
+                            events.push({ kind: 'PREDATOR_DODGED', actor: a, dmg: 0 });
+                        } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(a, 11);
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {
@@ -328,7 +332,9 @@ const NavigationAgendaSystem = {
                     if (dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
-                        if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
+                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
+                            events.push({ kind: 'PREDATOR_DODGED', actor: a, dmg: 0 });
+                        } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(a, 12);
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {
