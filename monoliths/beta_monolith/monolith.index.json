@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "edb32de5458dadf4",
+  "stateSignature": "e7e1da002cce3edd",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 161004,
+  "totalExportLines": 161007,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -362,10 +362,10 @@
     {
       "file": "modules/05x_armory.js",
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
-      "sourceLines": 119,
+      "sourceLines": 122,
       "exportLineRange": [
         159260,
-        159379
+        159382
       ]
     },
     {
@@ -373,8 +373,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 220,
       "exportLineRange": [
-        159381,
-        159601
+        159384,
+        159604
       ]
     },
     {
@@ -382,8 +382,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 136,
       "exportLineRange": [
-        159603,
-        159739
+        159606,
+        159742
       ]
     },
     {
@@ -391,8 +391,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1259,
       "exportLineRange": [
-        159741,
-        161000
+        159744,
+        161003
       ]
     }
   ]

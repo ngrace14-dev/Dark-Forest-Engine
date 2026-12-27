@@ -44,6 +44,9 @@ const Armory = {
         if (!id) { this.wearing = null; await world.loadSlotFromRegistry('seeker_player'); Wardrobe.body = null; return true; }
         const gltf = await this.load(id);
         if (!gltf?.scene || GameState.armorSet !== id) return false;
+        // the sets are rigged arms-out, so they need no hand-to-hip clean-up; that pass is tuned for bare slim arms and
+        // ties thick gauntlets and cuffs to the hips
+        gltf.scene.traverse((n) => { if (n.isSkinnedMesh) n.userData.dfeCleanWeights = true; });
         const old = world.customBindings.seeker_player?.root;
         if (old) world.scene.remove(old);
         kin.attachGlbModel(gltf, {});
