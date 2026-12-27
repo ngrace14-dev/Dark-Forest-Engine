@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "09e3d04d474ba357",
+  "stateSignature": "e3ae73db93bdfa28",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 158142,
+  "totalExportLines": 158147,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -137,19 +137,19 @@
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 3506,
+      "sourceLines": 3510,
       "exportLineRange": [
         147323,
-        150829
+        150833
       ]
     },
     {
       "file": "modules/05_ui_panels_and_modals.js",
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
-      "sourceLines": 2299,
+      "sourceLines": 2300,
       "exportLineRange": [
-        150831,
-        153130
+        150835,
+        153135
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 614,
       "exportLineRange": [
-        153132,
-        153746
+        153137,
+        153751
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        153748,
-        154244
+        153753,
+        154249
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 259,
       "exportLineRange": [
-        154246,
-        154505
+        154251,
+        154510
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 150,
       "exportLineRange": [
-        154507,
-        154657
+        154512,
+        154662
       ]
     },
     {
@@ -193,8 +193,8 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 327,
       "exportLineRange": [
-        154659,
-        154986
+        154664,
+        154991
       ]
     },
     {
@@ -202,8 +202,8 @@
       "summary": "Knockout, bleeding and permanent death",
       "sourceLines": 380,
       "exportLineRange": [
-        154988,
-        155368
+        154993,
+        155373
       ]
     },
     {
@@ -211,8 +211,8 @@
       "summary": "The character's life, told at death",
       "sourceLines": 175,
       "exportLineRange": [
-        155370,
-        155545
+        155375,
+        155550
       ]
     },
     {
@@ -220,8 +220,8 @@
       "summary": "Raids on the Crown's fuel and the sentence for failing",
       "sourceLines": 331,
       "exportLineRange": [
-        155547,
-        155878
+        155552,
+        155883
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Key light and real shadows, flame pools, cool fill and vignette",
       "sourceLines": 155,
       "exportLineRange": [
-        155880,
-        156035
+        155885,
+        156040
       ]
     },
     {
@@ -238,8 +238,8 @@
       "summary": "Worn armour as separate skinned pieces that can be put on and taken off",
       "sourceLines": 73,
       "exportLineRange": [
-        156037,
-        156110
+        156042,
+        156115
       ]
     },
     {
@@ -247,8 +247,8 @@
       "summary": "Meshy house copies and street props for the Capital",
       "sourceLines": 196,
       "exportLineRange": [
-        156112,
-        156308
+        156117,
+        156313
       ]
     },
     {
@@ -256,8 +256,8 @@
       "summary": "Meshy townsfolk models in place of the studio mannequins",
       "sourceLines": 310,
       "exportLineRange": [
-        156310,
-        156620
+        156315,
+        156625
       ]
     },
     {
@@ -265,8 +265,8 @@
       "summary": "Lighter copies of walls, paving and torches far from the player",
       "sourceLines": 44,
       "exportLineRange": [
-        156622,
-        156666
+        156627,
+        156671
       ]
     },
     {
@@ -274,8 +274,8 @@
       "summary": "Painted redwood forest floor, mixed in patches",
       "sourceLines": 47,
       "exportLineRange": [
-        156668,
-        156715
+        156673,
+        156720
       ]
     },
     {
@@ -283,8 +283,8 @@
       "summary": "Faint outline round the player, filled where hidden",
       "sourceLines": 59,
       "exportLineRange": [
-        156717,
-        156776
+        156722,
+        156781
       ]
     },
     {
@@ -292,8 +292,8 @@
       "summary": "Forest logs, stone and fern; textured capital monuments",
       "sourceLines": 157,
       "exportLineRange": [
-        156778,
-        156935
+        156783,
+        156940
       ]
     },
     {
@@ -301,8 +301,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1201,
       "exportLineRange": [
-        156937,
-        158138
+        156942,
+        158143
       ]
     }
   ]

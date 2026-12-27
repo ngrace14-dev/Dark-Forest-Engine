@@ -18,6 +18,7 @@ const BetaUI = {
             if (d < best.dist) best = { kind: h.kind === 'SANCTUARY' ? 'AEGIS_REST' : 'HOUSE', data: h, dist: d };
         }
         for (const [k, s] of Object.entries(SANCTUARIES)) {
+            if (k === 'epitaph' && !GameState.epitaphFound) continue;
             const d = Math.hypot(s.x - GameState.x, s.z - GameState.z);
             if (d < best.dist) best = { kind: k.toUpperCase(), data: s, dist: d };
         }
@@ -189,7 +190,7 @@ const BetaUI = {
             const ch = h.id === 'aethel' ? 'C' : (h.id === 'terminus' ? 'G' : (h.id === 'aegis_rest' ? 'A' : (h.blessed10 ? 'B' : 'h')));
             grid[mapY(h.z)][mapX(h.x)] = ch;
         });
-        grid[mapY(SANCTUARIES.epitaph.z)][mapX(SANCTUARIES.epitaph.x)] = 'E';
+        if (GameState.epitaphFound) grid[mapY(SANCTUARIES.epitaph.z)][mapX(SANCTUARIES.epitaph.x)] = 'E';
         grid[mapY(SANCTUARIES.world_tree.z)][mapX(SANCTUARIES.world_tree.x)] = 'T';
         grid[mapY(SANCTUARIES.beacon_city.z)][mapX(SANCTUARIES.beacon_city.x)] = 'O';
         if (typeof CoopSessionManager !== 'undefined') {
@@ -474,8 +475,8 @@ const BetaUI = {
         sWrap.className = 'grid-2';
         sWrap.innerHTML = `
             <div class="sub-card">
-                <div style="color:#fbbf24; font-weight:700;">EPITAPH (#21) & AEGI'S REST (4 PARAGONS)</div>
-                <div style="font-size:10px; color:#cbd5e1; margin:4px 0;">Epitaph Sigil: ${SANCTUARIES.epitaph.sigil}</div>
+                <div style="color:#fbbf24; font-weight:700;">${GameState.epitaphFound ? 'EPITAPH (#21) & ' : ''}AEGI'S REST (4 PARAGONS)</div>
+                ${GameState.epitaphFound ? `<div style="font-size:10px; color:#cbd5e1; margin:4px 0;">Epitaph Sigil: ${SANCTUARIES.epitaph.sigil}</div>` : ''}
                 <div style="font-size:10px; color:#94a3b8;">${SANCTUARIES.aegis_rest.paragons.map(p => `• <b>${p.name}</b>: ${p.discipline}`).join('<br>')}</div>
             </div>
             <div class="sub-card">
@@ -489,7 +490,7 @@ const BetaUI = {
             ['WARP AEGI\'S REST', () => { GameState.x = SANCTUARIES.aegis_rest.x; GameState.z = SANCTUARIES.aegis_rest.z; this.toast('Arrived at Aegis Rest (Origin Natives).'); }],
             ['WORLD-TREE SEED BARGAIN (POEM #9)', () => { GameState.x = -95; GameState.z = -20; GameState.heraldOfSeed = true; GameState.storyDensity += 10; this.toast('Pact sealed: You are a Herald of the Seed!'); }],
             ['300-GUARDIAN SIEGE / CAUSAL FRACTAL BLADE', () => { GameState.siegeActive = true; GameState.siegeWave++; GameState.fractalBladeUnlocked = true; GameState.beaconShattered = true; this.toast(`300-Guardian Siege Wave ${GameState.siegeWave} — Causal Fractal Blade & Beacon Core Shattered!`); }]
-        ].forEach(([lbl, fn]) => {
+        ].filter(([lbl]) => GameState.epitaphFound || !lbl.includes('EPITAPH')).forEach(([lbl, fn]) => {
             const b = document.createElement('button');
             b.className = 'btn-ui';
             b.style.margin = '3px 4px 0 0';

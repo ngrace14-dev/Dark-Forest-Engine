@@ -690,7 +690,8 @@ const World3D = {
             this.houseNodes.push({ house: h, group: g, mono, dome, barrierRing, perimeterRadius: R, barrierRadius, wallBoxes, solidBoxes });
         });
 
-        this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xfbbf24, 9, 'OCT');
+        this.epitaphMesh = this.makeLandmark(SANCTUARIES.epitaph.x, SANCTUARIES.epitaph.z, 0xe2541c, 9, 'OCT');
+        this.epitaphMesh.visible = Boolean(GameState.epitaphFound); // hidden village: no marker until the player finds it
         this.aegisMesh = this.makeLandmark(SANCTUARIES.aegis_rest.x, SANCTUARIES.aegis_rest.z, 0x38bdf8, 8, 'CYL');
         this.beaconMesh = this.makeLandmark(SANCTUARIES.beacon_city.x, SANCTUARIES.beacon_city.z, 0xf43f5e, 10, 'ICO');
 
@@ -1080,7 +1081,7 @@ const World3D = {
                 kind: 'SANCTUARY',
                 ref: sanc,
                 x: sanc.x, z: sanc.z, baseY: 12.2,
-                color: 0xfde68a, scale: 1.35, maxDist: 160
+                color: sanc.id === 'epitaph' ? 0xff8a24 : 0xfde68a, scale: 1.35, maxDist: 160
             });
         });
 
@@ -2174,7 +2175,7 @@ const World3D = {
         }
         if (typeof SANCTUARIES !== 'undefined') {
             if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 3.4, topY: 24.0, tag: 'world_tree' });
-            if (SANCTUARIES.epitaph) obs.push({ kind: 'circle', x: SANCTUARIES.epitaph.x, z: SANCTUARIES.epitaph.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
+            if (SANCTUARIES.epitaph && GameState.epitaphFound) obs.push({ kind: 'circle', x: SANCTUARIES.epitaph.x, z: SANCTUARIES.epitaph.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.aegis_rest) obs.push({ kind: 'circle', x: SANCTUARIES.aegis_rest.x, z: SANCTUARIES.aegis_rest.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });
         }
@@ -2584,7 +2585,10 @@ const World3D = {
             for (let i = 0; i < this.poiMarkers.length; i++) {
                 const pm = this.poiMarkers[i];
                 let wx = pm.x, wz = pm.z, wy = pm.baseY, vis = true;
-                if (pm.kind === 'FLORA' && pm.ref) {
+                if (pm.kind === 'SANCTUARY' && pm.ref?.id === 'epitaph') {
+                    vis = Boolean(GameState.epitaphFound);
+                    if (this.epitaphMesh) this.epitaphMesh.visible = vis;
+                } else if (pm.kind === 'FLORA' && pm.ref) {
                     vis = !pm.ref.harvested;
                 } else if (pm.kind === 'SEED' && typeof HeraldSeedLifecycle !== 'undefined') {
                     if (HeraldSeedLifecycle.carryingSeed) {
