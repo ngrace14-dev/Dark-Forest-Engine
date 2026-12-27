@@ -330,6 +330,8 @@ function executeBetaStrikeHit(comboStep = 1) {
         const wd = typeof ItemAndMagicCatalog !== 'undefined' && ld0 ? ItemAndMagicCatalog.computeWeaponDamage(ld0, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
         const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
         if (w) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+        const sn = typeof Snakes !== 'undefined' ? Snakes.strike(GameState.x, GameState.z, GameState.heading, wd) : null;
+        if (sn) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1); return true; }
     }
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
     const ld = ensurePlayerLoadout();
@@ -447,6 +449,7 @@ function handleBetaInteract() {
     if (Opening.active) return Opening.interact();
     if (Vitals.out()) return;
     if (Feral.eat()) return;
+    if (typeof Resources !== 'undefined' && Resources.start()) return;
     const cart = Fuel.cartAt(GameState.x, GameState.z);
     if (cart && Raid.open({ cart })) return;
     if (GameState.buildMode && typeof World3D !== 'undefined' && World3D.placeOutpostStructure) {
@@ -752,6 +755,8 @@ function stepSimulation(dt) {
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
+    if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
+    if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;

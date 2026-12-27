@@ -156,6 +156,14 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand"
     },
     {
+      "file": "05y_snakes.js",
+      "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom"
+    },
+    {
+      "file": "05z_resources.js",
+      "summary": "Farmable seams, herbs and timber; forest undergrowth"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

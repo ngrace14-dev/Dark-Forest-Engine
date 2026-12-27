@@ -102,11 +102,13 @@ const Runecraft = {
             if (hostile && Math.hypot(a.x - x, a.z - z) <= radius) out.push({ e: a, threat: false });
         }
         if (typeof Wolves !== 'undefined') for (const w of Wolves.all()) if (!w.isKO && Math.hypot(w.x - x, w.z - z) <= radius) out.push({ e: w, wolf: true });
+        if (typeof Snakes !== 'undefined') for (const n of Snakes.list) if (!n.isKO && Math.hypot(n.x - x, n.z - z) <= radius) out.push({ e: n, snake: true });
         return out.sort((p, q) => Math.hypot(p.e.x - x, p.e.z - z) - Math.hypot(q.e.x - x, q.e.z - z));
     },
     harm(foe, dmg) {
         const e = foe.e;
         if (e.isKO) return;
+        if (foe.snake || (e.kind && Snakes.KINDS[e.kind])) { Snakes.hurt(e, dmg); if (e.isKO) this.s().kills++; return; }
         if (foe.wolf || e.pack) { World3D?.triggerImpactVfx?.({ x: e.x, y: 0.8, z: e.z }, dmg); Wolves.hurt(e, dmg); if (e.isKO) this.s().kills++; return; }
         e.hp = Math.max(0, e.hp - dmg);
         World3D?.triggerImpactVfx?.({ x: e.x, y: 1.2, z: e.z }, dmg);
