@@ -27,7 +27,7 @@ const GameState = {
     camMode: 'ISO', // 'ISO' (25deg Classic Isometric) | 'OTS' (60deg Over-the-Shoulder)
     camYaw: Math.PI,
     camPitch: 0.08,
-    camZoom: 0.5,
+    camZoom: 0.72,
     _camDragging: false,
     focusActive: false,
     sensoryVoid: false,

@@ -563,7 +563,7 @@ function bindBetaInputs() {
             onWheel: (e) => {
                 if (GameState.activeModal) return;
                 const step = (e?.deltaY || 0) * 0.0008;
-                GameState.camZoom = Math.max(0.34, Math.min(1.80, (GameState.camZoom ?? 0.5) + step));
+                GameState.camZoom = Math.max(0.34, Math.min(1.80, (GameState.camZoom ?? 0.72) + step));
             }
         })
             .bindAction('Escape', () => {
