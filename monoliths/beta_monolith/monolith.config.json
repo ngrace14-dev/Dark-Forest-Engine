@@ -172,6 +172,10 @@
       "summary": "Scenery between the camera and the player thins out"
     },
     {
+      "file": "05zb_castle_finish.js",
+      "summary": "Crisp stone surface on the castle"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }
