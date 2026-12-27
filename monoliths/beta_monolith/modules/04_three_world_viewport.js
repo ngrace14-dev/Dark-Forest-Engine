@@ -2227,6 +2227,7 @@ const World3D = {
         this.seekerRing.visible = GameState.camMode === 'ISO';
         if (typeof PlayerOutline !== 'undefined') PlayerOutline.sync(this);
         if (typeof Opening !== 'undefined') Opening.keepArm();
+        if (typeof Companion !== 'undefined') Companion.ensure();
         if (this.playerKinematics && (!this.customBindings?.seeker_player || this.customBindings.seeker_player.retargeted)) {
             if (typeof SkillEngine !== 'undefined') {
                 this.playerKinematics.setMeleeDefenseSkill?.(SkillEngine.getSkill('MELEE_DEF')?.points ?? 20);

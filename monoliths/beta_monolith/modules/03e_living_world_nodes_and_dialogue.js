@@ -566,7 +566,9 @@ const DialogueRegistry = {
         this.currentVoiceProfile = typeof DialogueJuiceEngine !== 'undefined' ? DialogueJuiceEngine.getVoiceProfile(actor.role) : null;
         const opts = [];
 
-        if (actor.isKO || actor.bound) {
+        if (actor.id === 'npc_companion' && !actor.isKO && !actor.bound) {
+            this.currentLine = Companion.talk(actor, opts);
+        } else if (actor.isKO || actor.bound) {
             this.currentLine = `[${actor.name} is ${actor.isKO ? 'UNCONSCIOUS' : 'BOUND'} • HP ${Math.round(actor.hp)}/${actor.maxHp} • Agenda: ${actor.agenda || 'IDLE'}]`;
             this.currentRawLine = `[sad]${this.currentLine}`;
             opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
@@ -576,9 +578,7 @@ const DialogueRegistry = {
             opts.push({ label: 'LEAVE ON GROUND', fn: () => this.close() });
             this.currentOptions = opts;
             return this;
-        }
-
-        if (actor.role === 'CASTLE_WARDEN') {
+        } else if (actor.role === 'CASTLE_WARDEN') {
             this.currentLine = `"The Citadel is closed. None cross this bridge without the Crown's leave."`;
             opts.push({ label: 'ASK TO ENTER THE CITADEL', fn: () => { this.close(); BetaUI.toast('The Warden does not move. The Citadel stays shut for now.'); } });
         } else if (actor.role === 'MERCHANT') {

@@ -6,6 +6,7 @@ const GameState = {
     openingPending: false,
     title: '',
     lostArm: false,
+    guild: null,
     playerAutoDodge: false,
     markedWendigo: null,
     x: 0, z: 14, y: 0, heading: Math.PI, speed: 0,
