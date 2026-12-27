@@ -241,6 +241,8 @@ const World3D = {
         // groundOnly is for drawing the floor, which must stay under the road rather than copy its surface
         this.sampleGroundHeight = (wx, wz, groundOnly = false) => {
             const hwY = this._kingsChainHighway ? this._kingsChainHighway.sampleRoadSurfaceHeight(wx, wz) : 0;
+            const risen = !groundOnly && typeof CapitalRise !== 'undefined' ? CapitalRise.height(wx, wz) : null;
+            if (risen !== null) return risen;
             if (hwY > 0 && !groundOnly) return hwY;
             if (this.isPointInSettlementPlaza(wx, wz)) return 0;
             if (typeof ProceduralForestSystem === 'undefined') return 0;
@@ -616,6 +618,7 @@ const World3D = {
                     : capitalPlacements });
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
+                if (isCap) { CapitalRise.carve(layout); solidBoxes = layout.solidColliders.concat(CapitalRise.colliders()); }
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
                     protoCache: sharedLayoutProtoCache,
@@ -636,6 +639,7 @@ const World3D = {
                         solidBoxes = solidBoxes.concat(extractCapitalSlotSolidColliders(capitalPlacements));
                     }
                 }
+                if (isCap) CapitalRise.build(this, instCity);
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
                     mono.scale.setScalar(isCap ? 1.85 : 1.35);

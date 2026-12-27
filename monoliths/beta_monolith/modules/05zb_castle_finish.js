@@ -20,7 +20,7 @@ const CastleFinish = {
             Object.assign(shader.uniforms, { uWall: sheets.wall, uRoof: sheets.roof, uRock: sheets.rock });
             shader.vertexShader = shader.vertexShader
                 .replace('#include <common>', '#include <common>\nvarying vec3 vStone;')
-                .replace('#include <project_vertex>', '#include <project_vertex>\nvStone = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+                .replace('#include <project_vertex>', '#include <project_vertex>\nvStone = (modelMatrix * vec4(transformed, 1.0)).xyz; vStone.y -= 23.9;');
             shader.fragmentShader = shader.fragmentShader
                 .replace('#include <common>', `#include <common>
                     varying vec3 vStone;
@@ -40,7 +40,7 @@ const CastleFinish = {
                         float sloped = smoothstep(mix(0.16, 0.30, low), mix(0.30, 0.42, low), abs(face.y)) * (1.0 - smoothstep(0.90, 0.96, abs(face.y)));
                         vec3 stone = laid(uWall, face, 10.0) * vec3(1.22, 1.16, 1.06);             // pale warm blocks
                         stone = mix(stone, laid(uRoof, face, 6.0) * vec3(0.80, 0.98, 1.35), sloped * (1.0 - low));  // blue slate up high
-                        stone = mix(stone, laid(uRock, face, 24.0) * vec3(0.78, 0.86, 0.70), sloped * low);         // dark crag below
+                        stone = mix(stone, laid(uRock, face, 12.0) * vec3(0.74, 0.77, 0.70), sloped * low);         // dark crag below
                         float broad = dot(diffuseColor.rgb, vec3(0.33));                           // the model's own shading, faintly
                         vec3 dressed = stone * (1.6 + 1.6 * smoothstep(0.02, 0.35, broad));
                         float moat = step(0.97, abs(face.y)) * step(0.8, vStone.y) * step(vStone.y, 2.6);
