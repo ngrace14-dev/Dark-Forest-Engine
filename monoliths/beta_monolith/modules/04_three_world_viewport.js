@@ -2775,13 +2775,15 @@ const World3D = {
             if (isIso) {
                 if (this._smoothFollowCam?.debugGroup) this._smoothFollowCam.debugGroup.visible = false;
                 this._prevBetaCamMode = 'ISO';
+                // the opening can draw the eye away from the player for a moment
+                const eye = typeof Opening !== 'undefined' && Opening.active ? Opening.camera(dt) : null, k = eye ? eye.k : 0;
                 CameraRig3D.applyFollowCamera(this.camera, {
                     mode: 'ISO',
-                    targetX: GameState.x,
+                    targetX: GameState.x + (eye ? (eye.x - GameState.x) * k : 0),
                     targetY: groundY + (GameState.y || 0) * 0.65,
-                    targetZ: GameState.z,
+                    targetZ: GameState.z + (eye ? (eye.z - GameState.z) * k : 0),
                     heading: GameState.heading,
-                    zoom: GameState.camZoom || 1.0,
+                    zoom: (GameState.camZoom || 1.0) * (1 - 0.3 * k),
                     pitchOffset: 0,
                     shoulderOffset: 0,
                     dt,

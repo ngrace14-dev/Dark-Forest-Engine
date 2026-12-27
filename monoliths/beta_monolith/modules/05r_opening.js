@@ -157,6 +157,59 @@ const Opening = {
         hedge.castShadow = hedge.receiveShadow = true;
         hedge.frustumCulled = false;
         this.group.add(hedge);
+        this.dressMaze(hedge, walls);
+    },
+
+    // swaps the plain green blocks for the yew wall and corner-post models; the blocks still do the blocking
+    async dressMaze(plain, walls) {
+        if (typeof DFE_EMBEDDED_ASSETS === 'undefined' || !DFE_EMBEDDED_ASSETS.env_hedge_wall) return;
+        const group = this.group;
+        const load = (key) => new Promise((ok, no) => new GLTFLoader().parse(Uint8Array.from(atob(DFE_EMBEDDED_ASSETS[key]), (c) => c.charCodeAt(0)).buffer, '', ok, no));
+        // each model squared up to a unit box, so it can be stretched to whatever it stands in for
+        const unit = async (key) => {
+            const scene = (await load(key)).scene;
+            let mesh = null;
+            scene.updateMatrixWorld(true);
+            scene.traverse((n) => { if (n.isMesh && !mesh) mesh = n; });
+            const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+            geo.computeBoundingBox();
+            const size = geo.boundingBox.getSize(new THREE.Vector3()), mid = geo.boundingBox.getCenter(new THREE.Vector3());
+            geo.translate(-mid.x, -mid.y, -mid.z).scale(1 / size.x, 1 / size.y, 1 / size.z);
+            const skin = mesh.material;
+            skin.emissive = new THREE.Color(0x6a7a70); skin.emissiveMap = skin.map; skin.emissiveIntensity = 0.3;
+            return { geo, skin };
+        };
+        const [wall, post] = await Promise.all([unit('env_hedge_wall'), unit('env_hedge_post')]);
+        if (group !== this.group) return;
+        const turn = Math.atan2(this.U.x, this.U.z), dummy = new THREE.Object3D(), ends = new Map();
+        const lay = (part, spots) => {
+            const all = new THREE.InstancedMesh(part.geo, part.skin, spots.length);
+            spots.forEach(([s, t, yaw, x, y, z], i) => {
+                const p = this.at(s, t);
+                dummy.position.set(p.x, this.ground(p.x, p.z) + y / 2 - 0.05, p.z);
+                dummy.rotation.set(0, turn + yaw, 0);
+                dummy.scale.set(x, y, z);
+                dummy.updateMatrix();
+                all.setMatrixAt(i, dummy.matrix);
+            });
+            all.receiveShadow = true;
+            all.frustumCulled = false;
+            group.add(all);
+        };
+        const runs = [];
+        for (const [s, t, w, d] of walls) {
+            // two lengths to a wall, so the leaves are not stretched
+            const alongT = w > d, len = alongT ? w : d, yaw = alongT ? 0 : Math.PI / 2;
+            for (const k of [-0.25, 0.25]) runs.push([s + (alongT ? 0 : k * len), t + (alongT ? k * len : 0), yaw, len / 2 + 0.15, 2.5, 1.0]);
+            for (const k of [-0.5, 0.5]) {
+                const es = s + (alongT ? 0 : k * (len - 0.9)), et = t + (alongT ? k * (len - 0.9) : 0);
+                ends.set(`${Math.round(es)}:${Math.round(et)}`, [es, et, 0, 1.2, 3.1, 1.2]);
+            }
+        }
+        // a post at every other crossing is enough to read as built, and costs half as much to draw
+        lay(wall, runs);
+        lay(post, [...ends.values()].filter(([s, t]) => (Math.round((s - this.MAZE_S) / this.CELL) + Math.round(t / this.CELL)) % 2 === 0));
+        plain.visible = false;
     },
 
     buildChase() {
@@ -512,7 +565,7 @@ body.df-in-opening #hud-root{visibility:hidden}
     begin() {
         this.bind();
         this.active = true;
-        this.t = 0; this.timers = []; this.folk = []; this.wounds = 0; this.strikeWait = 0; this.slide = 0; this.bleeding = false; this.said = new Set(); this.sayFor = 0; this.talked = 0;
+        this.t = 0; this.timers = []; this.folk = []; this.wounds = 0; this.strikeWait = 0; this.slide = 0; this.look = null; this.bleeding = false; this.said = new Set(); this.sayFor = 0; this.talked = 0;
         this.clockWas = GameState.clock;
         GameState.clock = 21;
         this.build();
@@ -702,8 +755,31 @@ body.df-in-opening #hud-root{visibility:hidden}
         f.down = true; f.goal = null;
         w.feed = 7;
         this.sound('scream'); this.after(0.4, () => this.sound('thump'));
+        // the first time, you cannot help looking: the view swings to it and back
+        if (!this.said.has('look')) {
+            this.said.add('look');
+            this.look = { x: f.actor.x, z: f.actor.z, left: 2.8, k: 0 };
+            GameState.activeModal = 'OPENING';
+            GameState.vx = GameState.vz = 0;
+        }
         if (this.dripGeo) for (let i = 0; i < 14; i++) this.drip(f.actor.x + Math.random() * 2 - 1, f.actor.z + Math.random() * 2 - 1, 0.2 + Math.random() * 0.35);
         if (!this.said.has('fed')) { this.said.add('fed'); this.say('Companion', '"Don\'t look back. It\'s feeding... that buys us time."', 4); }
+    },
+
+    // where the view is drawn to, and how far it has swung there
+    camera(dt) {
+        const L = this.look;
+        if (!L) return null;
+        L.k += ((L.left > 0 ? 1 : 0) - L.k) * Math.min(1, dt * 5);
+        if (L.left <= 0 && L.k < 0.02) { this.look = null; return null; }
+        return L;
+    },
+
+    stepLook(dt) {
+        const L = this.look;
+        if (!L || L.left <= 0) return;
+        L.left -= dt;
+        if (L.left <= 0 && GameState.activeModal === 'OPENING' && this.phase === 'maze') GameState.activeModal = null;
     },
 
     // halfway through, one of the guests loses their head and bolts back past you, into its jaws
@@ -1081,6 +1157,7 @@ body.df-in-opening #hud-root{visibility:hidden}
     step(dt) {
         if (!this.active) return;
         if (this.bleeding) this.bleed(dt);
+        this.stepLook(dt);
         if (this.slow > 0) {
             this.slow -= dt;
             const w = this.wendigo;
