@@ -324,7 +324,62 @@ const Opening = {
         if (w.swipe > 0) {
             const u = Math.min(1, Math.max(0, 1 - w.swipe / (this.phase === 'fight' ? 1.0 : 0.7)));
             for (const [name, much] of [['LeftArm', 1.9], ['RightArm', 1.3]]) this.swingBone(g, r.bones[name], -much * u);
+            this.swingBone(g, r.bones.Spine, 0.3 * u);
         }
+        const pose = (names, angle) => { for (const n of names) this.swingBone(g, r.bones[n], angle); };
+        if (w.leap) {
+            // gathered in the air: arms thrown up, legs drawn under it, deepest at the top of the arc
+            const h = Math.sin(Math.PI * Math.min(1, w.leap.t / w.leap.len));
+            pose(['LeftArm', 'RightArm'], -2.1 * h);
+            pose(['LeftUpLeg', 'RightUpLeg'], -1.0 * h);
+            pose(['LeftLeg', 'RightLeg'], 1.5 * h);
+            pose(['Spine'], 0.35 * h);
+        }
+        if (w.flinch > 0) { pose(['Spine', 'Spine02'], -1.6 * w.flinch); pose(['Head'], -1.8 * w.flinch); }
+        // snagged on the branches, it doubles over
+        if (w.stun > 0 && !w.leap) { pose(['Spine'], 0.55); pose(['Head'], 0.3); pose(['LeftArm', 'RightArm'], -0.4); }
+        // running off maimed: bent low, the good arm clutched to the wound
+        if (this.phase === 'fled') { pose(['Spine'], 0.5); pose(['RightArm'], -1.1); pose(['RightForeArm'], -1.3); }
+    },
+
+    // its own left arm, cut from the body as it is posed this instant
+    severedArm(rig) {
+        let mesh = null;
+        rig.model.traverse((n) => { if (n.isSkinnedMesh) mesh = n; });
+        if (!mesh) return null;
+        const geo = mesh.geometry, index = geo.index, ids = geo.attributes.skinIndex, wts = geo.attributes.skinWeight, uv = geo.attributes.uv;
+        rig.model.updateMatrixWorld(true);
+        const gone = new Set(['LeftArm', 'LeftForeArm', 'LeftHand']);
+        const mine = (v) => { let sum = 0; for (let k = 0; k < 4; k++) if (gone.has(mesh.skeleton.bones[ids.getComponent(v, k)]?.name)) sum += wts.getComponent(v, k); return sum > 0.5; };
+        const pos = [], tex = [], p = new THREE.Vector3();
+        for (let i = 0; i < (index ? index.count : geo.attributes.position.count); i += 3) {
+            const tri = [0, 1, 2].map((k) => (index ? index.getX(i + k) : i + k));
+            if (!tri.every(mine)) continue;
+            for (const v of tri) {
+                p.fromBufferAttribute(geo.attributes.position, v);
+                mesh.applyBoneTransform(v, p);
+                p.applyMatrix4(mesh.matrixWorld);
+                pos.push(p.x, p.y, p.z);
+                if (uv) tex.push(uv.getX(v), uv.getY(v));
+            }
+        }
+        if (!pos.length) return null;
+        const cut = new THREE.BufferGeometry();
+        cut.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        if (uv) cut.setAttribute('uv', new THREE.Float32BufferAttribute(tex, 2));
+        cut.computeVertexNormals();
+        cut.center();
+        const skin = mesh.material.clone();
+        skin.side = THREE.DoubleSide;
+        const arm = new THREE.Mesh(cut, skin);
+        // tip it over so it lies along the ground rather than standing as it hung
+        cut.computeBoundingBox();
+        const size = cut.boundingBox.getSize(new THREE.Vector3());
+        if (size.y > Math.max(size.x, size.z)) cut.rotateZ(Math.PI / 2);
+        cut.computeBoundingBox();
+        arm.position.y = -cut.boundingBox.min.y;
+        arm.castShadow = true;
+        return arm;
     },
 
     moveWendigo(x, z, speed, dt) {
@@ -778,13 +833,21 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.sound('crash');
         World3D._shakeIntensity = 0.6;
         const arm = w.mesh.arms[1];
-        const lost = arm.clone();
-        arm.visible = false;
-        w.mesh.rig?.bones.LeftArm?.scale.setScalar(0.001);
-        lost.traverse((n) => { n.visible = true; });
-        lost.position.set(GameState.x + 1.2, this.ground(GameState.x, GameState.z) + 0.15, GameState.z + 0.6);
-        lost.rotation.set(0, 0, Math.PI / 2);
+        const rig = w.mesh.rig;
+        let lost = rig && this.severedArm(rig);
+        const lay = this.ground(GameState.x, GameState.z);
+        if (lost) lost.position.set(GameState.x + 1.2, lay + lost.position.y + 0.05, GameState.z + 0.6);
+        else {
+            // the stand-in shapes, if the model has not unpacked
+            lost = arm.clone();
+            lost.traverse((n) => { n.visible = true; });
+            lost.position.set(GameState.x + 1.2, lay + 0.15, GameState.z + 0.6);
+            lost.rotation.set(0, 0, Math.PI / 2);
+        }
         this.group.add(lost);
+        this.severed = lost;
+        arm.visible = false;
+        rig?.bones.LeftArm?.scale.setScalar(0.001);
         const me = this.local(GameState.x, GameState.z), away = this.at(me.s + 40, me.t + 25);
         this.flee = away;
         w.swipe = 0;
