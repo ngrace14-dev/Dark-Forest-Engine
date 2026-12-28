@@ -1256,13 +1256,15 @@ export function createKinematicsController(THREE, opts = {}) {
 
                 if (masterMove) {
                     if (state.actionAttack.active) {
-                        if (state.actionAttack.u >= 0.44 && !state.actionAttack._chainedOnce) {
+                        if (state.actionAttack.u >= 0.44 && (isHeavy2H || !state.actionAttack._chainedOnce)) {
                             if (isHeavy2H) {
-                                if (state.actionAttack.moveId === 'heavy_overhead_cleave') {
-                                    const resAA = ctrl.triggerActionAttack('heavy_horizontal_sweep', { autoSwitchWeapon: false });
-                                    state.actionAttack._chainedOnce = true;
-                                    return resAA.moveId;
+                                // two cuts, one each way, then the finisher
+                                if ((state.chainCuts || 1) < 2) {
+                                    state.chainCuts = 2;
+                                    const other = state.actionAttack.moveId === 'heavy_overhead_cleave' ? 'heavy_horizontal_sweep' : 'heavy_overhead_cleave';
+                                    return ctrl.triggerActionAttack(other, { autoSwitchWeapon: false }).moveId;
                                 }
+                                state.chainCuts = 0;
                                 // Rebooted Relic Step 3 Finisher: diving_slam / juicy_hammer slam!
                                 ctrl.stopActionAttack();
                                 if (isWeightedWeaponActive()) {
@@ -1296,7 +1298,7 @@ export function createKinematicsController(THREE, opts = {}) {
                     if ((c.recoveryTimer || 0) > 0) return false;
                     state.crouchEnabled = false;
                     const resAA = ctrl.triggerActionAttack(masterMove, { autoSwitchWeapon: false });
-                    state.actionAttack._chainedOnce = false;
+                    state.actionAttack._chainedOnce = false; state.chainCuts = 1;
                     return resAA.moveId;
                 }
             }

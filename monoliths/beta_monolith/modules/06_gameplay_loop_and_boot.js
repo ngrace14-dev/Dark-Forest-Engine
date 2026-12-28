@@ -446,6 +446,19 @@ function handleBetaStrike() {
     const swing = pk?.getSwing?.();
     // a press in the last part of a swing is remembered and thrown as soon as she is free
     if (swing && !combo?.active && swing.duration - swing.time < 0.45) GameState._bufferedStrike = 0.5;
+    // a press once the cut has landed carries straight into the next one; the third is the finisher
+    const aa = pk?.state?.actionAttack;
+    if (aa?.active && !combo?.active && pk.state.weaponType === 'sword_2h' && /heavy_(overhead|horizontal)/.test(aa.moveId) && aa.u >= 0.44) {
+        const next = (pk.state.chainCuts || 1) + 1, chainCost = getSwingStaminaCost(next);
+        if (!canSpendStamina(chainCost)) { BetaUI.toast('Out of Stamina — cannot chain strike!'); return false; }
+        const chained = World3D.triggerPlayerAttack();
+        if (!chained) return false;
+        spendStamina(chainCost, 0.60);
+        const swingNow = pk.getSwing?.();
+        GameState._attackLockTimer = (swingNow?.duration || 1) + 0.14; GameState._bufferedStrike = 0;
+        GameState._lastComboStep = swingNow?.step || 1; GameState._pendingStrikeHit = { step: next, fired: false };
+        return true;
+    }
     if ((GameState._attackLockTimer || 0) > 0 || combo?.active) {
         if (combo?.active && combo.step < 3 && !combo.queuedNext) {
             const nextCost = getSwingStaminaCost(combo.step + 1);
