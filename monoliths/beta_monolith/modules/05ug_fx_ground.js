@@ -44,15 +44,17 @@ const FXGround = {
                             m = blot * (1.0 - smoothstep(0.65, 1.0, age + n * 0.25 - 0.1));
                             occ = 0.82;
                         } else if (kind < 3.5) {
-                            vec2 w = fxWorley(vUv * 5.0 + seed + (vec2(fxNoise(vUv * 9.0 + seed), fxNoise(vUv * 9.0 + seed + 4.1)) - 0.5) * 0.8);
                             float creep = smoothstep(0.0, 0.18, age) * 1.05;
                             float left = 1.0 - smoothstep(0.55, 1.0, age);                    // goes from the rim inward
                             float edge = min(creep, left + 0.05);
-                            float blot = smoothstep(edge, edge - 0.25, r + (n - 0.5) * 0.45);
-                            float vein = smoothstep(0.09, 0.0, w.y);
-                            float glint = step(0.985, fxHash(floor(vUv * 60.0) + floor(time * 6.0)));
-                            col = mix(dark, body * 0.8, w.x) + core * (vein * 0.35 + glint);
-                            m = blot; occ = 0.55;
+                            float blot = smoothstep(edge, edge - 0.3, r + (n - 0.5) * 0.7);
+                            // rime, not water: pale, patchy and grainy, needled outward, with the ground showing through
+                            float patches = smoothstep(0.34, 0.72, fxFbm(vUv * 7.0 + seed + 1.7));
+                            float grain = fxHash(floor(vUv * 110.0) + seed);
+                            float needle = smoothstep(0.62, 0.95, fxNoise(vec2(a * 34.0, r * 3.0 + seed))) * smoothstep(0.25, 0.85, r);
+                            float glint = step(0.99, fxHash(floor(vUv * 60.0) + floor(time * 6.0))) * patches;
+                            col = mix(vec3(0.36, 0.45, 0.54), vec3(0.74, 0.82, 0.88), clamp(patches * 0.7 + grain * 0.4 + needle * 0.5, 0.0, 1.0)) + core * glint * 0.25;
+                            m = blot * clamp(0.12 + patches * 0.55 + needle * 0.45 + (grain - 0.5) * 0.3 + glint, 0.0, 0.85); occ = 0.9;
                         } else if (kind < 4.5) {
                             float blot = step(r + (n - 0.5) * 0.9, 0.78 * min(1.0, age * 14.0));
                             float e = 0.03;
