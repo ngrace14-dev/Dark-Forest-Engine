@@ -16,7 +16,7 @@ export const MONOLITH_CATALOG = [
     "version": "2.6.0-beta",
     "status": "BETA_PUSH_ACTIVE",
     "sunset": false,
-    "stateSignature": "e60b57ba6f5b9939",
+    "stateSignature": "2e12608ead3b3e23",
     "exportFile": "beta_monolith.html",
     "rosterHidden": true
   },

@@ -285,6 +285,7 @@ function castPlayerSpell(spellId = null) {
         const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.(sp.id === 'weave_blue' ? 'BLUE_TAVERN' : 'PURPLE_POCKET') : null;
         if (!res?.ok) { BetaUI.toast(res?.reason || 'Weave Portal locked.'); return { ok: false, reason: res?.reason }; }
         ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, { x: GameState.x, z: GameState.z });
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         BetaSFX?.playSpellCast?.(sp.school);
         BetaUI.toast(`${sp.icon} Cast ${sp.name}! Press [E] to interact.`);
@@ -293,6 +294,7 @@ function castPlayerSpell(spellId = null) {
     }
     const spent = ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
     if (!spent.ok) { BetaUI.toast(spent.reason); return spent; }
+    const from = { x: GameState.x, z: GameState.z };
     if (sp.id === 'shadow_blink') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (Math.sin(GameState.heading) * 12) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
@@ -303,13 +305,16 @@ function castPlayerSpell(spellId = null) {
             GameState.x = bPos.x; GameState.z = bPos.z;
         }
         BetaSFX?.blink?.();
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, from);
         BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
     } else if (sp.id === 'sensory_void') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id, { loop: false });
         toggleSensoryVoid();
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, from);
     } else if (sp.id === 'illumination') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         BetaSFX?.playSpellCast?.(sp.school);
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, from);
         BetaUI.toast(ld.illuminationActive ? '💡 Runic Illumination Aura: ACTIVE (Dagaz Wisp Lit)' : '💡 Runic Illumination Aura: DISMISSED');
     } else {
         const castRes = World3D?.castMagicSpell?.(sp) || { ok: true, hits: 0 };

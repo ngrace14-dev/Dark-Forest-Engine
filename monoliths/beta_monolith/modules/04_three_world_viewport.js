@@ -1417,6 +1417,11 @@ const World3D = {
         }
         const kind = spellDef.vfxKind || spellDef.id;
         this.playerKinematics?.triggerMagicCast?.(spellDef.id);
+        // the effects engine times the spell and strikes when it lands; what follows is only for when it cannot start
+        if (typeof FXDirector !== 'undefined' && FXDirector.has(kind)) {
+            FXDirector.begin(spellDef, { origin, target: spellDef.range > 0 ? targetPt : origin, yaw });
+            return { ok: true, hits: 0, pending: true, targetPt };
+        }
         if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
         else if (kind === 'blast') { this._smallMagic?.castBlast(targetPt, 0.58); this._mapleAutumnVfx?.trigger?.('maple_beam', { origin, yaw }); }
         else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);

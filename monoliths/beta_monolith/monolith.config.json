@@ -208,6 +208,10 @@
       "summary": "Pooled spell lights, shell meshes, flash and camera kick"
     },
     {
+      "file": "05ui_fx_director.js",
+      "summary": "Five-stage spell director and hit response for every foe"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },

@@ -34,9 +34,9 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 1.3 Pooled ribbons: jagged bolts, trails, arcs (`05uf_fx_ribbons.js`)
 - [x] 1.4 Pooled ground marks: telegraph sigil, shock ring, scorch, frost, blood pool, rune burn (`05ug_fx_ground.js`)
 - [x] 1.5 Pooled lights, flashes, distance-scaled camera kick (`05uh_fx_stage.js`)
-- [ ] 1.6 Five-stage spell director: gather, release, travel, impact, aftermath (`05ui_fx_director.js`)
-- [ ] 1.7 Hit response for every foe type: flash, knockback, hit-stop, numbers
-- [ ] 1.8 Spells hit wolves, bears, Leafborn and snakes, on impact
+- [x] 1.6 Five-stage spell director: gather, release, travel, impact, aftermath (`05ui_fx_director.js`)
+- [x] 1.7 Hit response for every foe type: flash, knockback, hit-stop, numbers
+- [x] 1.8 Spells hit wolves, bears, Leafborn and snakes, on impact
 - [ ] 1.9 Fire school: solar blast
 - [ ] 1.10 Lightning school: arc stroke and sky bolt
 - [ ] 1.11 Frost school: ice spikes, sinking mist, chill
