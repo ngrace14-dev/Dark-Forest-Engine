@@ -782,6 +782,7 @@ function stepSimulation(dt) {
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
     if (typeof Leafborn !== 'undefined') Leafborn.step(dt, GameState.x, GameState.z);
     if (typeof Bears !== 'undefined') Bears.step(dt);
+    if (typeof WendigoLore !== 'undefined') WendigoLore.step(dt);
     if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
     if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
 

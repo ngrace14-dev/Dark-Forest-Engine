@@ -313,6 +313,7 @@ const Wolves = {
         BetaUI.toast(`${w.name} falls. +1 pelt, +2 meat.`);
         Woods.slain('wolf', this.packs.indexOf(w.pack));
         if (typeof Bears !== 'undefined') Bears.carrion(w.x, w.z);
+        if (typeof WendigoLore !== 'undefined') WendigoLore.carrion(w.x, w.z);
         const left = w.pack.wolves.filter((o) => !o.isKO);
         const orphaned = w.parent && !left.some((o) => o.parent);
         if (left.length <= 1 || orphaned) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast(orphaned ? 'With both parents gone, the young ones scatter.' : 'The pack breaks and runs.'); }

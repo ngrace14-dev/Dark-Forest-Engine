@@ -71,9 +71,12 @@ const HostileThreatsSystem = {
         if (t.hp <= 0) {
             t.isKO = true;
             t.active = false;
-            Chronicle.note('slain', { name: t.name });
-            GameState.tallies += 22;
-            GameState.storyDensity += 5;
+            // one that has got up again earns nothing the second time
+            if (!t.risen) {
+                Chronicle.note('slain', { name: t.name });
+                GameState.tallies += 22;
+                GameState.storyDensity += 5;
+            }
             if (t.kind === 'CONTRACT_HUNTER' && ContractHunterSystem.activeContract) {
                 ContractHunterSystem.activeContract.hunterStatus = 'AMBUSH_READY';
                 ContractHunterSystem.resolveAmbush(true);

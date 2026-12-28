@@ -123,6 +123,7 @@ const Hunters = {
             const a = mind.rand() * Math.PI * 2;
             h.area = close ? { x: px + Math.sin(a) * 22, z: pz + Math.cos(a) * 22 } : { x: t.homeX + Math.sin(a) * 14, z: t.homeZ + Math.cos(a) * 14 };
         }
+        mind.cfg.sight = typeof WendigoLore !== 'undefined' && WendigoLore.night() ? 30 : 20;         // an owl's eyes
         const walk = (ax, az, bx, bz) => this.walk(ax, az, bx, bz), see = (ax, az, bx, bz) => this.see(ax, az, bx, bz);
         const body = { x: t.x, z: t.z, heading: t.heading || 0 };
         const out = mind.step(dt, body, {
@@ -136,6 +137,7 @@ const Hunters = {
             dt, body, out, mind, rank, pace: t.speed, wind: this.wind(), trodden: GameState.trodden, rand: () => mind.rand(),
             prey: {
                 x: px, z: pz, heading: GameState.heading || 0, speed: Math.hypot(GameState.vx || 0, GameState.vz || 0),
+                fire: WendigoLore.fireAt(px, pz), torch: WendigoLore.torch(), company: WendigoLore.company(),
                 hp: (GameState.hp ?? 100) / (GameState.maxHp || 100), hidden: me.visible === 0 || GameState.down || GameState.dead
             }
         });
@@ -167,7 +169,7 @@ const Hunters = {
     watchers() {
         const STATE = { chase: 'ALERT', search: 'SEARCH', investigate: 'SUSPICIOUS' };
         // no mark over one that is creeping up or lying in wait: you have to see it for yourself
-        const quiet = ['stalk', 'watch', 'ambush'];
+        const quiet = ['stalk', 'watch', 'ambush', 'ring'];
         const out = [...this.minds.values()].filter((h) => h.t.active && !h.t.isKO && !quiet.includes(h.tactics.stage))
             .map((h) => ({ id: h.t.id, x: h.t.x, z: h.t.z, mind: { aware: h.mind.aware, state: STATE[h.mind.mode] || 'CALM' } }));
         // wolves show their doubt and their searching; once they are on you there is no need

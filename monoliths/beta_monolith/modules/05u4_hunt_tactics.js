@@ -33,9 +33,19 @@ const HuntTactics = {
 
         if (out.mode === 'relief' || out.mode === 'feed') { s.stage = null; return null; }
 
+        // it will not come into firelight: it walks the edge of it and waits
+        if (prey.fire && (s.stage || d < 30) && (mind.aware >= 0.55 || s.stage)) {
+            if (s.stage !== 'ring') this.to(s, 'ring');
+            const a = Math.atan2(body.x - prey.fire.x, body.z - prey.fire.z) + 0.35 * s.side;
+            return move(prey.fire.x + Math.sin(a) * 12.5, prey.fire.z + Math.cos(a) * 12.5, pace * 0.6, 'ring');
+        }
+        if (s.stage === 'ring') { this.to(s, 'watch'); s.wait = 2; }
+        // with a friend at your side, or a torch in your hand, it holds off unless you run or are badly hurt
+        const guarded = (prey.company || prey.torch) && !fleeing && prey.hp >= 0.45 && !mind.struck;
+
         if (s.stage === 'ambush') {
             // it does not move for anything until the prey is on top of it
-            if (!prey.hidden && d < 9) { this.to(s, 'burst'); return move(prey.x, prey.z, pace * 2, 'burst', { cry: true, sprung: true, attack: true }); }
+            if (!prey.hidden && !prey.company && !prey.torch && d < 9) { this.to(s, 'burst'); return move(prey.x, prey.z, pace * 2, 'burst', { cry: true, sprung: true, attack: true }); }
             if (s.t > 45 || d > 90) { s.stage = null; return null; }
             const c = s.spot;
             // lying still, it borrows a voice to bring you closer
@@ -54,7 +64,7 @@ const HuntTactics = {
             }
             if (!onTo || prey.hidden) return null;
             s.feints = 0; s.side = o.rand() < 0.5 ? -1 : 1;
-            if (d < 10 || prey.hp < 0.45) { this.to(s, 'burst'); return move(prey.x, prey.z, pace * 1.7, 'burst', { cry: true, attack: true }); }
+            if ((d < 10 && !prey.company && !prey.torch) || prey.hp < 0.45) { this.to(s, 'burst'); return move(prey.x, prey.z, pace * 1.7, 'burst', { cry: true, attack: true }); }
             this.to(s, 'stalk');
         }
         // it has nothing left to go on
@@ -70,7 +80,7 @@ const HuntTactics = {
         };
         const run = (mode, k) => move(out.mode === 'chase' && out.speed > 0 ? out.x : prey.x, out.mode === 'chase' && out.speed > 0 ? out.z : prey.z, d > 2 ? pace * k : 0, mode, { attack: true });
 
-        if (s.stage !== 'burst' && s.stage !== 'winded' && (fleeing || prey.hp < 0.45 || d < 6 || mind.quiet === 0 && mind.struck)) { mind.struck = false; return { ...run('burst', 1.7), ...charge() }; }
+        if (s.stage !== 'burst' && s.stage !== 'winded' && (fleeing || prey.hp < 0.45 || d < (guarded ? 3.5 : 6) || mind.quiet === 0 && mind.struck)) { mind.struck = false; return { ...run('burst', 1.7), ...charge() }; }
 
         if (s.stage === 'stalk') {
             if (d < 16 && s.t > 1) { this.to(s, 'watch'); s.wait = 3 + o.rand() * 3; return hold('watch'); }
@@ -84,6 +94,7 @@ const HuntTactics = {
         }
         if (s.stage === 'watch') {
             if (d > 24) { this.to(s, 'stalk'); return hold('stalk'); }
+            if (guarded) { s.t = 0; const p = post(15); return move(p.x, p.z, pace * 0.45, 'watch'); }
             if (s.t > s.wait) {
                 if (!watched || s.feints >= 1) return { ...run('burst', 1.7), ...charge() };
                 this.to(s, 'feint'); return run('feint', 1.5);
@@ -103,8 +114,9 @@ const HuntTactics = {
             // it starts with a leap
             return run('burst', s.t < 0.6 ? 2.6 : 1.7);
         }
+        // it barely tires: a breath, and on again
         // winded: it can still swipe at what stands next to it, but not give chase
-        if (s.t > 5) { this.to(s, d < 16 ? 'watch' : 'stalk'); s.wait = 3; s.feints = 0; }
+        if (s.t > 2) { this.to(s, d < 16 ? 'watch' : 'stalk'); s.wait = 3; s.feints = 0; }
         return move(prey.x, prey.z, d > 3 ? pace * 0.55 : 0, 'winded', { attack: d < 3.4 });
     }
 };
