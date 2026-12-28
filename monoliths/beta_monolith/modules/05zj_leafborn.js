@@ -5,12 +5,13 @@
 // every Leafborn, everywhere, is one mind (05u7)
 const LeafHive = HuntControl.brain('leafborn', 'The leaf hive', false);
 const Leafborn = {
-    // two to a grove, each rooted in its own place
-    DENS: [{ id: 'south', x: -90, z: 520 }, { id: 'south2', x: -128, z: 548 }, { id: 'west', x: -560, z: 150 }, { id: 'west2', x: -592, z: 116 }],
-    HP: 320, LEGEND: 120, FORM_SECS: 15, REST_SECS: 45, REGROW_DAYS: 3,
+    // like ball lightning: seldom, and anywhere at all beyond the barrier. About once in a quarter hour out of doors, then
+    // not again for a while
+    EVERY: 10, CHANCE: 1 / 90, QUIET: 600, PAIR: 0.25, next: 10, seq: 0,
+    HP: 320, LEGEND: 120, FORM_SECS: 15, REST_SECS: 45, 
     wilds: [], spares: [], piles: [], form: null, left: 0, rest: 0, swung: 0, burstAt: -1, el: null, button: null,
 
-    state() { return GameState.leafborn || (GameState.leafborn = { earned: false, slain: {} }); },
+    state() { return GameState.leafborn || (GameState.leafborn = { earned: false }); },
     // the Crow gives this only to a Legend; the same measure of story the game already uses for its late stage
     legend() { const s = this.state(); if (!s.earned && (GameState.storyDensity || 0) >= this.LEGEND) { s.earned = true; BetaUI.toast('The Crow has judged you a Legend. Its Mantle is yours: press 9.'); } return s.earned; },
     rig(crow = false) {
@@ -44,8 +45,6 @@ const Leafborn = {
         this.hide(w.ctrl);
         this.heap(w);
         LeafHive.fell();
-        const s = this.state();
-        s.slain[w.den] = GameState.day;
         GameState.tallies += 40;
         Chronicle.note('slain', { name: w.name });
         BetaUI.toast('The Leafborn falls into a pile of leaves. +40 tallies.');
@@ -173,6 +172,19 @@ const Leafborn = {
         this.wilds.push(w);
         return w;
     },
+    manifest(px, pz, count = Math.random() < this.PAIR ? 2 : 1) {
+        this.next = this.QUIET;
+        const behind = (GameState.heading || 0) + Math.PI + (Math.random() - 0.5) * 3;
+        const made = [];
+        for (let i = 0; i < count; i++) {
+            const a = behind + i * 0.7, r = 35 + Math.random() * 25;
+            let x = px + Math.sin(a) * r, z = pz + Math.cos(a) * r;
+            const out = Math.hypot(x, z), edge = Wolves.BARRIER + 15;
+            if (out < edge) { x *= edge / out; z *= edge / out; }
+            made.push(this.wake({ id: `born${++this.seq}`, x, z }));
+        }
+        return made;
+    },
     // put one away (all of them, if none is named)
     sleep(w) {
         if (!w) { for (const o of [...this.wilds]) this.sleep(o); return; }
@@ -266,11 +278,13 @@ const Leafborn = {
 
     step(dt, px, pz) {
         if ((typeof Opening !== 'undefined' && Opening.active) || !World3D?.scene) return;
-        const s = this.state();
-        // they wake only when somebody is close enough to see; guests in a shared world leave them to the host
+        // one that is left far behind is gone for good; guests in a shared world leave them to the host
         for (const w of [...this.wilds]) if (Math.hypot(w.x - px, w.z - pz) > 140) this.sleep(w);
-        if (!Coop.guest()) for (const den of this.DENS)
-            if (!this.wilds.some((w) => w.den === den.id) && Math.hypot(den.x - px, den.z - pz) < 90 && (s.slain[den.id] === undefined || GameState.day - s.slain[den.id] >= this.REGROW_DAYS)) this.wake(den);
+        if (!Coop.guest() && (this.next -= dt) <= 0) {
+            this.next = this.EVERY;
+            const out = Math.hypot(px, pz) > 420 && !GameState.down && !GameState.dead;
+            if (out && !this.wilds.length && HuntDirector.relief <= 0 && Math.random() < this.CHANCE) this.manifest(px, pz);
+        }
         for (const w of [...this.wilds]) this.live(w, dt, px, pz);
         for (const p of this.piles) this.settle(p, dt);
         if (this.rest > 0) this.rest -= dt;

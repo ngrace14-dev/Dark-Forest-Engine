@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "d485d5ebcaa3adec",
+  "stateSignature": "da82534f6eb739c2",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 165953,
+  "totalExportLines": 165967,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -560,10 +560,10 @@
     {
       "file": "modules/05zj_leafborn.js",
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form",
-      "sourceLines": 321,
+      "sourceLines": 335,
       "exportLineRange": [
         164143,
-        164464
+        164478
       ]
     },
     {
@@ -571,8 +571,8 @@
       "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes",
       "sourceLines": 202,
       "exportLineRange": [
-        164466,
-        164668
+        164480,
+        164682
       ]
     },
     {
@@ -580,8 +580,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1279,
       "exportLineRange": [
-        164670,
-        165949
+        164684,
+        165963
       ]
     }
   ]
