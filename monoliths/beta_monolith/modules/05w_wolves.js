@@ -190,6 +190,7 @@ const Wolves = {
 
     howl(pack) {
         BetaSFX.howl?.();
+        if (typeof Hunters !== 'undefined' && pack.wolves[0]) Hunters.noise(pack.wolves[0].x, pack.wolves[0].z, 60);
         BetaUI.toast('A howl goes up. The pack has your scent.');
         pack.howl = 1.6;
     },

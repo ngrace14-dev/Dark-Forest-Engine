@@ -65,6 +65,8 @@ const HostileThreatsSystem = {
             }
         }
         t.hp = Math.max(0, t.hp - effDmg);
+        Hunters.hurt(t.id, x, z);
+        Hunters.noise(x, z, 30);
         SkillEngine.evolveInField('MELEE_ATT', 1.5);
         if (t.hp <= 0) {
             t.isKO = true;
@@ -97,8 +99,9 @@ const HostileThreatsSystem = {
             if (t.kind === 'WENDIGO') t.active = !t.isKO && (inMountains || isEndGame);
         });
 
+        Hunters.step(dt);
         for (const t of this.threats) {
-            if (!t.active || t.isKO) continue;
+            if (!t.active || t.isKO) { Hunters.drop(t.id); continue; }
             // the living leave a fallen traveller be; a wendigo does not, and the Huntsman comes to claim
             if (GameState.down && t.kind !== 'WENDIGO' && t.kind !== 'HUNTSMAN') continue;
             t._combatTicked = true;
@@ -108,16 +111,9 @@ const HostileThreatsSystem = {
                 if (t.blockDecayTimer <= 0) t.recentBlocks = 0;
             }
             if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
-            // a wendigo turns on whichever of the party is nearest; the hunters' business stays with the host
-            const them = t.kind === 'WENDIGO' ? Coop.nearest(t.x, t.z) : null;
-            if (them) {
-                const d = Math.hypot(them.x - t.x, them.z - t.z);
-                if (d < 28) {
-                    if (d < 3.4 && t.atkCooldown <= 0) { t.atkCooldown = 2.4; Coop.hurt(them, 14, t.name); }
-                    if (d > 2) { t.x += (them.x - t.x) / d * Math.min(d, t.speed * dt); t.z += (them.z - t.z) / d * Math.min(d, t.speed * dt); }
-                    continue;
-                }
-            }
+            // a wendigo has to find its prey (05u3_hunt_wild.js); the hunters' business stays with the host
+            const hunt = t.kind === 'WENDIGO' ? Hunters.run(t, dt, px, pz) : null;
+            if (hunt?.peer && t.atkCooldown <= 0 && Math.hypot(hunt.peer.x - t.x, hunt.peer.z - t.z) < 3.4) { t.atkCooldown = 2.4; Coop.hurt(hunt.peer, 14, t.name); }
             const dPlayer = Math.hypot(px - t.x, pz - t.z);
             let tx = t.homeX, tz = t.homeZ, spd = t.speed;
             const canAutoBlk = !GameState.down && Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
@@ -170,8 +166,8 @@ const HostileThreatsSystem = {
                     events.push({ kind: 'HUNTSMAN_SCORN', threat: t, scorn });
                 }
             } else {
-                if (dPlayer < 28 && !GameState.sensoryVoid) {
-                    tx = px; tz = pz;
+                tx = hunt.tx; tz = hunt.tz; spd = hunt.spd;
+                if (hunt.after === 'player') {
                     if (dPlayer < 3.4 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.4;
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
@@ -209,9 +205,6 @@ const HostileThreatsSystem = {
                             events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14, hitLimbId: hitZ });
                         }
                     }
-                } else {
-                    const pAng = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2);
-                    tx = t.homeX + Math.cos(pAng) * 14; tz = t.homeZ + Math.sin(pAng) * 14;
                 }
             }
 

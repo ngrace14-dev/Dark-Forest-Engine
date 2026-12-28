@@ -1,0 +1,133 @@
+// Hunting out in the world: what feeds the shared brain (05u2) here. Trunks and walls hide you, a wound leaves a trail,
+// noise carries, and the roaming Wendigos keep what they learn from losing you.
+const Hunters = {
+    CELL: 19,
+    minds: new Map(),           // kept off the threat records, which are saved as plain data
+    sounds: [], marks: [], n: 0, seq: 0, time: 0, origin: null, trees: new Map(), memo: new Map(),
+
+    noise(x, z, loud, from = null) { this.sounds.push({ id: ++this.n, x, z, loud, from, at: this.time }); },
+
+    step(dt) {
+        this.time += dt;
+        this.sounds = this.sounds.filter((s) => this.time - s.at < 1.5);
+        this.marks = this.marks.filter((m) => this.time - m.at < 90);
+        if ((GameState.bleed > 0 || GameState.bleedingLimbs > 0) && !GameState.dead) {
+            const last = this.marks[this.marks.length - 1];
+            if (!last || Math.hypot(GameState.x - last.x, GameState.z - last.z) > 2) this.marks.push({ x: GameState.x, z: GameState.z, seq: ++this.seq, at: this.time });
+        }
+        // sort the trunks standing now into squares, so a line of sight only looks at the ones near it
+        const origin = typeof OldGrowth !== 'undefined' ? OldGrowth.origin : null;
+        if (origin !== this.origin) {
+            this.origin = origin;
+            this.trees = new Map(); this.memo = new Map();
+            for (const t of origin ? OldGrowth.trees : []) {
+                const key = `${Math.floor(t.x / this.CELL)},${Math.floor(t.z / this.CELL)}`;
+                (this.trees.get(key) || this.trees.set(key, []).get(key)).push(t);
+            }
+        }
+    },
+
+    // a trunk on the line between two points; share: how much of its root spread counts
+    trunk(ax, az, bx, bz, share) {
+        const c = this.CELL, dx = bx - ax, dz = bz - az, len = dx * dx + dz * dz || 1;
+        for (let i = Math.floor((Math.min(ax, bx) - 5) / c); i <= Math.floor((Math.max(ax, bx) + 5) / c); i++) {
+            for (let j = Math.floor((Math.min(az, bz) - 5) / c); j <= Math.floor((Math.max(az, bz) + 5) / c); j++) {
+                for (const t of this.trees.get(`${i},${j}`) || []) {
+                    const r = t.r * share;
+                    if (Math.hypot(t.x - ax, t.z - az) < r) continue;          // already among the roots: it can get out
+                    const u = Math.max(0, Math.min(1, ((t.x - ax) * dx + (t.z - az) * dz) / len));
+                    if (Math.hypot(ax + dx * u - t.x, az + dz * u - t.z) < r) return true;
+                }
+            }
+        }
+        return false;
+    },
+    // the far side of the trunks round a spot, seen from the hunter
+    cover(body, spot) {
+        const out = [];
+        for (const list of this.trees.values()) for (const t of list) {
+            const d = Math.hypot(t.x - spot.x, t.z - spot.z);
+            if (d > 14) continue;
+            const ux = t.x - body.x, uz = t.z - body.z, m = Math.hypot(ux, uz) || 1;
+            out.push({ x: t.x + ux / m * (t.r + 1), z: t.z + uz / m * (t.r + 1) });
+        }
+        return out;
+    },
+
+    hunter(t) {
+        let h = this.minds.get(t.id);
+        if (h) return h;
+        const s = t.speed;
+        const mind = HuntMind.create('wendigo', {
+            sight: 22, seed: 11 + this.minds.size * 97,
+            pace: { stalk: s * 0.6, near: s * 0.8, far: s, investigate: s, search: s * 0.85, chase: s * 1.35, lure: s * 1.35 },
+            pressure: { near: 14, peak: 20, relief: 8 }
+        });
+        for (const [tactic, times] of Object.entries(GameState.huntLessons?.[t.id] || {})) for (let i = 0; i < times; i++) mind.learned(tactic);
+        h = { mind, t, trail: [], sniffed: 0, area: null, hinted: -99 };
+        this.minds.set(t.id, h);
+        return h;
+    },
+    drop(id) { this.minds.delete(id); },
+    hurt(id, x, z) { this.minds.get(id)?.mind.hurt(x, z); },
+
+    // one roaming monster thinks: where to step, how fast, and whom it is after
+    run(t, dt, px, pz) {
+        // with nobody for a long way round it only walks its ground, and costs nothing to speak of
+        if (Math.hypot(px - t.x, pz - t.z) > 200 && !(Coop.hosting() && Coop.peers().some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 200))) {
+            this.drop(t.id);
+            const a = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2), tx = t.homeX + Math.cos(a) * 14, tz = t.homeZ + Math.sin(a) * 14;
+            t.heading = Math.atan2(tx - t.x, tz - t.z);
+            return { tx, tz, spd: t.speed * 0.6, mode: 'wander', after: null, peer: null };
+        }
+        const h = this.hunter(t), mind = h.mind;
+        const me = HuntMind.playerTarget();
+        if (GameState.sensoryVoid) { me.noise = 0; me.visible = 0; }
+        const targets = [me];
+        if (Coop.hosting()) for (const p of Coop.peers()) if (p.hp > 0) targets.push({ id: `peer:${p.peerId}`, x: p.x, z: p.z, noise: 8, visible: 1, peer: p });
+
+        // the scent: picked up where it passes near the nose, then followed on
+        const fresh = this.marks.filter((m) => m.seq > h.sniffed);
+        if (!h.trail.length) {
+            const i = fresh.findIndex((m) => Math.hypot(m.x - t.x, m.z - t.z) < 15);
+            if (i >= 0) { h.trail = fresh.slice(i).map((m) => ({ x: m.x, z: m.z })); h.sniffed = this.seq; }
+        } else if (fresh.length) { h.trail.push(...fresh.map((m) => ({ x: m.x, z: m.z }))); h.sniffed = this.seq; }
+
+        // the director: a rough idea of where you are when you are about, and otherwise its own ground
+        const close = Math.hypot(px - t.x, pz - t.z) < 90;
+        if (this.time - h.hinted > 20 || !h.area) {
+            h.hinted = this.time;
+            const a = mind.rand() * Math.PI * 2;
+            h.area = close ? { x: px + Math.sin(a) * 22, z: pz + Math.cos(a) * 22 } : { x: t.homeX + Math.sin(a) * 14, z: t.homeZ + Math.cos(a) * 14 };
+        }
+        const walk = (ax, az, bx, bz) => this.trunk(ax, az, bx, bz, 1);
+        const see = (ax, az, bx, bz) => this.trunk(ax, az, bx, bz, 0.6) || (typeof Stealth !== 'undefined' && Stealth.blocked(ax, az, bx, bz));
+        const body = { x: t.x, z: t.z, heading: t.heading || 0 };
+        const out = mind.step(dt, body, {
+            targets, trail: h.trail, area: h.area, blocked: walk, sight: see, memo: this.memo, cell: 3,
+            sounds: this.sounds.filter((s) => s.from !== t.id), cover: mind.has('checkCover') && mind.last ? this.cover(body, mind.last) : null
+        });
+
+        if (mind.event === 'spotted') {
+            this.noise(t.x, t.z, 70, t.id);                             // its shriek brings others
+            if (close) BetaUI.toast('A shriek goes up. Something has seen you.');
+        } else if (mind.event === 'lost') {
+            (GameState.huntLessons || (GameState.huntLessons = {}))[t.id] = { ...mind.escapes };
+            if (close) BetaUI.toast('It has lost you.');
+        }
+        t.heading = out.speed > 0 ? out.face : body.heading + Math.atan2(Math.sin(out.face - body.heading), Math.cos(out.face - body.heading)) * Math.min(1, dt * 5);
+        const after = out.mode === 'chase' && out.target ? out.target : null;
+        return {
+            tx: out.speed > 0 ? out.x : t.x, tz: out.speed > 0 ? out.z : t.z, spd: out.speed, mode: out.mode,
+            after: after?.id === 'player' ? 'player' : null, peer: after?.peer || null
+        };
+    },
+
+    // the ? and ! over their heads, drawn with everyone else's
+    watchers() {
+        const STATE = { chase: 'ALERT', search: 'SEARCH', investigate: 'SUSPICIOUS' };
+        return [...this.minds.values()].filter((h) => h.t.active && !h.t.isKO)
+            .map((h) => ({ id: h.t.id, x: h.t.x, z: h.t.z, mind: { aware: h.mind.aware, state: STATE[h.mind.mode] || 'CALM' } }));
+    }
+};
+if (typeof window !== 'undefined') window.Hunters = Hunters;
