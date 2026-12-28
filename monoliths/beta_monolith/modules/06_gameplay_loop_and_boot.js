@@ -1025,7 +1025,7 @@ function stepSimulation(dt) {
                 if (canSpendStamina(10)) {
                     spendStamina(10, 0.50);
                     WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
-                        jumpUp: 4.6, jumpOut: 5.5, forwardBoost: 1.0, // clear of the face, not flung across the street
+                        jumpUp: 3.0, jumpOut: 5.5, forwardBoost: 1.0, // clear of the face, not flung across the street
                         fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
                     });
                     GameState.coyoteTimer = 0; GameState.onWall = false;

@@ -476,8 +476,10 @@ export function createKinematicsController(THREE, opts = {}) {
         const w = state.weaponType || 'unarmed';
         if (/crossbow|rifle/.test(w)) return dt;
         const heft = SWING_WEIGHT * (/_2h/.test(w) ? 1 : /unarmed|dagger/.test(w) ? 0.35 : 0.75);
-        const rate = u < 0.22 ? 0.62 : u < 0.31 ? 0.32 : u < 0.55 ? 1.0 : 0.62;
-        return dt * Math.max(0.2, 1 - (1 - rate) * heft);
+        // a great weapon beds into the ground for a beat, then is hauled back
+        const heavy = /_2h/.test(w);
+        const rate = heavy && u >= 0.52 && u < 0.56 ? 0.16 : heavy && u >= 0.56 && u < 0.82 ? 0.48 : u < 0.22 ? 0.62 : u < 0.31 ? 0.32 : u < 0.55 ? 1.0 : 0.62;
+        return dt * Math.max(0.15, 1 - (1 - rate) * heft);
     }
 
     function launchWeightedCombatMove(moveKey, keepChain) {

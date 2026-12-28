@@ -35,7 +35,9 @@ const Combat = {
         const s = this.swing();
         if (!s) { this.lunged = 0; return; }
         const f = s.time / Math.max(0.01, s.duration), from = 0.2, to = this.RECOVERY_AT - 0.1;
-        const k = Math.max(0, Math.min(1, (f - from) / (to - from))), want = (s.step === 3 ? 0.85 : 0.5) * (1 - (1 - k) * (1 - k));
+        const k = Math.max(0, Math.min(1, (f - from) / (to - from))), c = Math.max(0, Math.min(1, (f - 0.6) / 0.3));
+        // then the feet come up under the body as it recovers, so the ground gained is kept, not sprung back from
+        const want = (s.step === 3 ? 0.85 : 0.5) * (1 - (1 - k) * (1 - k)) + 0.22 * c * c * (3 - 2 * c);
         if (s.time < (this.lastTime ?? 0) || s.step !== this.lastStep) this.lunged = 0;
         this.lastTime = s.time; this.lastStep = s.step;
         let go = want - this.lunged;

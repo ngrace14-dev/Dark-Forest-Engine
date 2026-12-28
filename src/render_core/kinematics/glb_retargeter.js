@@ -1834,6 +1834,8 @@ function plantFeet(THREE, glbState, state) {
         const lead = mem.rear === 'l' ? 'r' : 'l', lift = Math.sin(Math.PI * THREE.MathUtils.clamp((u - 0.20) / 0.30, 0, 1)) * 0.10;
         for (const S of ['l', 'r']) {
             const ankle = wp(b[S + 'Foot']);
+            const top = (glbState.groundY ?? state.pos.y) + 0.09 + 0.14;
+            if (ankle.y > top) ankle.y = top;
             if (S === lead) ankle.y += lift;
             else {
                 const hold = 1 - THREE.MathUtils.smoothstep(u, 0.52, 0.80);
@@ -1934,7 +1936,7 @@ function driveJumpArms(THREE, glbState, state) {
     if (!drive) drive = glbState.armDrive = { l: armSwing(THREE, glbState, state, 'l'), r: armSwing(THREE, glbState, state, 'r'), bend: 0.6, weight: 0 };
     let swing = null, bend = drive.bend;
     if (loading) { swing = -0.85; bend = 0.45; }
-    if (flying) { const p = glbState.air.p || 0; [swing, bend] = keyed([[0, 1.35, 0.7], [0.3, 1.5, 0.6], [0.6, 1.15, 0.7], [1, 0.5, 0.7]], p); }
+    if (flying) { const p = glbState.air.p || 0; [swing, bend] = keyed([[0, 1.05, 0.9], [0.3, 1.1, 0.9], [0.6, 0.7, 0.9], [1, 0.15, 0.8]], p); }
     const most = 15 * dt;
     if (swing !== null) for (const S of ['l', 'r']) drive[S] += THREE.MathUtils.clamp(swing - drive[S], -most, most);
     drive.bend += (bend - drive.bend) * Math.min(1, dt * 12);
@@ -2029,6 +2031,16 @@ function poseAir(THREE, glbState, rig, state) {
         foot.y = Math.max(foot.y, floor);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], foot, fwd.clone().addScaledVector(left, 0.2 * side));
     });
+    if (stride) {
+        glbState.root.updateWorldMatrix(true, true);
+        const armed = !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed';
+        [['l', 1], ['r', -1]].forEach(([S, side]) => {
+            if (S === 'r' && armed) return;
+            const [x, y, z] = keyed(S === air.lead ? STRIDE.backHand : STRIDE.frontHand, p);
+            const hand = wp(b[S + 'UpperArm']).addScaledVector(left, x * side).addScaledVector(up, y).addScaledVector(fwd, z);
+            twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side * 0.6).addScaledVector(fwd, -0.8).addScaledVector(up, -0.5).normalize());
+        });
+    }
     if (weight < 0.999) limbs.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
     glbState.root.updateWorldMatrix(true, true);
     if (state.swordIsSheathed) wearScabbard(THREE, glbState, rig, state);
@@ -2991,7 +3003,7 @@ function clipWanted(glbState, state) {
         const u = c.time / Math.max(0.01, c.duration), step = Math.min(3, c.step || 1), kind = c.kind || '';
         if (/unarmed/.test(kind)) return CLIP_MOVES['punch' + step] ? { move: 'punch' + step, u } : null;
         if (/spear/.test(kind)) return { move: 'thrust', u };
-        if (/hammer/.test(kind)) return { move: 'smash', u };
+        if (/hammer/.test(kind) || /^(axe|mace)_1h$/.test(state.weaponType || '')) return { move: 'smash', u };   // an axe chops down
         if (/katana|juicy_sword|sword_chain|dagger/.test(kind)) return { move: 'cut' + step, u };
         return null;   // the two-handed slam finisher keeps its own pose
     }
@@ -3137,6 +3149,11 @@ function throwShoulders(THREE, glbState, state) {
         const over = roll - THREE.MathUtils.clamp(roll, -0.08, 0.08);
         if (over) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(fwd, over * 1.6 * w / spine.length)));
     }
+    if (state.weaponType === 'dagger_1h') {
+        const u = state.actionAttack?.active ? state.actionAttack.u || 0 : state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : 0;
+        const dart = 0.34 * Math.sin(Math.PI * THREE.MathUtils.clamp((u - 0.18) / 0.55, 0, 1)) * w;
+        spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, dart / spine.length)));
+    }
     spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn / spine.length)));
     if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -turn * 0.8));
 }
@@ -3167,7 +3184,9 @@ function readyStance(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     const armed = !state.swordIsSheathed && state.weaponType && !/crossbow|rifle/.test(state.weaponType);
     const fighting = state.combo?.active || state.actionAttack?.active || state.guardHold || state.parry?.active;
-    glbState.alert = fighting ? 4 : Math.max(0, (glbState.alert || 0) - dt);
+    const drew = armed && glbState.drawn !== state.weaponType;
+    glbState.drawn = armed ? state.weaponType : null;
+    glbState.alert = fighting || drew ? 4 : Math.max(0, (glbState.alert || 0) - dt);
     const busy = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active
         || state.isMounted || state.isCrouching || state.pickup?.active;
     const speed = Math.hypot(state.vel?.x || 0, state.vel?.z || 0);
@@ -3304,7 +3323,8 @@ function aimRanged(THREE, glbState, rig, state) {
     const ranged = /crossbow|rifle/.test(state.weaponType || '') && held?.visible && !state.swordIsSheathed;
     const busy = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active || state.isMounted || state.pickup?.active;
     const trigger = ranged && !busy && (state.guardHold || state.parry?.active || state.combo?.active);
-    glbState.aimHold = trigger ? 0.7 : Math.max(0, (glbState.aimHold || 0) - dt);
+    if (state.combo?.active) glbState.aimShot = true; else if (state.guardHold || state.parry?.active) glbState.aimShot = false;
+    glbState.aimHold = trigger ? (glbState.aimShot ? 0.7 : 0.15) : Math.max(0, (glbState.aimHold || 0) - dt);
     const want = ranged && !busy && glbState.aimHold > 0 ? 1 : 0;
     const w0 = glbState.aimW = ranged ? THREE.MathUtils.clamp((glbState.aimW || 0) + (want ? dt * 7 : -dt * 4), 0, 1) : 0;
     const w = THREE.MathUtils.smoothstep(w0, 0, 1);
@@ -3323,7 +3343,7 @@ function aimRanged(THREE, glbState, rig, state) {
     const shoulder = at(b.rUpperArm);
     const grip = shoulder.clone().addScaledVector(fwd, 0.25 - 0.05 * kick).addScaledVector(left, 0.07).addScaledVector(up, -0.01);
     const aim = fwd.clone().addScaledVector(up, 0.16 * kick).normalize();
-    twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(grip, w), left.clone().multiplyScalar(-0.8).addScaledVector(up, -0.7).normalize());
+    twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(grip, w), left.clone().multiplyScalar(-0.45).addScaledVector(up, -0.9).normalize());
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
     held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), w));
     axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
