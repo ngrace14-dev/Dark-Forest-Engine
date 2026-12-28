@@ -728,6 +728,22 @@ const World3D = {
         wt.position.set(SANCTUARIES.world_tree.x, 0, SANCTUARIES.world_tree.z);
         this.scene.add(wt);
         this.worldTreeMesh = wt;
+        // the drawn shapes stand in only until the great redwood is unpacked
+        OldGrowth.mesh(OldGrowth.IDS[0]).then((tree) => {
+            if (!tree) return;
+            OldGrowth.hero.value ||= new THREE.Vector3();
+            // weathered and dimmer than the forest's own, so it belongs to the lamplit streets
+            const bark = tree.material.clone();
+            bark.color.multiply(new THREE.Color(0x8c7f78));
+            bark.onBeforeCompile = tree.material.onBeforeCompile; bark.customProgramCacheKey = tree.material.customProgramCacheKey;
+            const great = new THREE.InstancedMesh(tree.geometry, bark, 1);
+            great.setMatrixAt(0, new THREE.Matrix4().makeScale(46, 52, 46).setPosition(0, -0.6, 0));
+            great.frustumCulled = false; great.castShadow = great.receiveShadow = true;
+            // the trunk and boughs thin away where they would hide the player
+            great.onBeforeRender = () => OldGrowth.hero.value.set(GameState.x, (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + 1.2, GameState.z);
+            wt.remove(trunk, crown);
+            wt.add(great);
+        });
 
         this.shiftGroup = new THREE.Group();
         this.scene.add(this.shiftGroup);
@@ -2186,7 +2202,7 @@ const World3D = {
             }
         }
         if (typeof SANCTUARIES !== 'undefined') {
-            if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 3.4, topY: 24.0, tag: 'world_tree' });
+            if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 6, topY: 40.0, tag: 'world_tree' });
             if (SANCTUARIES.epitaph && GameState.epitaphFound) obs.push({ kind: 'circle', x: SANCTUARIES.epitaph.x, z: SANCTUARIES.epitaph.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.aegis_rest) obs.push({ kind: 'circle', x: SANCTUARIES.aegis_rest.x, z: SANCTUARIES.aegis_rest.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });

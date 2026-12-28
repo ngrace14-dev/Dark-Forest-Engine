@@ -38,7 +38,7 @@ const Companion = {
             if (!text) return;
             el = document.createElement('div');
             el.id = 'df-tutorial';
-            el.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:40;pointer-events:none;color:#f1e6cf;font:15px Georgia,serif;letter-spacing:1px;text-shadow:0 1px 4px #000';
+            el.style.cssText = 'position:fixed;left:50%;top:66px;transform:translateX(-50%);z-index:40;pointer-events:none;color:#f1e6cf;font:15px Georgia,serif;letter-spacing:1px;text-shadow:0 1px 4px #000';
             document.body.appendChild(el);
         }
         if (el.textContent !== text) el.textContent = text;
