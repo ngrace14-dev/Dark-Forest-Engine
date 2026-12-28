@@ -55,8 +55,8 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 2.7 Sprint momentum carried through jumps, vaults and rolls
 - [x] 2.8 Hit-stop scaled 25-65 ms by weight
 ### Priority 3: readability, feedback, performance
-- [ ] 3.1 Lethal enemy telegraphs drawn over every effect (`05uj_telegraphs.js`)
-- [ ] 3.2 Effects thin out round the player and over telegraphs
+- [x] 3.1 Lethal enemy telegraphs drawn over every effect (`05uj_telegraphs.js`)
+- [x] 3.2 Effects thin out round the player and over telegraphs
 - [ ] 3.3 HUD: cooldown ready pop, not-enough-magicka shake, heavy-hit numbers (`05uk_hud_juice.js`)
 - [ ] 3.4 Budgets per graphics level, oldest recycled; spam test
 - [ ] 3.5 Warm the spell shaders at load so the first cast does not hitch
