@@ -355,6 +355,58 @@ const Wolves = {
         if (w.flinch > 0) { body.rotation.z = Math.sin(w.flinch * 40) * 0.12; b.head.rotation.x = 0.4; }
     },
 
+    // black miasma: one cloud of soft points for every wolf, left hanging where it was shed
+    MIASMA: 640,
+    miasma() {
+        if (this.smoke || !World3D?.scene) return this.smoke;
+        const n = this.MIASMA, geo = new THREE.BufferGeometry(), attr = (size) => new THREE.BufferAttribute(new Float32Array(n * size), size).setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('position', attr(3)); geo.setAttribute('size', attr(1)); geo.setAttribute('alpha', attr(1));
+        const material = new THREE.ShaderMaterial({
+            uniforms: { halfHeight: { value: 360 } }, transparent: true, depthWrite: false,
+            vertexShader: `attribute float size; attribute float alpha; uniform float halfHeight; varying float vA; varying float vSeed;
+                void main() { vA = alpha; vSeed = float(gl_VertexID) * 2.4; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+                gl_Position = projectionMatrix * mv; gl_PointSize = size * projectionMatrix[1][1] * halfHeight / -mv.z; }`,
+            fragmentShader: `varying float vA; varying float vSeed;
+                void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; float a = atan(p.y, p.x);
+                float edge = 0.78 + 0.14 * sin(a * 3.0 + vSeed) + 0.08 * sin(a * 5.0 - vSeed * 1.7);
+                float d = length(p); float m = smoothstep(edge, 0.1, d); if (m <= 0.0) discard; // black at the heart, a sickly violet at the fringe so it reads on dark ground
+                gl_FragColor = vec4(mix(vec3(0.0), vec3(0.2, 0.16, 0.24), smoothstep(0.2, 0.8, d)), m * vA); }`
+        });
+        const points = new THREE.Points(geo, material), size = new THREE.Vector2();
+        points.frustumCulled = false; points.renderOrder = 2;
+        points.onBeforeRender = (renderer) => { material.uniforms.halfHeight.value = renderer.getDrawingBufferSize(size).y / 2; };
+        World3D.scene.add(points);
+        return (this.smoke = { points, next: 0, puffs: Array.from({ length: n }, () => ({ life: 0, age: 0 })) });
+    },
+    trail(dt) {
+        const S = this.miasma();
+        if (!S) return;
+        for (const w of this.all()) {
+            if (!w.rig?.root.parent || w.isKO) continue;
+            w.shed = (w.shed || 0) + dt * (24 + Math.min(8, w.speed) * 3);
+            for (; w.shed >= 1; w.shed -= 1) {
+                const along = Math.random() * 1.5 - 0.95, across = (Math.random() - 0.5) * 0.5, fx = Math.sin(w.heading), fz = Math.cos(w.heading), k = w.scale * 1.25;
+                Object.assign(S.puffs[S.next], {
+                    x: w.x + (fx * along + fz * across) * k, z: w.z + (fz * along - fx * across) * k,
+                    y: w.rig.root.position.y + (0.3 + Math.random() * 0.55) * k,
+                    vx: -fx * 0.25 + (Math.random() - 0.5) * 0.3, vy: 0.25 + Math.random() * 0.4, vz: -fz * 0.25 + (Math.random() - 0.5) * 0.3,
+                    age: 0, life: 0.9 + Math.random() * 0.8, size: (0.45 + Math.random() * 0.4) * w.scale
+                });
+                S.next = (S.next + 1) % S.puffs.length;
+            }
+        }
+        const { position, size, alpha } = S.points.geometry.attributes;
+        S.puffs.forEach((q, i) => {
+            if (q.age >= q.life) { alpha.array[i] = 0; size.array[i] = 0; return; }
+            q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+            const u = Math.min(1, q.age / q.life);
+            position.array.set([q.x, q.y, q.z], i * 3);
+            size.array[i] = q.size * (0.7 + u * 1.6);
+            alpha.array[i] = 0.82 * Math.min(1, u * 6) * (1 - u);
+        });
+        position.needsUpdate = size.needsUpdate = alpha.needsUpdate = true;
+    },
+
     step(dt, px, pz) {
         if (typeof Opening !== 'undefined' && Opening.active) return;
         if (!Coop.guest()) this.seed();
@@ -373,5 +425,6 @@ const Wolves = {
                 if (w.rig) this.pose(w, dt);
             }
         }
+        this.trail(dt);
     }
 };
