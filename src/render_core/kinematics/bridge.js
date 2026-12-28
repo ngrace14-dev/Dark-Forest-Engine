@@ -2019,8 +2019,11 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.extAirTime = 0;
             }
             if (externalYaw !== null && externalYaw !== undefined && !state.dodge.active && !(combo.active && combo.step === 3 && (combo.kind === 'juicy_sword' || combo.kind === 'sword_chain'))) {
-                state.yawVel = THREE.MathUtils.lerp(state.yawVel, shortestAngleDiff(state.yaw, externalYaw) / clampedDt, Math.min(1, clampedDt * 14));
-                state.yaw = externalYaw;
+                // the body comes round quickly but not in one frame: a snap turn throws the outer foot
+                let turn = shortestAngleDiff(state.yaw, externalYaw);
+                if (state.grounded && !state.wallRun?.active && !state.wallMove) turn = kClamp(turn, -13 * clampedDt, 13 * clampedDt);
+                state.yawVel = THREE.MathUtils.lerp(state.yawVel, turn / clampedDt, Math.min(1, clampedDt * 14));
+                state.yaw = kNormalizeAngle(state.yaw + turn);
             }
             state.pivotFootSide = 'none'; lFoot.isPivotLeg = false; rFoot.isPivotLeg = false;
         } else {
