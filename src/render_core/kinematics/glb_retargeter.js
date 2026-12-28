@@ -1812,6 +1812,51 @@ function placeFeet(THREE, glbState, state) {
     }
 }
 
+// A foot that is down stays where it landed instead of skating while the body stops or turns round. When it has
+// been left too far behind, or he has come to rest, it is picked up and put down under him, one foot at a time.
+function plantFeet(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
+    const free = !state.grounded || state.jumpPhase !== 'NONE' || state.vault?.active || state.parkour?.active || state.dodge?.active
+        || state.wallMove || state.isMounted || state.combo?.active || state.actionAttack?.active;
+    const mem = glbState.plant || (glbState.plant = { l: {}, r: {}, still: 0 });
+    if (free) { mem.l = {}; mem.r = {}; return; }
+    const speed = Math.hypot(state.vel.x, state.vel.z), floor = (glbState.groundY ?? state.pos.y) + 0.09;
+    mem.still = speed < 0.15 ? mem.still + dt : 0;
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    glbState.root.updateWorldMatrix(true, true);
+    for (const S of ['l', 'r']) {
+        const foot = mem[S], other = mem[S === 'l' ? 'r' : 'l'], ankle = wp(b[S + 'Foot']);
+        const down = ankle.y - floor < 0.06 + Math.max(0, foot.h || 0);
+        if (foot.from) {                       // on its way to where the legs want it
+            foot.t += dt / 0.16;
+            const u = Math.min(1, foot.t), w = 1 - u * u * (3 - 2 * u);
+            const to = ankle.clone();
+            ankle.x += (foot.from.x - to.x) * w; ankle.z += (foot.from.z - to.z) * w;
+            ankle.y += Math.sin(Math.PI * u) * 0.07;
+            if (u >= 1) foot.from = null;
+        } else if (foot.at) {
+            const drift = Math.hypot(foot.at.x - ankle.x, foot.at.z - ankle.z);
+            const rest = mem.still > 0.18 && drift > 0.07 && !other.from;
+            if (!down || drift > (speed > 2 ? 0.2 : 0.32) || rest) {
+                if (drift > 0.02 && drift < 0.8) { foot.from = foot.at; foot.t = 0; }
+                foot.at = null;
+                if (!foot.from) continue;
+                ankle.x = foot.from.x; ankle.z = foot.from.z;
+            } else { ankle.x = foot.at.x; ankle.z = foot.at.z; }
+        } else {
+            if (down) foot.at = { x: ankle.x, z: ankle.z };
+            continue;
+        }
+        const hip = wp(b[S + 'UpLeg']), knee = wp(b[S + 'Leg']), now = wp(b[S + 'Foot']);
+        const bend = knee.clone().sub(hip.clone().add(now).multiplyScalar(0.5)).addScaledVector(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), 0.08);
+        const turn = b[S + 'Foot'].getWorldQuaternion(new THREE.Quaternion());
+        twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], ankle, bend);
+        b[S + 'Foot'].quaternion.copy(b[S + 'Foot'].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn));
+        b[S + 'Foot'].updateWorldMatrix(false, true);
+    }
+}
+
 // Smooth path through timed keys: rows of [time, value, value, ...].
 function keyed(rows, t) {
     let i = 0;
@@ -2898,11 +2943,11 @@ const CLIP_MOVES = {
     spear_piston_thrust: ['kk', 'stab2', [[0, 0], [0.25, 0.15], [0.35, 0.27], [0.60, 0.50], [1, 1]]],
     dual_daggers_cross: ['ual', 'cutA', [[0, 0], [0.33, 0.60], [1, 1]]],
     shield_bash_riposte: ['kk', 'bash', [[0, 0], [0.25, 0.33], [1, 1]]],
-    cut1: ['ual', 'cutA', [[0, 0], [0.42, 0.60], [1, 1]]],
-    cut2: ['ual', 'cutB', [[0, 0], [0.42, 0.50], [1, 1]]],
-    cut3: ['ual', 'cutC', [[0, 0], [0.42, 0.33], [1, 0.62]]],
+    cut1: ['ual', 'cutA', [[0, 0], [0.30, 0.42], [0.50, 0.69], [1, 1]]],
+    cut2: ['ual', 'cutB', [[0, 0], [0.30, 0.34], [0.50, 0.60], [1, 1]]],
+    cut3: ['ual', 'cutC', [[0, 0], [0.32, 0.27], [0.52, 0.38], [1, 0.62]]],
     thrust: ['kk', 'stab2', [[0, 0], [0.42, 0.27], [1, 1]]],
-    smash: ['kk', 'chop2', [[0, 0], [0.42, 0.47], [1, 1]]],
+    smash: ['kk', 'chop2', [[0, 0], [0.30, 0.42], [0.52, 0.54], [1, 1]]],
     punch1: ['ual', 'hook', [[0, 0], [0.42, 0.55], [1, 1]]],
     punch3: ['ual', 'hook', [[0, 0], [0.42, 0.55], [1, 1]]],
     block: ['ual', 'block', [[0, 0], [1, 0.30]]]
@@ -3049,6 +3094,48 @@ function seatClipWeapon(THREE, glbState, rig, state, held) {
     reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(hilt, glbState.clipW), out, axis, glbState.clipW);
 }
 
+// Into a swing or a guard, out of it, or between two ways of carrying a weapon, the finished pose used to change in
+// a single frame. Carry the difference over and let it die away: quickly on the way in, so a strike is not held up.
+function blendStances(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    if (!b.hips || !b.rHand || !b.lHand) return;
+    const key = state.actionAttack?.active ? `a:${state.actionAttack.moveId}` : state.combo?.active ? `c:${state.combo.step}`
+        : (state.guardHold || state.parry?.active) ? 'guard' : 'free';
+    const mem = glbState.stance || (glbState.stance = { key, pose: {}, off: null, t: 0, len: 0.1, weapon: state.weaponType });
+    const bones = Object.entries(b).filter(([, bone]) => bone?.isObject3D);
+    glbState.root.updateMatrixWorld(true);
+    const turn = glbState.root.getWorldQuaternion(new THREE.Quaternion()).invert(), hipsAt = b.hips.getWorldPosition(new THREE.Vector3());
+    const hands = [b.rHand, b.lHand].map((h) => h.getWorldPosition(new THREE.Vector3()).sub(hipsAt).applyQuaternion(turn));
+    // a hand that leaps in one frame outside a swing is a change of carry
+    const leapt = key === 'free' && mem.key === 'free' && !mem.off && mem.hands && Math.max(hands[0].distanceTo(mem.hands[0]), hands[1].distanceTo(mem.hands[1])) > 0.16;
+    const moving = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active || state.pivot?.active;
+    if (mem.weapon === state.weaponType && !moving && (key !== mem.key || leapt) && mem.pose.hips) {
+        mem.len = key === 'free' ? 0.22 : key === 'guard' ? 0.18 : 0.1;
+        mem.off = {};
+        bones.forEach(([k, bone]) => {
+            const last = mem.pose[k];
+            if (!last) return;
+            const q = last.clone().multiply(bone.quaternion.clone().invert());
+            if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+            mem.off[k] = q;
+        });
+        mem.drop = mem.hipY - b.hips.position.y;
+        mem.t = 0;
+    }
+    mem.key = key;
+    mem.weapon = state.weaponType;
+    if (mem.off) {
+        mem.t += dt;
+        const w = moving ? 0 : 1 - THREE.MathUtils.smoothstep(mem.t, 0, mem.len);
+        bones.forEach(([k, bone]) => { if (mem.off[k]) bone.quaternion.premultiply(new THREE.Quaternion().slerp(mem.off[k], w)); });
+        if (Math.abs(mem.drop) < 0.6 / (b.hips.parent.getWorldScale(new THREE.Vector3()).y || 1)) b.hips.position.y += mem.drop * w;
+        if (w <= 0) mem.off = null;
+    }
+    bones.forEach(([k, bone]) => (mem.pose[k] || (mem.pose[k] = new THREE.Quaternion())).copy(bone.quaternion));
+    mem.hipY = b.hips.position.y;
+    mem.hands = hands;
+}
+
 // The weapon is put in the fist early on, and the passes after that move the arms. Once the pose is final, turn the
 // edge into the cut, bring the weapon back to the fist, and for two hands put the left on the lower grip.
 function seatWeapon(THREE, glbState, rig, state) {
@@ -3155,6 +3242,8 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
                 at.decompose(off.position, off.quaternion, scale);
                 off.updateMatrixWorld(true);
             }
+            blendStances(THREE, glbState, state);
+            plantFeet(THREE, glbState, state);
             seatWeapon(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);
