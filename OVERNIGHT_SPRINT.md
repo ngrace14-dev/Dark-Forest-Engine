@@ -38,7 +38,7 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 1.7 Hit response for every foe type: flash, knockback, hit-stop, numbers
 - [x] 1.8 Spells hit wolves, bears, Leafborn and snakes, on impact
 - [x] 1.9 Fire school: solar blast
-- [ ] 1.10 Lightning school: arc stroke and sky bolt
+- [x] 1.10 Lightning school: arc stroke and sky bolt
 - [ ] 1.11 Frost school: ice spikes, sinking mist, chill
 - [ ] 1.12 Void school: singularity, blink, sensory void
 - [ ] 1.13 Arcane school: cleave, illumination, portals
