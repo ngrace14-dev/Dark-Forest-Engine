@@ -75,16 +75,87 @@ const Wolves = {
         mesh.bind(new THREE.Skeleton(list));
         mesh.frustumCulled = false; mesh.castShadow = true;
         mesh.position.y = 0.49;       // paws on the ground
-        const eye = new THREE.MeshBasicMaterial({ color: 0xffb030 });
+        // red eyes with a small bloom round each, so they show from the game camera
+        const eye = new THREE.MeshBasicMaterial({ color: 0xff2410, toneMapped: false }), eyes = [];
         for (const side of [-1, 1]) {
-            const e = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), eye);
-            e.position.set(side * 0.052, 0.045, 0.175); bones.head.add(e);
+            const e = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), eye);
+            e.position.set(side * 0.049, 0.022, this.eyeDepth(0.049, 0.022));
+            const halo = new THREE.Sprite(this.halo()); halo.scale.setScalar(0.1); e.add(halo);
+            bones.head.add(e); eyes.push(e);
         }
+        const glow = { value: 1 };
+        mesh.material = this.runed(this.source.material, glow);
         body.add(mesh); body.scale.setScalar(scale * 1.25); root.add(body);
-        // a red ring underfoot, so a dark wolf on a dark floor can be picked out at a glance
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.72 * scale, 0.9 * scale, 24), new THREE.MeshBasicMaterial({ color: 0xff4a24, transparent: true, opacity: 0.85, depthWrite: false }));
-        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; root.add(ring);
-        return { root, body, mesh, bones, ring };
+        return { root, body, mesh, bones, eyes, glow };
+    },
+
+    // set into the face: find where the muzzle's surface actually is at eye height
+    eyeDepth(x, y) {
+        if (this.eyeZ === undefined) {
+            const head = this.JOINTS.find((j) => j[0] === 'head'), probe = new THREE.Mesh(this.source.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+            const hit = new THREE.Raycaster(new THREE.Vector3(x, head[2] + y, 2), new THREE.Vector3(0, 0, -1)).intersectObject(probe)[0];
+            this.eyeZ = hit ? hit.point.z - head[3] - 0.004 : 0.175;
+        }
+        return this.eyeZ;
+    },
+
+    halo() {
+        if (!this.haloMaterial) {
+            const c = document.createElement('canvas'); c.width = c.height = 64;
+            const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+            r.addColorStop(0, 'rgba(255,60,30,0.9)'); r.addColorStop(0.35, 'rgba(255,20,0,0.35)'); r.addColorStop(1, 'rgba(255,0,0,0)');
+            g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+            this.haloMaterial = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false });
+        }
+        return this.haloMaterial;
+    },
+
+    // Futhark staves painted once; the left half is laid along each flank, the right half down the spine
+    runeSheet() {
+        if (!this.sheet) {
+            const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+            const g = c.getContext('2d');
+            g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 256);
+            g.strokeStyle = '#fff'; g.lineCap = 'round'; g.shadowColor = '#fff'; g.shadowBlur = 9;
+            // strokes on a 4 x 6 grid: ansuz, raido, tiwaz, sowilo, algiz, kenaz
+            const RUNES = [[[1,0,1,6],[1,0,3,2],[1,2,3,4]], [[1,0,1,6],[1,0,3,1.5],[3,1.5,1,3],[1,3,3,6]], [[2,0,2,6],[2,0,0,2],[2,0,4,2]],
+                [[3,0,1,2],[1,2,3,4],[3,4,1,6]], [[2,0,2,6],[2,3,0,0.5],[2,3,4,0.5]], [[3,1,1,3],[1,3,3,5]]];
+            const rune = (n, x, y, h) => {
+                const u = h / 6; g.lineWidth = h * 0.085; g.beginPath();
+                for (const [a, b, cx, d] of RUNES[n]) { g.moveTo(x + (a - 2) * u, y - h / 2 + b * u); g.lineTo(x + (cx - 2) * u, y - h / 2 + d * u); }
+                g.stroke();
+            };
+            [[0, 70, 120, 92], [1, 176, 142, 66], [2, 262, 122, 74], [3, 350, 140, 66], [4, 440, 112, 96]].forEach((r) => rune(...r));
+            [5, 2, 0, 3, 1].forEach((n, i) => rune(n, 560 + i * 100, 128, 62));
+            this.sheet = new THREE.CanvasTexture(c);
+        }
+        return this.sheet;
+    },
+
+    runed(base, glow) {
+        const material = base.clone(), sheet = this.runeSheet();
+        material.onBeforeCompile = (shader) => {
+            shader.uniforms.runeSheet = { value: sheet };
+            shader.uniforms.runeGlow = glow;
+            // taken from the resting shape, so the marks stay on the hide as it runs
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vRuneAt; varying vec3 vRuneFace;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRuneAt = position; vRuneFace = normal;');
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', '#include <common>\nuniform sampler2D runeSheet; uniform float runeGlow; varying vec3 vRuneAt; varying vec3 vRuneFace;')
+                .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+                    vec3 rf = normalize(vRuneFace);
+                    float ru = (vRuneAt.z + 0.46) / 0.9;
+                    vec2 flank = vec2(ru * 0.5, (vRuneAt.y - 0.02) / 0.27);
+                    vec2 spine = vec2(0.5 + ru * 0.5, vRuneAt.x / 0.16 + 0.5);
+                    float onBody = step(0.0, ru) * step(ru, 1.0);
+                    float side = onBody * step(0.0, flank.y) * step(flank.y, 1.0) * smoothstep(0.35, 0.7, abs(rf.x));
+                    float back = onBody * step(0.0, spine.y) * step(spine.y, 1.0) * smoothstep(0.55, 0.85, rf.y) * step(0.12, vRuneAt.y);
+                    float mark = max(side * texture2D(runeSheet, flank).r, back * texture2D(runeSheet, spine).r);
+                    totalEmissiveRadiance += vec3(1.0, 0.015, 0.005) * mark * runeGlow * 0.5;`);
+        };
+        material.customProgramCacheKey = () => 'wolf-runes';
+        return material;
     },
 
     seed() {
@@ -237,10 +308,13 @@ const Wolves = {
 
     // walk, trot and gallop from the speed; the crouch, the leap, the fall and the howl on top
     pose(w, dt) {
-        const { bones: b, body, root, ring } = w.rig;
+        const { bones: b, body, root, eyes, glow } = w.rig;
         // never below the floor the player stands on
         root.position.set(w.x, Math.max(0, World3D.sampleGroundHeight?.(w.x, w.z) || 0), w.z);
-        ring.visible = !w.isKO;
+        // a slow breathing glow, hotter on the hunt, gone when it dies
+        const beat = Math.sin(performance.now() / 420 + w.gait * 2);
+        glow.value = w.isKO ? Math.max(0, 1 - (w.down || 0)) * 0.6 : (w.pack.state === 'hunt' ? 1 + beat * 0.25 : 0.6 + beat * 0.15);
+        for (const e of eyes) e.visible = !w.isKO;
         root.rotation.y = w.heading;
         if (w.isKO) {
             w.down = Math.min(1, w.down + dt * 2.2);

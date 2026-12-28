@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "68b3023000539ec3",
+  "stateSignature": "1df3714a64ea3cf2",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 163190,
+  "totalExportLines": 163264,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -353,10 +353,10 @@
     {
       "file": "modules/05w_wolves.js",
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits",
-      "sourceLines": 303,
+      "sourceLines": 377,
       "exportLineRange": [
         159482,
-        159785
+        159859
       ]
     },
     {
@@ -364,8 +364,8 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
       "sourceLines": 122,
       "exportLineRange": [
-        159787,
-        159909
+        159861,
+        159983
       ]
     },
     {
@@ -373,8 +373,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 227,
       "exportLineRange": [
-        159911,
-        160138
+        159985,
+        160212
       ]
     },
     {
@@ -382,8 +382,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 136,
       "exportLineRange": [
-        160140,
-        160276
+        160214,
+        160350
       ]
     },
     {
@@ -391,8 +391,8 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell",
       "sourceLines": 76,
       "exportLineRange": [
-        160278,
-        160354
+        160352,
+        160428
       ]
     },
     {
@@ -400,8 +400,8 @@
       "summary": "Scenery between the camera and the player thins out",
       "sourceLines": 74,
       "exportLineRange": [
-        160356,
-        160430
+        160430,
+        160504
       ]
     },
     {
@@ -409,8 +409,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        160432,
-        160497
+        160506,
+        160571
       ]
     },
     {
@@ -418,8 +418,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 431,
       "exportLineRange": [
-        160499,
-        160930
+        160573,
+        161004
       ]
     },
     {
@@ -427,8 +427,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 175,
       "exportLineRange": [
-        160932,
-        161107
+        161006,
+        161181
       ]
     },
     {
@@ -436,8 +436,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        161109,
-        161224
+        161183,
+        161298
       ]
     },
     {
@@ -445,8 +445,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 201,
       "exportLineRange": [
-        161226,
-        161427
+        161300,
+        161501
       ]
     },
     {
@@ -454,8 +454,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 163,
       "exportLineRange": [
-        161429,
-        161592
+        161503,
+        161666
       ]
     },
     {
@@ -463,8 +463,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 136,
       "exportLineRange": [
-        161594,
-        161730
+        161668,
+        161804
       ]
     },
     {
@@ -472,8 +472,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        161732,
-        161918
+        161806,
+        161992
       ]
     },
     {
@@ -481,8 +481,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1266,
       "exportLineRange": [
-        161920,
-        163186
+        161994,
+        163260
       ]
     }
   ]
