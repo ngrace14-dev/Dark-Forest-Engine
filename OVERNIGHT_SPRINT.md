@@ -61,7 +61,7 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 3.4 Budgets per graphics level, oldest recycled; spam test
 - [x] 3.5 Warm the spell shaders at load so the first cast does not hitch
 ### Pass 2 and handoff
-- [ ] 4.1 Look at every spell in pictures and fix what reads badly
+- [x] 4.1 Look at every spell in pictures and fix what reads badly
 - [ ] 4.2 Full test run, lite and full builds, morning report
 
 ## Log

@@ -1,6 +1,6 @@
 {
   "id": "beta_monolith",
-  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition \u2014 Phase 2.6)",
+  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)",
   "shortTitle": "BETA MONOLITH (PHASE 2.6)",
   "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
   "version": "2.6.0-beta",
@@ -254,6 +254,10 @@
     {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
+    },
+    {
+      "file": "05ut_school_rune.js",
+      "summary": "Runecraft effects redrawn with the spell kit"
     },
     {
       "file": "05w_wolves.js",
