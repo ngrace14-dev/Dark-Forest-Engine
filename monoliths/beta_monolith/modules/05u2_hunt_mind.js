@@ -52,6 +52,20 @@ const HuntMind = {
         });
     },
 
+    // Self-preservation, the same rule for every living thing that fights (people, beasts and monsters): badly hurt, it
+    // gets away, recovers once it is clear, and only turns to bite if it is run down. o keeps its own state; true: run.
+    nerve(o, hp, max, dt, gap, breaks = 0.3) {
+        if (!(max > 0) || hp <= 0) return (o.routed = false);
+        if (!o.routed) {
+            if (hp / max > breaks) return false;
+            o.routed = true; o.ran = 0;
+        }
+        o.ran += dt;
+        if (gap > 28) o.hp = Math.min(max, o.hp + max * 0.02 * dt);
+        if (o.hp / max >= 0.65) return (o.routed = false);
+        return !(gap < 2.2 && o.ran > 3);
+    },
+
     // the player as the brain sees them
     playerTarget() {
         const veiled = typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0);

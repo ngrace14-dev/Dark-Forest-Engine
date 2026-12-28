@@ -11,9 +11,32 @@ const Bears = {
                 if (found?.override?.buffer) new GLTFLoader().parse(found.override.buffer.slice(0), '', done, () => done(null));
                 else if (found?.url) new GLTFLoader().load(found.url, done, undefined, () => done(null));
                 else done(null);
-            })).then((gltf) => { this.source = gltf?.scene || null; }).catch(() => {});
+            })).then((gltf) => { this.source = gltf?.scene || this.standIn(); }).catch(() => { this.source = this.standIn(); });
         }
         return this.loading;
+    },
+
+    // built in the engine to stand in until there is a model: heavy body, shoulder hump, short round ears, four legs
+    standIn() {
+        const g = new THREE.Group();
+        const fur = new THREE.MeshLambertMaterial({ color: 0x6b4226, emissive: 0x1c0f06 }), dark = new THREE.MeshLambertMaterial({ color: 0x3a2212 });
+        const ball = new THREE.SphereGeometry(1, 12, 9), limb = new THREE.CylinderGeometry(0.17, 0.13, 0.75, 8);
+        const part = (mat, sx, sy, sz, x, y, z, parent = g) => { const m = new THREE.Mesh(ball, mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+        part(fur, 0.55, 0.55, 0.95, 0, 0.98, -0.1);             // barrel
+        part(fur, 0.52, 0.5, 0.5, 0, 1.2, 0.38);                // the hump over the shoulders
+        part(fur, 0.55, 0.52, 0.45, 0, 0.98, -0.72);            // haunch
+        part(fur, 0.33, 0.32, 0.36, 0, 1.18, 0.98);             // head
+        part(dark, 0.17, 0.14, 0.25, 0, 1.08, 1.3);             // muzzle
+        for (const s of [-1, 1]) { part(dark, 0.1, 0.11, 0.06, s * 0.21, 1.47, 0.92); part(new THREE.MeshBasicMaterial({ color: 0x0a0503 }), 0.04, 0.04, 0.04, s * 0.15, 1.27, 1.28); }
+        part(dark, 0.1, 0.09, 0.09, 0, 1.0, -1.15);             // tail
+        for (const [x, z] of [[-0.34, 0.5], [0.34, 0.5], [-0.34, -0.7], [0.34, -0.7]]) {
+            const hip = new THREE.Group(); hip.name = 'leg'; hip.position.set(x, 0.78, z);
+            const shaft = new THREE.Mesh(limb, fur); shaft.position.y = -0.36; shaft.castShadow = true; hip.add(shaft);
+            part(dark, 0.17, 0.09, 0.23, 0, -0.72, 0.07, hip);  // paw
+            g.add(hip);
+        }
+        g.userData.standIn = true;
+        return g;
     },
 
     add(x, z) {
@@ -84,22 +107,41 @@ const Bears = {
         const fleeing = closing < -3 && closing > -40;
         b.lastD = d;
         Hunters.sniff(b, b.x, b.z, 30);
+        if (HuntMind.nerve(b, b.hp, b.maxHp, dt, d, 0.4)) {
+            if (b.state !== 'retreat') { this.to(b, 'retreat'); this.say(b, 'Hurt, the bear crashes away through the brush.'); }
+            const step = d > 45 ? 0 : 6 * dt, hx = (b.x - px) / d, hz = (b.z - pz) / d;
+            b.x += hx * step; b.z += hz * step; b.speed = step ? 6 : 0; b.heading = Math.atan2(hx, hz); b.rear = 0; b.digging = false;
+            Hunters.shove(b);
+            const out2 = Math.hypot(b.x, b.z); if (out2 < this.BARRIER) { b.x *= this.BARRIER / out2; b.z *= this.BARRIER / out2; }
+            return;
+        }
+        if (b.state === 'retreat') { b.rest = 20; this.to(b, 'forage'); }
         const out = b.mind.step(dt, b, {
             targets: sheltered ? [] : [me], trail: b.trail, memo: Hunters.memo, cell: 3, wind: Hunters.wind(), sounds: Hunters.sounds,
             blocked: (ax, az, bx, bz) => Hunters.walk(ax, az, bx, bz), sight: (ax, az, bx, bz) => Hunters.see(ax, az, bx, bz)
         });
         const noticed = !sheltered && b.mind.aware >= 0.55;
         let tx = b.x, tz = b.z, pace = 0, face = null;
+        const need = HuntNeeds.tick(b, 'bear', dt);
+        const plan = b.state === 'forage' ? HuntNeeds.plan(b, 'bear', b, b.home, dt) : null;
+        if (plan?.state === 'sleep' && HuntNeeds.wakes(d)) b.woken = 30;
+        b.woken = Math.max(0, (b.woken || 0) - dt);
+        b.dozing = plan?.state === 'sleep' && plan.there && !b.woken;
+        if (b.dozing) { b.speed = 0; b.rear = 0; b.digging = false; return; }
+        if (GameState.down && d < 4) HuntNeeds.fed(b);
+        if (b.state === 'charge' && HuntNeeds.strays(b, 'bear', b, b.home)) { b.rest = 25; this.to(b, 'leave'); this.say(b, 'The bear will not follow you off its own ground.'); }
         const go = (x, z, speed) => { tx = x; tz = z; pace = speed; };
         if (sheltered && ['warn', 'bluff', 'charge', 'maul'].includes(b.state)) this.to(b, 'forage');
 
         if (b.state === 'forage' || b.state === 'claim') {
-            if (noticed && d < (b.state === 'claim' && b.carcass && b.t > 2 ? 16 : 13) && !b.rest) { this.to(b, 'warn'); this.say(b, 'A bear rears up and huffs. Back away slowly.'); }
+            if (noticed && d < (b.state === 'claim' && b.carcass && b.t > 2 ? 16 : need.hunger < 0.2 ? 8 : 13) && !b.rest) { this.to(b, 'warn'); this.say(b, 'A bear rears up and huffs. Back away slowly.'); }
             else if (b.state === 'claim') {
                 const c = b.carcass, cd = Math.hypot(c.x - b.x, c.z - b.z);
                 if (cd > 2) go(c.x, c.z, 3.5);
                 else if ((c.meal -= dt) <= 0) { b.carcass = null; this.to(b, 'forage'); }
                 this.shoulderIn(b);
+            } else if (plan) {
+                if (!plan.there) go(plan.x, plan.z, 1.8);
             } else if (out.mode === 'trail' || out.mode === 'investigate' || out.mode === 'search') {
                 if (out.speed > 0) go(out.x, out.z, out.speed); else face = out.face;
             } else {
@@ -153,16 +195,19 @@ const Bears = {
     // the model is taken as it comes (head toward +z), stood on the ground; it rears, lopes and falls as one piece
     pose(b) {
         if (!b.rig) {
-            const root = new THREE.Group(), body = this.source.clone(true), box = new THREE.Box3().setFromObject(body), k = 1.9 / (box.max.y - box.min.y || 1);
+            const root = new THREE.Group(), body = this.source.clone(true), box = new THREE.Box3().setFromObject(body), k = (this.source.userData.standIn ? 1.75 : 1.9) / (box.max.y - box.min.y || 1);
             body.scale.multiplyScalar(k); body.position.y = -box.min.y * k;
             const hinge = new THREE.Group(); hinge.add(body); root.add(hinge); World3D.scene.add(root);
-            b.rig = { root, hinge };
+            const legs = []; body.traverse((n) => { if (n.name === 'leg') legs.push(n); });
+            b.rig = { root, hinge, legs };
         }
         const { root, hinge } = b.rig, t = performance.now() / 1000;
         root.position.set(b.x, Math.max(0, World3D.sampleGroundHeight?.(b.x, b.z) || 0), b.z);
         root.rotation.y = b.heading;
+        b.rig.legs.forEach((leg, i) => { leg.rotation.x = b.speed > 0.2 && !b.isKO ? Math.sin(t * (3 + b.speed) * 2 + (i === 0 || i === 3 ? 0 : Math.PI)) * Math.min(0.7, b.speed * 0.12) : 0; });
         hinge.rotation.x = -b.rear * 0.9 + (b.digging ? 0.18 + Math.sin(t * 7) * 0.05 : 0);
-        hinge.rotation.z = b.isKO ? 1.4 : 0;
+        hinge.rotation.z = b.isKO ? 1.4 : b.dozing ? 0.5 : 0;
+        root.position.y -= b.dozing ? 0.45 : 0;
         hinge.position.y = b.isKO ? 0.3 : Math.abs(Math.sin(t * (3 + b.speed))) * Math.min(0.18, b.speed * 0.02);
     },
 

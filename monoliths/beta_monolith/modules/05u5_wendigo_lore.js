@@ -31,6 +31,7 @@ const WendigoLore = {
     feed(t) {
         if ((t.meals || 0) >= this.MEALS) return;
         t.meals = (t.meals || 0) + 1;
+        HuntNeeds.fed(t);
         t.maxHp += 25; t.hp = t.maxHp; t.speed += 0.12;
         if (Math.hypot(t.x - GameState.x, t.z - GameState.z) < 70) BetaUI.toast('It has fed, and it stands taller than before.');
     },

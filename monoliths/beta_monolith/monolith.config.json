@@ -160,6 +160,10 @@
       "summary": "Lore traits: fire, night senses, stench, feeding growth, the ice heart"
     },
     {
+      "file": "05u6_hunt_needs.js",
+      "summary": "Territory, hunger, thirst and sleep"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
@@ -226,6 +230,10 @@
     {
       "file": "05zj_leafborn.js",
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form"
+    },
+    {
+      "file": "05zj2_leaf_mimic.js",
+      "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes"
     },
     {
       "file": "06_gameplay_loop_and_boot.js",

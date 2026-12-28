@@ -109,6 +109,22 @@ const Hunters = {
             return { tx, tz, spd: t.speed * 0.6, mode: 'wander', after: null, peer: null };
         }
         const h = this.hunter(t), mind = h.mind;
+        // its own ground: fed, it will not be drawn past the edge of it
+        HuntNeeds.tick(t, 'wendigo', dt);
+        const home = { x: t.homeX, z: t.homeZ };
+        if (HuntNeeds.strays(t, 'wendigo', t, home) && !mind.struck) {
+            h.tactics.stage = null; mind.aware = Math.min(mind.aware, 0.3); mind.mode = 'wander'; mind.last = null;
+            t.heading = Math.atan2(t.homeX - t.x, t.homeZ - t.z);
+            return { tx: t.homeX, tz: t.homeZ, spd: t.speed, mode: 'home', after: null, peer: null };
+        }
+        // even this one saves itself: badly hurt it breaks away to heal
+        const gap = Math.hypot(px - t.x, pz - t.z) || 1;
+        if (HuntMind.nerve(t, t.hp, t.maxHp, dt, gap, 0.3)) {
+            h.tactics.stage = null; mind.aware = 0.3;
+            const ax = t.x + (t.x - px) / gap * 12, az = t.z + (t.z - pz) / gap * 12;
+            t.heading = Math.atan2(ax - t.x, az - t.z);
+            return { tx: ax, tz: az, spd: gap > 45 ? 0 : t.speed * 1.5, mode: 'retreat', after: null, peer: null };
+        }
         const me = HuntMind.playerTarget();
         if (GameState.sensoryVoid) { me.noise = 0; me.visible = 0; }
         const targets = [me];

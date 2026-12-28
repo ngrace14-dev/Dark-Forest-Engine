@@ -105,6 +105,7 @@ const Snakes = {
         const veiled = typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0);
         const hidden = !Coop.target && (veiled || GameState.down || GameState.dead);
         s.rest -= dt; s.t += dt;
+        HuntNeeds.tick(s, 'serpent', dt);
         if (s.state === 'grip') {
             if (GameState.grip !== s) { s.state = 'roam'; return; }
             const g = s.grip;
@@ -115,7 +116,7 @@ const Snakes = {
             if (Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.2 || keys?.moving) g.fight += dt;
             Vitals.hurt(5 * dt, false, s.name);
             // it stops squeezing once you stop moving
-            if (GameState.down || GameState.dead) this.release(s, 'The coils go slack. It has lost interest in what no longer moves.');
+            if (GameState.down || GameState.dead) { HuntNeeds.fed(s); this.release(s, 'The coils go slack. It has lost interest in what no longer moves.'); s.rest = 300; }
             else if (g.fight > 3.5) this.release(s, 'You wrench free of the coils.');
             else if (g.t > 11) this.release(s, 'The coils slip.');
             return;
@@ -172,6 +173,20 @@ const Snakes = {
             }
         }
         return pts;
+    },
+
+    // hurt, it lets go and makes off
+    slither(s, dt, dx, dz, gap) {
+        this.release(s, 'The serpent lets go and makes off.');
+        const k = this.KINDS[s.kind];
+        s.state = 'roam'; s.coil = 0; s.lair = null; s.hang = 0; s.rest = 8;
+        if (gap > 40) return;
+        const v = k.speed * 2.2;
+        s.dist += v * dt;
+        s.heading = Math.atan2(dx, dz) + k.wave * Math.sin(s.dist / (k.length * 0.55) * Math.PI * 2);
+        s.x += Math.sin(s.heading) * v * dt; s.z += Math.cos(s.heading) * v * dt;
+        const t0 = s.trail[0];
+        if (Math.hypot(s.x - t0[0], s.z - t0[1]) > k.length / 90) { s.trail.unshift([s.x, s.z]); if (s.trail.length > 200) s.trail.length = 200; }
     },
 
     think(s, dt, px, pz, grounded = false) {
@@ -317,7 +332,9 @@ const Snakes = {
             if (Coop.guest()) { this.pose(s); continue; }
             if (s.burn > 0 && !s.isKO) { s.burn -= dt; this.hurt(s, 6 * dt); }
             Coop.target = Coop.nearest(s.x, s.z);
-            if (!s.isKO) this.think(s, dt, Coop.target ? Coop.target.x : px, Coop.target ? Coop.target.z : pz);
+            const sx = Coop.target ? Coop.target.x : px, sz = Coop.target ? Coop.target.z : pz, gap = Math.hypot(sx - s.x, sz - s.z) || 1;
+            if (!s.isKO && HuntMind.nerve(s, s.hp, s.maxHp, dt, gap, 0.35)) this.slither(s, dt, (s.x - sx) / gap, (s.z - sz) / gap, gap);
+            else if (!s.isKO) this.think(s, dt, sx, sz);
             Coop.target = null;
             this.pose(s);
         }

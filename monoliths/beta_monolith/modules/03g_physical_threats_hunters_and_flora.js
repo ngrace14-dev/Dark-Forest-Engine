@@ -121,7 +121,9 @@ const HostileThreatsSystem = {
             let tx = t.homeX, tz = t.homeZ, spd = t.speed;
             const canAutoBlk = !GameState.down && Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
 
-            if (t.kind === 'CONTRACT_HUNTER') {
+            if (t.kind !== 'WENDIGO' && HuntMind.nerve(t, t.hp, t.maxHp, dt, dPlayer, 0.3)) {
+                tx = t.x + (t.x - px) / (dPlayer || 1) * 12; tz = t.z + (t.z - pz) / (dPlayer || 1) * 12; spd = dPlayer > 45 ? 0 : 3.8;
+            } else if (t.kind === 'CONTRACT_HUNTER') {
                 if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
                     tx = px; tz = pz; spd = 3.6;
                     if (dPlayer < 2.2 && t.atkCooldown <= 0) {

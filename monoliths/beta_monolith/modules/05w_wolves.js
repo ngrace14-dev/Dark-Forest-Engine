@@ -339,10 +339,24 @@ const Wolves = {
         pack.howl = Math.max(0, (pack.howl || 0) - dt);
         pack.unseen = (pack.unseen ?? 99) + dt;
         if (sheltered || pack.state === 'flee') this.forget(pack);
-        const { spotter, prey } = sheltered || pack.state === 'flee' ? {} : this.sense(pack, alive, dt, px, pz);
+        // hunger, thirst, sleep and the edge of their ground (05u6)
+        const need = HuntNeeds.tick(pack, 'wolf', dt);
+        const plan = pack.state === 'roam' ? HuntNeeds.plan(pack, 'wolf', this.lead(alive), pack.den, dt) : null;
+        if (plan) pack.goal = { x: plan.x, z: plan.z };
+        if (plan?.state === 'sleep' && HuntNeeds.wakes(near)) pack.woken = 30;
+        pack.woken = Math.max(0, (pack.woken || 0) - dt);
+        pack.dozing = plan?.state === 'sleep' && !pack.woken;
+        if (GameState.down && !Coop.target && near < 5 && pack.state === 'hunt') HuntNeeds.fed(pack);
+        if (pack.state === 'hunt' && alive.every((w) => HuntNeeds.strays(pack, 'wolf', w, pack.den))) {
+            pack.state = 'roam'; pack.sated = 40; this.forget(pack);
+            BetaUI.toast('They stop at the edge of their own ground.');
+        }
+        // fed wolves let you by unless you walk into them
+        const uninterested = pack.state !== 'hunt' && need.hunger < 0.2 && near > 14;
+        const { spotter, prey } = sheltered || pack.state === 'flee' || pack.dozing ? {} : this.sense(pack, alive, dt, px, pz);
         pack.sated = Math.max(0, (pack.sated || 0) - dt);
         const sprung = pack.state !== 'ambush' || (spotter && near < 16);
-        if (spotter && sprung && !pack.sated) {
+        if (spotter && sprung && !pack.sated && !uninterested) {
             pack.unseen = 0; pack.at = { x: px, z: pz }; pack.quiet = prey.noise <= 3;
             if (pack.state === 'ambush') { pack.state = 'hunt'; this.enter(pack, 'harass'); BetaUI.toast('They were waiting for you.'); }
             else if (pack.state !== 'hunt') { pack.state = 'hunt'; this.enter(pack, 'approach'); }
@@ -385,7 +399,10 @@ const Wolves = {
             w.rest -= dt; w.flinch = Math.max(0, (w.flinch || 0) - dt);
             if (w.chill > 0) w.chill -= dt;
             if (w.burn > 0) { w.burn -= dt; this.hurt(w, 6 * dt); }
-            if (w.lunge) {
+            const runs = HuntMind.nerve(w, w.hp, w.maxHp, dt, d, w.parent ? 0.25 : 0.35);
+            if (runs) {
+                w.lunge = null; vx = -dx / d; vz = -dz / d; pace = d > 45 ? 0 : 8.5;
+            } else if (w.lunge) {
                 const L = w.lunge; L.t += dt;
                 if (L.t < 0.4) face = Math.atan2(dx, dz);                        // the crouch that gives it away
                 else if (L.t < 0.85) {
@@ -467,7 +484,9 @@ const Wolves = {
             } else {
                 // travelling, the family strings out behind whichever parent leads
                 const first = this.lead(alive), back = 2.5 * Math.max(1, alive.indexOf(w));
-                const g = w === first ? pack.goal : { x: first.x - Math.sin(first.heading) * back, z: first.z - Math.cos(first.heading) * back };
+                // asleep: each lies where it is, once the family is home
+                const bed = pack.dozing && Math.hypot(pack.den.x - w.x, pack.den.z - w.z) < 8;
+                const g = bed ? w : w === first ? pack.goal : { x: first.x - Math.sin(first.heading) * back, z: first.z - Math.cos(first.heading) * back };
                 const gx = g.x - w.x, gz = g.z - w.z, gd = Math.hypot(gx, gz);
                 if (gd > 1.5) { vx = gx / gd; vz = gz / gd; pace = gd > 12 ? 4 : 1.5; }
             }
@@ -531,6 +550,12 @@ const Wolves = {
             body.position.y -= 0.11 * w.scale; b.neck.rotation.x = 0.55; b.head.rotation.x = -0.45;
             for (const k of ['fl', 'fr']) { b[k].rotation.x -= 0.35; b[k + 'k'].rotation.x += 0.5; }
             for (const k of ['bl', 'br']) { b[k].rotation.x -= 0.3; b[k + 'k'].rotation.x += 0.55; }
+        }
+        if (w.pack.dozing && v < 0.3) {
+            // curled down with its head on the ground
+            body.position.y -= 0.24 * w.scale; b.neck.rotation.x = 0.7; b.head.rotation.x = -0.2;
+            for (const k of ['fl', 'fr']) { b[k].rotation.x = -1.3; b[k + 'k'].rotation.x = 0.2; }
+            for (const k of ['bl', 'br']) { b[k].rotation.x = -1.0; b[k + 'k'].rotation.x = 1.6; }
         }
         if (w.pack.howl > 0 && w.parent) { b.neck.rotation.x = -0.75; b.head.rotation.x = -0.6; }
         if (w.lunge) {

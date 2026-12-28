@@ -27,11 +27,13 @@ const Leafborn = {
     },
     hurt(w, dmg) {
         if (w.isKO) return;
+        if (w.disguised) LeafMimic.reveal(w, 'You strike it, and it bursts into leaves.');
         w.hp = Math.max(0, w.hp - dmg); w.angry = true;
         World3D?.triggerImpactVfx?.({ x: w.x, y: 1.2, z: w.z }, dmg);
         if (w.hp <= 0) this.fall(w);
     },
     fall(w) {
+        LeafMimic.drop(w);
         w.isKO = true; w.gone = 1.9; w.ctrl.triggerSlam(2.05);
         const s = this.state();
         s.slain[w.den] = GameState.day;
@@ -126,6 +128,7 @@ const Leafborn = {
     },
     sleep() {
         if (!this.wild) return;
+        LeafMimic.drop(this.wild);
         this.wild.ctrl.setVisible(false);
         this.wild.ctrl.rig.mapleVfx?.clear?.();
         this.spare = this.wild.ctrl;
@@ -139,8 +142,8 @@ const Leafborn = {
     },
     think(w, dt, px, pz) {
         const d = Math.hypot(px - w.x, pz - w.z), sheltered = Math.hypot(px, pz) < Wolves.BARRIER - 8 || GameState.down || GameState.dead;
-        if (!w.angry && d < 16 && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
-        if (w.angry && (sheltered || d > 45)) w.angry = false;
+        if (!w.angry && d < 6 && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
+        if (w.angry && (sheltered || d > 45 || Math.hypot(w.x - w.home.x, w.z - w.home.z) > HuntNeeds.KINDS.leafborn.range)) w.angry = false;
         w.rest -= dt; w.slam -= dt;
         let goal = null;
         if (w.act) {
@@ -176,9 +179,17 @@ const Leafborn = {
         }
         const w = this.wild;
         if (w) {
-            if (!w.isKO) this.think(w, dt, px, pz);
+            // left alone, it goes about in a borrowed shape, and takes one again once it has lost you
+            if (!w.isKO && !w.routed && !w.disguised && !w.angry && !w.act && (w.hp === w.maxHp || !LeafMimic.watched(w, px, pz))) LeafMimic.wear(w);
+            if (!w.isKO && w.disguised) { LeafMimic.stalk(w, dt, px, pz); if (w.disguised) LeafMimic.pose(w, dt); }
+            else if (!w.isKO && HuntMind.nerve(w, w.hp, w.maxHp, dt, Math.hypot(px - w.x, pz - w.z), 0.3)) {
+                // torn nearly apart, it draws off to gather itself
+                const gap = Math.hypot(px - w.x, pz - w.z) || 1, v = gap > 45 ? 0 : 5;
+                w.angry = false; w.act = null; w.speed = v; w.heading = Math.atan2(w.x - px, w.z - pz);
+                w.x += Math.sin(w.heading) * v * dt; w.z += Math.cos(w.heading) * v * dt;
+            } else if (!w.isKO) this.think(w, dt, px, pz);
             else if ((w.gone -= dt) <= 0) this.sleep();
-            if (this.wild) {
+            if (this.wild && !w.disguised) {
                 const a = w.act?.kind === 'swipe' ? Math.min(1, w.act.t / w.act.end) : 0;
                 w.ctrl.update(dt, { x: w.x, z: w.z, groundY: this.ground(w.x, w.z), yaw: w.heading, speed: w.isKO ? 0 : w.speed, bulk: 1.3, strike: a, wraithSprint: false });
             }
