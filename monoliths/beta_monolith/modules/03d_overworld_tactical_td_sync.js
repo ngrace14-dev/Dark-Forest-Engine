@@ -275,29 +275,27 @@ const CoopSessionManager = {
             onRemoteAction: (pid, kind, payload) => {
                 if (kind === 'STRIKE') {
                     if (typeof World3D !== 'undefined') World3D.triggerRemoteCoopAction?.(pid, kind, payload);
-                    if (payload?.threatId && typeof HostileThreatsSystem !== 'undefined') {
-                        const th = HostileThreatsSystem.threats.find(t => t.id === payload.threatId);
-                        if (th && !th.isKO) th.hp = Math.max(0, th.hp - (payload.dmg || 28));
-                    }
                 } else if (kind === 'PING') {
                     if (typeof BetaUI !== 'undefined') BetaUI.toast(`📡 CO-OP PING from ${payload.fromName || pid} at (${Math.round(payload.x || 0)}, ${Math.round(payload.z || 0)})`);
-                }
+                } else Coop.receive(pid, kind, payload);
             }
         });
         return this.net;
     },
 
-    enableLocal() {
+    enableLocal(role = 'host') {
         const net = this._ensureNet();
         if (!net) return false;
+        Coop.start(role);
         this.mode = 'LOCAL_MULTITAB';
         net.connect('local_broadcast');
         return true;
     },
 
-    connectWebSocket(url) {
+    connectWebSocket(url, role = 'host') {
         const net = this._ensureNet();
         if (!net) return false;
+        Coop.start(role);
         this.wsUrl = url || this.wsUrl;
         this.mode = 'WEBSOCKET';
         net.connect('websocket', this.wsUrl);
@@ -307,6 +305,7 @@ const CoopSessionManager = {
     disconnect() {
         if (this.net) this.net.disconnect();
         this.mode = 'OFFLINE';
+        Coop.stop();
         if (typeof World3D !== 'undefined') World3D.clearRemoteCoopPlayers?.();
     },
 
@@ -341,5 +340,6 @@ const CoopSessionManager = {
         });
         this.net.stepInterpolation(dt);
         this.net.pollEvents();
+        Coop.step(dt);
     }
 };

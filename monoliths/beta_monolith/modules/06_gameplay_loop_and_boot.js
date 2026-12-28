@@ -1142,26 +1142,29 @@ function stepSimulation(dt) {
     Fuel.show();
 
     // 19:00 Sunset Scribe Audit + Day Clock + 24h Huntsman's Scorn tick
-    GameState.clock += dt * 0.35;
-    HuntsmanMantleSystem.tickHours(dt * 0.35);
-    if (GameState.clock >= 19.0 && GameState.sunsetAuditedDay !== GameState.day) {
-        GameState.sunsetAuditedDay = GameState.day;
-        if (GameState.heatCheckpoint > 0) {
-            if (GameState.heat === 0) {
-                GameState.heat = GameState.heatCheckpoint;
-                BetaUI.toast(`19:00 SUNSET AUDIT: 0 Posters left -> Full Heat (${GameState.heat}) re-posted!`);
-            } else {
-                GameState.heatCheckpoint = GameState.heat;
-                BetaUI.toast(`19:00 SUNSET AUDIT: Reduced Poster Quota logged (${GameState.heat}).`);
+    // a guest keeps the host's hours
+    if (!Coop.guest()) {
+        GameState.clock += dt * 0.35;
+        HuntsmanMantleSystem.tickHours(dt * 0.35);
+        if (GameState.clock >= 19.0 && GameState.sunsetAuditedDay !== GameState.day) {
+            GameState.sunsetAuditedDay = GameState.day;
+            if (GameState.heatCheckpoint > 0) {
+                if (GameState.heat === 0) {
+                    GameState.heat = GameState.heatCheckpoint;
+                    BetaUI.toast(`19:00 SUNSET AUDIT: 0 Posters left -> Full Heat (${GameState.heat}) re-posted!`);
+                } else {
+                    GameState.heatCheckpoint = GameState.heat;
+                    BetaUI.toast(`19:00 SUNSET AUDIT: Reduced Poster Quota logged (${GameState.heat}).`);
+                }
             }
         }
-    }
-    if (GameState.clock >= 24.0) {
-        GameState.clock -= 24.0;
-        advanceDayAndShift(1);
-    }
-    if (GameState.day > 14 && GameState.clock >= 6.0) {
-        triggerDawnShift0600();
+        if (GameState.clock >= 24.0) {
+            GameState.clock -= 24.0;
+            advanceDayAndShift(1);
+        }
+        if (GameState.day > 14 && GameState.clock >= 6.0) {
+            triggerDawnShift0600();
+        }
     }
 
     // Huntsman & Orb <45% HP check

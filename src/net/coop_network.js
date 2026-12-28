@@ -88,22 +88,9 @@ export class CoopNetworkManager {
     }
     _handleIncomingMessage(data) {
         if (!data || typeof data !== 'object') return;
-        if (data.type === 'SNAPSHOT' && Array.isArray(data.players)) {
-            const now = Date.now();
-            for (const p of data.players) {
-                if (!p.id || p.id === this.peerId) continue;
-                const prev = this.remotePlayers.get(p.id);
-                this.remotePlayers.set(p.id, {
-                    peerId: p.id, playerName: p.name || p.id,
-                    x: p.x || 0, z: p.z || 0, heading: p.heading || 0,
-                    hp: p.hp ?? 100, maxHp: p.maxHp ?? 100, isMoving: true,
-                    renderX: prev ? prev.renderX : (p.x || 0),
-                    renderZ: prev ? prev.renderZ : (p.z || 0),
-                    lastTs: now
-                });
-            }
-            return;
-        }
+        // The relay's own SNAPSHOT names players by its ids, not theirs, so it would draw each one twice
+        // (and you as your own ally). Players are known only by what they send themselves.
+        if (data.type === 'SNAPSHOT') return;
         if (data.protocol !== this.protocol || data.senderId === this.peerId) return;
         if (data.roomId && data.roomId !== this.roomId) return;
         const { senderId, type } = data;

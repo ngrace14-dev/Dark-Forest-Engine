@@ -146,6 +146,8 @@ const SaveSystem = {
     },
 
     save(quiet) {
+        // a guest is playing in someone else's world; their own save stays as they left it
+        if (Coop.guest()) { if (!quiet) BetaUI.toast('Your own game is not saved while you are a guest.'); return false; }
         // the opening is not saved part way through: it begins again from the start
         if (!this.armed || (typeof Opening !== 'undefined' && (Opening.active || Opening.waiting))) return false;
         // the game still writes itself while you are down, so closing it cannot undo a knockout

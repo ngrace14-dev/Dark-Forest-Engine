@@ -13,6 +13,18 @@ const Touch = {
         return aspect >= 1 ? base : Math.min(base * 1.7, base / Math.pow(aspect, 0.6));
     },
 
+    // a thumb cannot aim finely: a blow or a cast turns to the nearest foe within reach
+    faceFoe(reach = 6) {
+        const foes = [...Wolves.all(), ...Snakes.list, ...HostileThreatsSystem.threats.filter((t) => t.active)];
+        let best = null, near = reach;
+        for (const f of foes) {
+            const d = Math.hypot(f.x - GameState.x, f.z - GameState.z);
+            if (!f.isKO && d < near) { near = d; best = f; }
+        }
+        if (best) GameState.heading = Math.atan2(best.x - GameState.x, best.z - GameState.z);
+        return best;
+    },
+
     key(code, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: true })); },
 
     start() {
@@ -25,7 +37,9 @@ const Touch = {
 body.touch { overscroll-behavior:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 body.touch canvas, body.touch #touch { touch-action:none; }
 #touch { position:fixed; inset:0; z-index:20; pointer-events:none; }
-#touch .stick, #touch button { position:absolute; pointer-events:auto; touch-action:none; }
+#touch .stick, #touch button, #touch .zone { position:absolute; pointer-events:auto; touch-action:none; }
+#touch .zone { left:0; bottom:0; width:44vw; height:52vh; }
+#touch .stick { pointer-events:none; }
 #touch .stick { left:calc(14px + env(safe-area-inset-left)); bottom:calc(20px + env(safe-area-inset-bottom)); width:132px; height:132px; border-radius:50%; border:1.5px solid rgba(253,230,138,.45); background:rgba(10,12,18,.38); }
 #touch .knob { position:absolute; left:38px; top:38px; width:56px; height:56px; border-radius:50%; background:rgba(253,230,138,.55); }
 #touch button { width:56px; height:56px; border-radius:50%; border:1.5px solid rgba(253,230,138,.5); background:rgba(14,12,10,.62); color:#fde68a; font:700 11px 'JetBrains Mono',monospace; padding:0; margin-right:env(safe-area-inset-right); margin-bottom:env(safe-area-inset-bottom); }
@@ -75,11 +89,13 @@ body.touch #df-opening .say { bottom:236px; font-size:15px; }
         this.stick = document.createElement('div'); this.stick.className = 'stick';
         this.knob = document.createElement('div'); this.knob.className = 'knob';
         this.stick.appendChild(this.knob);
+        const zone = document.createElement('div'); zone.className = 'zone';
+        this.root.appendChild(zone);
         this.root.appendChild(this.stick);
 
         // the stick: push a little to walk, to the rim to run
         const move = (e) => {
-            const r = this.stick.getBoundingClientRect();
+            const r = this.stick.getBoundingClientRect();   // wherever the thumb put it
             let x = (e.clientX - r.left - r.width / 2) / (r.width / 2 - 18), y = (e.clientY - r.top - r.height / 2) / (r.height / 2 - 18);
             const m = Math.hypot(x, y);
             betaGamepadState.sprint = m > 1.15;
@@ -87,16 +103,21 @@ body.touch #df-opening .say { bottom:236px; font-size:15px; }
             this.knob.style.transform = `translate(${x * 44}px, ${y * 44}px)`;
             betaGamepadState.x = m > 0.18 ? x : 0; betaGamepadState.z = m > 0.18 ? y : 0;
         };
-        const rest = () => { this.finger = null; this.knob.style.transform = ''; betaGamepadState.x = betaGamepadState.z = 0; betaGamepadState.sprint = false; };
-        this.stick.addEventListener('pointerdown', (e) => { e.preventDefault(); this.finger = e.pointerId; this.stick.setPointerCapture?.(e.pointerId); move(e); });
-        this.stick.addEventListener('pointermove', (e) => { if (e.pointerId === this.finger) move(e); });
-        for (const type of ['pointerup', 'pointercancel']) this.stick.addEventListener(type, (e) => { if (e.pointerId === this.finger) rest(); });
+        const rest = () => { this.finger = null; this.knob.style.transform = ''; this.stick.style.left = this.stick.style.top = this.stick.style.bottom = ''; betaGamepadState.x = betaGamepadState.z = 0; betaGamepadState.sprint = false; };
+        zone.addEventListener('pointerdown', (e) => {
+            e.preventDefault(); this.finger = e.pointerId; zone.setPointerCapture?.(e.pointerId);
+            const half = this.stick.offsetWidth / 2;
+            Object.assign(this.stick.style, { left: `${Math.max(4, e.clientX - half)}px`, top: `${Math.min(window.innerHeight - 2 * half - 4, e.clientY - half)}px`, bottom: 'auto' });
+            move(e);
+        });
+        zone.addEventListener('pointermove', (e) => { if (e.pointerId === this.finger) move(e); });
+        for (const type of ['pointerup', 'pointercancel']) zone.addEventListener(type, (e) => { if (e.pointerId === this.finger) rest(); });
 
         for (const [code, label, where] of this.BUTTONS) {
             const b = document.createElement('button');
             b.className = where; b.textContent = label; b.dataset.key = code;
             const up = () => { if (!b.classList.contains('held')) return; b.classList.remove('held'); this.key(code, false); };
-            b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('held'); this.key(code, true); });
+            b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('held'); if (code === 'KeyJ' || code === 'KeyY') this.faceFoe(); this.key(code, true); });
             for (const type of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(type, up);
             this.root.appendChild(b);
         }
@@ -114,12 +135,28 @@ body.touch #df-opening .say { bottom:236px; font-size:15px; }
             this.pinch = now;
         }, { passive: false });
 
+        // a buzz when a blow lands on you (where the phone allows it)
+        const hurt = Vitals.hurt.bind(Vitals);
+        Vitals.hurt = (damage, ...rest) => {
+            const before = GameState.hp;
+            hurt(damage, ...rest);
+            if (before - GameState.hp >= 4) navigator.vibrate?.(45);
+        };
+
+        // the screen stays lit while you play
+        const awake = () => navigator.wakeLock?.request('screen').catch(() => {});
+        window.addEventListener('pointerdown', awake, { once: true });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') awake(); else rest(); });
+
         // out of the way while a menu has the screen (the intro is played, so they stay for it)
         setInterval(() => {
             const busy = Boolean(GameState.activeModal);
             if (busy && this.root.style.display !== 'none') rest();
             this.root.style.display = busy ? 'none' : '';
             document.body.classList.toggle('touch-menu', busy);
+            // words to choose from must not sit under the stick
+            const talk = document.getElementById('kenshi-dialogue-box');
+            zone.style.pointerEvents = talk && talk.offsetParent && !talk.classList.contains('hidden') ? 'none' : '';
         }, 200);
     }
 };

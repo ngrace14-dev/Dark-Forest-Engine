@@ -34,6 +34,11 @@ const HostileThreatsSystem = {
         const t = this.findNearestThreat(x, z, 8.0);
         if (!t) return null;
         dmg = Feral.damage(dmg, t.actorCategory === 'MONSTER');
+        if (Coop.guest()) {
+            if (t.kind !== 'WENDIGO') return null;
+            Coop.blow('threat', t.id, dmg);
+            return { hit: true, blocked: false, partial: false, slain: false, damage: dmg, threat: t };
+        }
         let effDmg = dmg;
         let partial = false;
         const canHunterBlock = Boolean(t.kind === 'CONTRACT_HUNTER' && opts.allowBlock !== false && (opts.allowBlock === true || (t._combatTicked && dmg < t.maxHp)));
@@ -79,13 +84,14 @@ const HostileThreatsSystem = {
 
     step(dt, px, pz) {
         const events = [];
+        if (Coop.guest()) return events;
         const hasContract = Boolean(ContractHunterSystem.activeContract);
         const vesper = this.threats.find(t => t.id === 'vesper_contract_hunter');
         if (vesper) vesper.active = hasContract && !vesper.isKO;
         const huntsman = this.threats.find(t => t.id === 'huntsman_enforcer');
         if (huntsman) huntsman.active = (GameState.orbMarkActive && !GameState.sensoryVoid && !huntsman.isKO);
 
-        const inMountains = (Math.hypot(px, pz) > WORLD_SCALE.FOREST_RADIUS);
+        const inMountains = (Math.hypot(px, pz) > WORLD_SCALE.FOREST_RADIUS) || (Coop.hosting() && Coop.peers().some((q) => Math.hypot(q.x, q.z) > WORLD_SCALE.FOREST_RADIUS));
         const isEndGame = (GameState.storyDensity >= 120 || GameState.shiftCount >= 3 || GameState.wendigoForm);
         this.threats.forEach(t => {
             if (t.kind === 'WENDIGO') t.active = !t.isKO && (inMountains || isEndGame);
@@ -102,6 +108,16 @@ const HostileThreatsSystem = {
                 if (t.blockDecayTimer <= 0) t.recentBlocks = 0;
             }
             if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
+            // a wendigo turns on whichever of the party is nearest; the hunters' business stays with the host
+            const them = t.kind === 'WENDIGO' ? Coop.nearest(t.x, t.z) : null;
+            if (them) {
+                const d = Math.hypot(them.x - t.x, them.z - t.z);
+                if (d < 28) {
+                    if (d < 3.4 && t.atkCooldown <= 0) { t.atkCooldown = 2.4; Coop.hurt(them, 14, t.name); }
+                    if (d > 2) { t.x += (them.x - t.x) / d * Math.min(d, t.speed * dt); t.z += (them.z - t.z) / d * Math.min(d, t.speed * dt); }
+                    continue;
+                }
+            }
             const dPlayer = Math.hypot(px - t.x, pz - t.z);
             let tx = t.homeX, tz = t.homeZ, spd = t.speed;
             const canAutoBlk = !GameState.down && Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));

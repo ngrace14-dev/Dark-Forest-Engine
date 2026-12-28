@@ -885,39 +885,39 @@ const BetaUI = {
             const peers = CoopSessionManager.getPeers();
             const coopCard = document.createElement('div');
             coopCard.className = 'sub-card';
+            coopCard.id = 'coop-card';
             coopCard.style.cssText = 'border-color:#22d3ee; margin-top:4px;';
             coopCard.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                    <div style="color:#67e8f9; font-weight:700;">🤝 CO-OP MULTIPLAYER PARTY (2–4 PLAYERS • DFE-COOP-NET-1.0)</div>
-                    <span class="badge" style="color:${CoopSessionManager.mode !== 'OFFLINE' ? '#34d399' : '#94a3b8'};">${CoopSessionManager.mode} • ${peers.length + 1}/4 SEEKERS</span>
+                    <div style="color:#67e8f9; font-weight:700;">🤝 CO-OP PARTY (2–4 PLAYERS)</div>
+                    <span class="badge" style="color:${Coop.role ? '#34d399' : '#94a3b8'};">${Coop.role ? (Coop.role === 'host' ? 'HOSTING' : 'GUEST') : 'PLAYING ALONE'} • ${peers.length + 1}/4</span>
                 </div>
                 <div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">
-                    Open a 2nd browser tab of <b>beta_monolith.html</b> for instant Local Multi-Tab Co-Op, or run <code>node server/coop-server.mjs</code> for cross-machine WebSocket Co-Op.
+                    One player hosts and everyone else joins. The world, its beasts and its clock are the host's. A guest's own save is left untouched.
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
-                    <button id="coop-btn-local" class="btn-ui ${CoopSessionManager.mode === 'LOCAL_MULTITAB' ? 'active' : ''}">ENABLE LOCAL CO-OP (MULTI-TAB)</button>
-                    <input id="coop-ws-input" type="text" value="${CoopSessionManager.wsUrl}" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:4px 6px; font-size:11px; width:190px; font-family:monospace;">
-                    <button id="coop-btn-ws" class="btn-ui ${CoopSessionManager.mode === 'WEBSOCKET' ? 'active' : ''}">CONNECT WS</button>
+                    <input id="coop-ws-input" type="text" aria-label="Party server address" value="${CoopSessionManager.wsUrl}" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:6px; font-size:16px; width:220px; max-width:100%; font-family:monospace;">
+                    <button id="coop-btn-ws" class="btn-ui">HOST</button>
+                    <button id="coop-btn-join" class="btn-ui">JOIN</button>
+                    <button id="coop-btn-local" class="btn-ui">HOST IN THIS BROWSER</button>
+                    <button id="coop-btn-local-join" class="btn-ui">JOIN IN THIS BROWSER</button>
                     <button id="coop-btn-ping" class="btn-ui amber">📡 PING PARTY</button>
-                    <button id="coop-btn-off" class="btn-ui crimson">DISCONNECT</button>
+                    <button id="coop-btn-off" class="btn-ui crimson">LEAVE</button>
                 </div>
                 <div style="font-size:10px; color:#cbd5e1;">
                     <b>Connected Allies (${peers.length}):</b> ${peers.length ? peers.map(p => `<span class="badge" style="color:#67e8f9;">${p.playerName} (${Math.round(p.hp)}/${p.maxHp} HP • ${Math.round(p.x)},${Math.round(p.z)})</span>`).join(' ') : '<span style="color:#64748b;">Waiting for Co-Op Seekers...</span>'}
                 </div>
             `;
-            coopCard.querySelector('#coop-btn-local')?.addEventListener('click', () => {
-                CoopSessionManager.enableLocal();
-                this.toast('CO-OP Local Multi-Tab enabled! Open a 2nd tab to join.');
-                this.renderModal();
-                this.syncHud();
-            });
-            coopCard.querySelector('#coop-btn-ws')?.addEventListener('click', () => {
-                const url = coopCard.querySelector('#coop-ws-input')?.value?.trim() || 'ws://localhost:8787';
-                CoopSessionManager.connectWebSocket(url);
-                this.toast(`CO-OP connecting to ${url}...`);
-                this.renderModal();
-                this.syncHud();
-            });
+            for (const [id, role, local] of [['ws', 'host'], ['join', 'guest'], ['local', 'host', true], ['local-join', 'guest', true]]) {
+                coopCard.querySelector(`#coop-btn-${id}`)?.addEventListener('click', () => {
+                    if (Coop.role) { this.toast('Leave the current party first.'); return; }
+                    if (local) CoopSessionManager.enableLocal(role);
+                    else CoopSessionManager.connectWebSocket(coopCard.querySelector('#coop-ws-input').value.trim() || 'ws://localhost:8787', role);
+                    this.toast(role === 'host' ? 'Hosting. Others can join you now.' : 'Looking for the host...');
+                    this.renderModal();
+                    this.syncHud();
+                });
+            }
             coopCard.querySelector('#coop-btn-ping')?.addEventListener('click', () => {
                 const ok = CoopSessionManager.pingParty();
                 this.toast(ok ? 'Sent Co-Op Rally Ping to party!' : 'Enable Co-Op first before pinging.');

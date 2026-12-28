@@ -40,6 +40,11 @@ function broadcast() {
 }
 
 function removePlayer(playerId) {
+    const gone = session.players.get(playerId);
+    if (gone?.peerId) {
+        const bye = JSON.stringify({ protocol: 'DFE-COOP-NET-1.0', type: 'LEAVE', senderId: gone.peerId });
+        for (const other of session.players.values()) if (other !== gone && other.socket.readyState === 1) other.socket.send(bye);
+    }
     session.players.delete(playerId);
     session.entities.delete(playerId);
     if (session.players.size === 0) {
@@ -106,6 +111,7 @@ server.on('connection', socket => {
         let message;
         try { message = JSON.parse(raw.toString()); } catch { return; }
         if (message.protocol === 'DFE-COOP-NET-1.0') {
+            player.peerId = message.senderId;
             if (message.type === 'PLAYER_STATE') {
                 if (typeof message.x === 'number') player.x = message.x;
                 if (typeof message.z === 'number') player.z = message.z;

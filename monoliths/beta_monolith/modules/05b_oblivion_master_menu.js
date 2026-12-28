@@ -564,6 +564,7 @@ const OblivionMasterMenu = {
             ['💾 Save Game', 'The game also saves itself every 15 minutes and when you leave.', () => SaveSystem.save(), 'SAVE NOW'],
             ['📤 Save to File', 'Keep a copy you can move to another computer.', () => SaveSystem.exportFile(), 'DOWNLOAD'],
             ['📥 Load from File', 'Replace the current game with a saved copy.', () => SaveSystem.importFile(), 'CHOOSE FILE'],
+            ['🤝 Co-op Party', 'Host your world, or join a friend in theirs.', () => { BetaUI.openModal('TACTICAL'); setTimeout(() => document.getElementById('coop-card')?.scrollIntoView(), 50); }, 'OPEN'],
             ['🗺️ World Map [M]', 'The lands you have surveyed, with dreams and news.', () => BetaUI.openModal('ATLAS')],
             ['🏰 Current Settlement [SITE]', 'The nearest House Seat: its fuel, its masters and its politics.', () => BetaUI.openModal('SITE', 'OVERVIEW')],
             ['📜 Master Codex [L]', 'Verbatim 11 Folk Poems, Compacted History, Runakefli Tallies & Story Loops.', () => BetaUI.openModal('CODEX', 'POEMS')],

@@ -87,7 +87,7 @@ const Snakes = {
         s.rest -= dt; s.t += dt;
         const veiled = typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0);
         const quiet = GameState._crouched ? 0.5 : 1;       // snakes feel footfalls through the ground
-        const near = !veiled && !GameState.down && d < k.sense * quiet;
+        const near = Coop.target ? d < k.sense : !veiled && !GameState.down && d < k.sense * quiet;
         if (s.state === 'roam' && near) { s.state = 'coil'; s.t = 0; if (d < 14) BetaUI.toast(`${s.name} draws into a coil and hisses.`); }
         else if (s.state === 'coil') {
             if (d > k.sense * 1.8 || veiled) s.state = 'roam';
@@ -106,6 +106,8 @@ const Snakes = {
             s.x = nx; s.z = nz; s.lift = 0.25 + u * 0.35;
             if (!s.bit && s.t > 0.1 && Math.hypot(px - s.x, pz - s.z) < 0.9) {
                 s.bit = true;
+                if (Coop.target) Coop.hurt(Coop.target, k.bite, s.name, k.venom);
+                else
                 if (!(typeof AutoDodge !== 'undefined' && AutoDodge.try(s))) {
                     Vitals.hurt(k.bite, false, s.name);
                     if (k.venom) { GameState.venom = k.venom; BetaUI.toast('Venom! It burns in your leg.'); }
@@ -192,6 +194,7 @@ const Snakes = {
         return s;
     },
     hurt(s, dmg) {
+        if (Coop.guest()) { Coop.blow('snake', this.list.indexOf(s), dmg); return; }
         s.hp = Math.max(0, s.hp - dmg);
         World3D?.triggerImpactVfx?.({ x: s.x, y: 0.3, z: s.z }, dmg);
         if (s.hp <= 0 && !s.isKO) {
@@ -205,15 +208,18 @@ const Snakes = {
 
     step(dt, px, pz) {
         if (typeof Opening !== 'undefined' && Opening.active) return;
-        this.seed();
+        if (!Coop.guest()) this.seed();
         if (GameState.venom > 0) { GameState.venom -= dt; Vitals.hurt(1.1 * dt, false, 'adder venom'); }
         for (const s of this.list) {
-            if (Math.hypot(s.x - px, s.z - pz) > 90) { if (s.mesh) { World3D.scene.remove(s.mesh.g); s.mesh.body.geometry.dispose(); s.mesh = null; } continue; }
+            if (Math.hypot(s.x - px, s.z - pz) > 90 && !(Coop.hosting() && Coop.peers().some((q) => Math.hypot(s.x - q.x, s.z - q.z) < 60))) { if (s.mesh) { World3D.scene.remove(s.mesh.g); s.mesh.body.geometry.dispose(); s.mesh = null; } continue; }
             if (!World3D?.scene) return;
             if (!s.mesh) this.build(s);
             if (s.chill > 0) s.chill -= dt;
+            if (Coop.guest()) { this.pose(s); continue; }
             if (s.burn > 0 && !s.isKO) { s.burn -= dt; this.hurt(s, 6 * dt); }
-            if (!s.isKO) this.think(s, dt, px, pz);
+            Coop.target = Coop.nearest(s.x, s.z);
+            if (!s.isKO) this.think(s, dt, Coop.target ? Coop.target.x : px, Coop.target ? Coop.target.z : pz);
+            Coop.target = null;
             this.pose(s);
         }
     }

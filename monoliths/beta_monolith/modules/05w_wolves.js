@@ -107,6 +107,7 @@ const Wolves = {
 
     senses(w, px, pz) {
         const d = Math.hypot(px - w.x, pz - w.z);
+        if (Coop.target) return d < 26;
         if (typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0)) return false;
         if (d < (GameState._crouched ? 6 : 14)) return true;              // nose and ears
         if (typeof Stealth === 'undefined') return d < 26;
@@ -128,6 +129,7 @@ const Wolves = {
         return w;
     },
     hurt(w, dmg) {
+        if (Coop.guest()) { const i = this.packs.indexOf(w.pack); Coop.blow('wolf', [i, w.pack.wolves.indexOf(w)], dmg); w.flinch = 0.25; return; }
         w.hp = Math.max(0, w.hp - dmg); w.flinch = 0.25; w.lunge = null; w.rest = Math.max(w.rest, 1.2);
         if (w.pack.state !== 'hunt') { w.pack.state = 'hunt'; w.pack.nerve = 0; }
         if (w.hp <= 0 && !w.isKO) this.fall(w);
@@ -144,6 +146,7 @@ const Wolves = {
     },
 
     bite(w) {
+        if (Coop.target) { Coop.hurt(Coop.target, w.alpha ? 13 : 8, w.name); return; }
         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return;
         const guard = World3D?.playerKinematics?.state?.guardHold;
         if (guard) { World3D.triggerParryFeedback?.('normal'); return; }
@@ -157,7 +160,7 @@ const Wolves = {
         const alive = pack.wolves.filter((w) => !w.isKO);
         if (!alive.length) return;
         const near = Math.min(...alive.map((w) => Math.hypot(px - w.x, pz - w.z)));
-        const sheltered = Math.hypot(px, pz) < this.BARRIER - 8 || GameState.down || GameState.dead;
+        const sheltered = Math.hypot(px, pz) < this.BARRIER - 8 || (!Coop.target && (GameState.down || GameState.dead));
         pack.howl = Math.max(0, (pack.howl || 0) - dt);
         if (pack.state === 'roam') {
             if (!sheltered && alive.some((w) => this.senses(w, px, pz))) { pack.state = 'hunt'; pack.lost = 0; this.howl(pack); }
@@ -274,12 +277,16 @@ const Wolves = {
 
     step(dt, px, pz) {
         if (typeof Opening !== 'undefined' && Opening.active) return;
-        this.seed();
+        if (!Coop.guest()) this.seed();
         this.fetch();
         for (const pack of this.packs) {
+            // each pack goes after whoever is nearest it
+            Coop.target = Coop.nearest(pack.wolves[0].x, pack.wolves[0].z);
+            const tx = Coop.target ? Coop.target.x : px, tz = Coop.target ? Coop.target.z : pz;
             // far-off packs stay where they are until someone comes near
-            if (Math.hypot(pack.wolves[0].x - px, pack.wolves[0].z - pz) > 220) { for (const w of pack.wolves) if (w.rig) { World3D.scene.remove(w.rig.root); w.rig = null; } continue; }
-            this.think(pack, dt, px, pz);
+            if (Math.hypot(pack.wolves[0].x - tx, pack.wolves[0].z - tz) > 220 && Math.hypot(pack.wolves[0].x - px, pack.wolves[0].z - pz) > 220) { for (const w of pack.wolves) if (w.rig) { World3D.scene.remove(w.rig.root); w.rig = null; } continue; }
+            if (!Coop.guest()) this.think(pack, dt, tx, tz);
+            Coop.target = null;
             for (const w of pack.wolves) {
                 if (w.isKO && w.echoReady > 0) w.echoReady -= dt;
                 if (!w.rig && this.source && World3D?.scene) { w.rig = this.build(w.scale); World3D.scene.add(w.rig.root); }
