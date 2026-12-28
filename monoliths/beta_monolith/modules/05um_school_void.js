@@ -21,7 +21,7 @@ FXDirector.school('singularity', {
                 FXParticles.spawn({ kind: Math.random() < 0.3 ? 'shard' : 'mote', pos: [t.x + Math.cos(a) * r, g + Math.random() * 1.8, t.z + Math.sin(a) * r], color: pal.core, body: pal.body, occ: 0.4, size: 0.08, life: 0.5, orbit: { x: t.x, y, z: t.z, spin: 5, pull: r * 2.2 } });
             }
             // and whatever stands near is dragged in with it
-            if (!(typeof Coop !== 'undefined' && Coop.guest())) for (const f of FXDirector.foes(t.x, t.z, reach)) {
+            if (!ctx.cast.remote && !(typeof Coop !== 'undefined' && Coop.guest())) for (const f of FXDirector.foes(t.x, t.z, reach)) {
                 const dx = t.x - f.e.x, dz = t.z - f.e.z, d = Math.hypot(dx, dz);
                 if (d > 1.1) { const s = Math.min(d - 1.1, 4.5 * dt / (FXDirector.MASS[f.kind] || 1)); f.e.x += dx / d * s; f.e.z += dz / d * s; }
             }

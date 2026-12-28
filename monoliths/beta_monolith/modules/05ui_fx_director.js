@@ -9,16 +9,29 @@ const FXDirector = {
     after(delay, fn, cast = null) { this.tasks.push({ wait: delay, fn, cast, once: true }); },
     during(delay, dur, fn, cast = null) { this.tasks.push({ wait: delay, dur, age: 0, fn, cast }); },
 
-    begin(spell, { origin, target, yaw }) {
+    // a partner's cast, seen here: the whole show, none of the harm (their blows reach the host on their own)
+    remote({ s, o, t, yaw } = {}) {
+        const spell = ItemAndMagicCatalog.getSpellById(s), ok = (p) => p && [p.x, p.y, p.z].every(Number.isFinite);
+        if (!spell || !this.has(spell.vfxKind || spell.id) || !ok(o) || !ok(t) || !Number.isFinite(yaw) || !SpellFX.ready) return;
+        if (Math.hypot(o.x - GameState.x, o.z - GameState.z) > 60) return;
+        this.begin(spell, { origin: o, target: t, yaw }, true);
+    },
+
+    begin(spell, { origin, target, yaw }, remote = false) {
         const def = this.schools[spell.vfxKind || spell.id], pal = SpellFX.PALETTE[def.palette];
-        const cast = this.cast = { id: this.nextId++, spell, released: false, cancelled: false, sigils: [] };
+        const cast = { id: this.nextId++, spell, released: false, cancelled: false, sigils: [], remote };
+        if (!remote) {
+            this.cast = cast;
+            const flat = (p) => ({ x: p.x, y: p.y, z: p.z });
+            if (typeof Coop !== 'undefined' && Coop.live()) Coop.send('CAST', { s: spell.id, o: flat(origin), t: flat(target), yaw });
+        }
         const hand = [origin.x + Math.sin(yaw) * 0.55 + Math.cos(yaw) * 0.22, origin.y + 1.25, origin.z + Math.cos(yaw) * 0.55 - Math.sin(yaw) * 0.22];
         const ctx = {
             spell, def, origin, target, yaw, hand, cast,
             after: (d, fn) => this.after(d, fn, cast),
             during: (d, dur, fn) => this.during(d, dur, fn, cast),
             sigil: (x, z, radius, life, palette = def.palette) => { const m = FXGround.spawn({ kind: 'sigil', x, z, radius, life, palette }); if (m) cast.sigils.push(m); return m; },
-            hit: (x, z, radius, opts = {}) => this.hit(x, z, radius, Object.assign({ damage: spell.damage || 0 }, opts))
+            hit: (x, z, radius, opts = {}) => remote ? 0 : this.hit(x, z, radius, Object.assign({ damage: spell.damage || 0 }, opts))
         };
         // gather: wisps drawn in to the hand, a mark under the caster, the light coming up
         const g = def.gather;

@@ -89,7 +89,8 @@ const Coop = {
     blow(kind, id, dmg) { this.send('HIT', { kind, id, dmg }); },
 
     receive(from, kind, m) {
-        if (kind === 'WORLD' && this.guest()) {
+        if (kind === 'CAST') { if (typeof FXDirector !== 'undefined') FXDirector.remote(m); }
+        else if (kind === 'WORLD' && this.guest()) {
             if (!this.hostId) { this.hostId = from; BetaUI.toast('Joined the host\'s world.'); }
             if (from === this.hostId) { this.seenHost = Date.now(); this.apply(m); }
         } else if (kind === 'HIT' && this.hosting()) this.struck(from, m);

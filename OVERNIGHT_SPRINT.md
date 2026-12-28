@@ -63,5 +63,22 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 ### Pass 2 and handoff
 - [x] 4.1 Look at every spell in pictures and fix what reads badly
 - [ ] 4.2 Full test run, lite and full builds, morning report
+- [x] 4.3 Co-op partners see each other's spells (`05ui` remote cast, `05zh` CAST message)
+
+## Pass 2: per-spell signatures (what tells each apart)
+
+| Spell | Rhythm | Leaves behind |
+| --- | --- | --- |
+| Solar blast | gather, lobbed comet, boiling burst that soots over | cooling cracked scorch |
+| Arc stroke | near-instant jagged arc, re-striking | small fulgurite burn |
+| Sky bolt | mark on the ground, column from above, chains to nearby foes | fulgurite burn |
+| Frost | spikes erupt, then shatter | rime that goes from the edge inward |
+| Singularity | long inward pull, dip, burst | dark stain and runes |
+| Cleave | one wide crescent | arcane marks |
+| Earth | rock shelves travel outward | cracked ground |
+| Shrine | domain dome, blood arcs to foes | wet pools that catch later light |
+| Rune spells | the carved rune under the caster, plus the school's sparks, ring or pillar | per school |
+
+The attached brief was cut off partway through Pass 2; this is the reading taken.
 
 ## Log
