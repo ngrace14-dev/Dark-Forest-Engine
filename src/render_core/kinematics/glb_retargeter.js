@@ -1021,7 +1021,12 @@ function wrapHilt(THREE, glbState, S, axis, weight = 1) {
         rotateWorld(THREE, fore, new THREE.Quaternion().setFromAxisAngle(along, twist * 0.5));
         rotateWorld(THREE, hand, new THREE.Quaternion().setFromAxisAngle(along, twist * 0.5));
     }
-    const t = thumb(), tilt = new THREE.Quaternion().setFromUnitVectors(t, axis);
+    // a hilt lies slantwise across the palm, not square to the arm: where the shaft runs on with the forearm the
+    // thumb stays off it by that much, so the wrist doesn't have to kink to point the weapon
+    const off = axis.angleTo(along), slant = Math.min(0.45, Math.max(0, Math.PI / 2 - off));
+    const turnOff = along.clone().cross(axis);
+    const lie = turnOff.lengthSq() > 1e-4 ? axis.clone().applyAxisAngle(turnOff.normalize(), slant) : axis;
+    const t = thumb(), tilt = new THREE.Quaternion().setFromUnitVectors(t, lie);
     const angle = 2 * Math.acos(Math.min(1, Math.abs(tilt.w)));
     rotateWorld(THREE, hand, new THREE.Quaternion().slerp(tilt, (angle > 0.8 ? 0.8 / angle : 1) * weight));
 }
@@ -3190,7 +3195,9 @@ function readyStance(THREE, glbState, state) {
     const busy = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active
         || state.isMounted || state.isCrouching || state.pickup?.active;
     const speed = Math.hypot(state.vel?.x || 0, state.vel?.z || 0);
-    const want = armed && glbState.alert > 0 && !busy ? 1 - THREE.MathUtils.smoothstep(speed, 0.2, 1.0) : 0;
+    // a long weapon takes two hands just to stand with, so it is never carried slack in one
+    const long = /_2h|spear/.test(state.weaponType || '');
+    const want = armed && (glbState.alert > 0 || long) && !busy ? 1 - THREE.MathUtils.smoothstep(speed, 0.2, 1.0) : 0;
     glbState.readyW = (glbState.readyW || 0) + (want - (glbState.readyW || 0)) * (1 - Math.exp(-7 * dt));
     const w = glbState.readyW * (1 - (glbState.clipW || 0));
     if (w < 0.01 || !b.hips || !b.lUpLeg || !b.rUpLeg || !b.lFoot || !b.rFoot) return;
@@ -3254,12 +3261,134 @@ function guardOffHand(THREE, glbState, state) {
     }
 }
 
+// A two-handed windup goes over the head, not through it: where a fist comes too close, both fists and the weapon
+// are carried out past it together, so the grip stays as it was.
+function clearHead(THREE, glbState, rig, state) {
+    const b = glbState.bones, held = rig.twoHandWeaponRoot, room = 0.27;
+    if (!held?.visible || state.swordIsSheathed || !/_2h/.test(state.weaponType || '') || !b.head || !b.rHand || !b.lHand) return;
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const skull = wp(b.head);
+    skull.y += 0.08;
+    const off = [gripPoint(THREE, glbState, 'r'), gripPoint(THREE, glbState, 'l')].map((p) => p.sub(skull)).sort((x, y) => x.length() - y.length())[0];
+    const short = room - off.length();
+    if (short <= 0) return;
+    const push = off.normalize().addScaledVector(left, -0.7).addScaledVector(fwd, 0.7).normalize().multiplyScalar(short * 1.15);
+    const before = gripPoint(THREE, glbState, 'r');
+    for (const S of ['r', 'l']) {
+        const hand = b[S + 'Hand'], turn = wq(hand), side = S === 'l' ? 1 : -1;
+        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], hand, wp(hand).add(push), left.clone().multiplyScalar(side).addScaledVector(fwd, 0.5).normalize());
+        hand.quaternion.copy(wq(b[S + 'ForeArm']).invert().multiply(turn));
+        hand.updateWorldMatrix(false, true);
+    }
+    held.position.add(gripPoint(THREE, glbState, 'r').sub(before));
+    held.updateMatrixWorld(true);
+}
+
+// Two-handed means both hands: whatever the passes above did with the arms, the left ends on the weapon.
+function keepBothHands(THREE, glbState, rig, state) {
+    const b = glbState.bones, held = rig.twoHandWeaponRoot, type = state.weaponType || '';
+    const busy = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active || state.wallMove || state.isMounted || state.pickup?.active;
+    if (busy || !held?.visible || state.swordIsSheathed || !glbState.grips || !/_2h|spear/.test(type) || !b.lHand) return;
+    glbState.root.updateMatrixWorld(true);
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    // a spear is drawn and driven from the ribs, not from up beside the shoulder
+    const attacking = state.combo?.active || state.actionAttack?.active;
+    const drawn = glbState.lowSpear = THREE.MathUtils.clamp((glbState.lowSpear || 0) + (type === 'spear' && attacking ? 14 : -6) * (glbState.dt || 1 / 60), 0, 1);
+    if (drawn > 0 && type === 'spear' && b.rHand) {
+        const at = (n) => n.getWorldPosition(new THREE.Vector3()), drop = Math.max(0, at(b.rHand).y - (at(b.rUpperArm).y - 0.30)) * drawn;
+        if (drop > 0.005) {
+            const back = new THREE.Vector3(-Math.sin(state.yaw), -0.6, -Math.cos(state.yaw)).normalize();
+            const goalR = at(b.rHand);
+            goalR.y -= drop;
+            twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, goalR, back);
+            wrapHilt(THREE, glbState, 'r', axis);
+            held.position.copy(gripPoint(THREE, glbState, 'r'));
+            held.updateMatrixWorld(true);
+        }
+    }
+    const along = gripPoint(THREE, glbState, 'l').sub(held.position).dot(axis);
+    const lead = type === 'spear' ? THREE.MathUtils.clamp(along, 0.28, 0.55) : /axe|hammer/.test(type) ? -0.17 : -0.15;
+    const goal = held.position.clone().addScaledVector(axis, lead);
+    if (gripPoint(THREE, glbState, 'l').distanceTo(goal) < 0.05) return;
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    // past the left arm's reach, the right hand brings the whole weapon in toward it
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), shoulder = wp(b.lUpperArm);
+    const reach = shoulder.distanceTo(wp(b.lForeArm)) + wp(b.lForeArm).distanceTo(wp(b.lHand));
+    const wrist = goal.clone().add(wp(b.lHand).sub(gripPoint(THREE, glbState, 'l')));
+    const short = wrist.distanceTo(shoulder) - reach * 0.97;
+    if (short > 0) {
+        const pull = shoulder.sub(wrist).normalize().multiplyScalar(Math.min(0.25, short)), hand = b.rHand;
+        const turn = hand.getWorldQuaternion(new THREE.Quaternion()), before = gripPoint(THREE, glbState, 'r');
+        twoBone(THREE, b.rUpperArm, b.rForeArm, hand, wp(hand).add(pull), left.clone().multiplyScalar(-1).addScaledVector(up, -0.8).normalize());
+        hand.quaternion.copy(b.rForeArm.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn));
+        hand.updateWorldMatrix(false, true);
+        const moved = gripPoint(THREE, glbState, 'r').sub(before);
+        held.position.add(moved);
+        goal.add(moved);
+        held.updateMatrixWorld(true);
+    }
+    reachTo(THREE, glbState, 'l', goal, left.clone().addScaledVector(fwd, 0.3).addScaledVector(up, -0.8).normalize(), axis, 1);
+}
+
+// Where the elbow hangs is free: it can swing round the line from shoulder to hand without moving the hand or the
+// weapon. Many passes move the arms, so the very last one picks the swing that keeps the elbow low and the wrist
+// straight, and lets the forearm (not the wrist skin) take half of any turn of the palm.
+const ELBOW_LIFT = 55 * Math.PI / 180, WRIST_EASY = 50 * Math.PI / 180;
+function placeElbows(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const mem = glbState.swivel || (glbState.swivel = { l: 0, r: 0 });
+    const free = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active || state.wallMove || state.isMounted;
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
+    const down = new THREE.Vector3(0, -1, 0), left = new THREE.Vector3(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    const bendOf = (local, flat) => { // how far the hand is bent off the line of the forearm, turning aside
+        const d = local.clone().multiply(flat.clone().invert()), a = b.rHand.position.clone().normalize();
+        const t = d.x * a.x + d.y * a.y + d.z * a.z;
+        const twist = new THREE.Quaternion(a.x * t, a.y * t, a.z * t, d.w).normalize();
+        return 2 * Math.acos(Math.min(1, Math.abs(d.multiply(twist.invert()).w)));
+    };
+    glbState.root.updateMatrixWorld(true);
+    for (const S of ['l', 'r']) {
+        const up = b[S + 'UpperArm'], fore = b[S + 'ForeArm'], hand = b[S + 'Hand'], flat = glbState.bindPose?.[S + 'Hand']?.quat;
+        if (!up || !fore || !hand || !flat) continue;
+        const sh = wp(up), el = wp(fore), ha = wp(hand), grip = wq(hand), turn = wq(fore);
+        const n = ha.clone().sub(sh).normalize(), arm = el.clone().sub(sh), out = left.clone().multiplyScalar(S === 'l' ? 1 : -1);
+        const low = ha.y < sh.y + 0.05; // overhead, the elbow is meant to be up
+        const cost = (angle) => {
+            const q = new THREE.Quaternion().setFromAxisAngle(n, angle), a = arm.clone().applyQuaternion(q), u = a.clone().normalize();
+            const bend = bendOf(q.clone().multiply(turn).invert().multiply(grip), flat);
+            const lift = low ? Math.max(0, u.angleTo(down) - ELBOW_LIFT) : 0;
+            const inside = Math.max(0, -0.07 - a.dot(out)); // not through the ribs
+            return lift * lift + 2 * Math.max(0, bend - WRIST_EASY) ** 2 + 40 * inside * inside + 0.02 * angle * angle + 0.08 * (angle - mem[S]) ** 2;
+        };
+        let best = 0, least = free ? -1 : cost(0);
+        if (!free) for (let i = -15; i <= 15; i++) { const c = cost(i * 0.14); if (c < least - 1e-4) { least = c; best = i * 0.14; } }
+        mem[S] += THREE.MathUtils.clamp(best - mem[S], -9 * dt, 9 * dt);
+        if (free) continue;
+        if (Math.abs(mem[S]) > 1e-3) rotateWorld(THREE, up, new THREE.Quaternion().setFromAxisAngle(n, mem[S]));
+        hand.quaternion.copy(wq(fore).invert().multiply(grip));
+        const axis = hand.position.clone().normalize(), d = hand.quaternion.clone().multiply(flat.clone().invert());
+        if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+        const share = THREE.MathUtils.clamp(2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w) * 0.5, -0.8, 0.8);
+        fore.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(axis, share));
+        fore.updateWorldMatrix(false, false);
+        hand.quaternion.copy(wq(fore).invert().multiply(grip));
+        hand.updateWorldMatrix(false, true);
+    }
+}
+
 // The weapon of a clip: in the right fist, pointing as the reference holds it, edge leading; both hands on a long grip.
 function seatClipWeapon(THREE, glbState, rig, state, held) {
     const b = glbState.bones, wp = (n) => n.getWorldPosition(new THREE.Vector3());
     glbState.root.updateMatrixWorld(true);
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
-    const to = new THREE.Quaternion().setFromUnitVectors(axis, glbState.clipBlade);
+    // steel has weight: it swings round, it never jumps to a new direction between two frames
+    let blade = glbState.clipBlade.clone();
+    const was = glbState.bladeDir, most = 0.3 * (glbState.dt || 1 / 60) * 60;
+    if (was && was.angleTo(blade) > most) blade = was.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(was, blade), most / was.angleTo(blade)));
+    glbState.bladeDir = blade.clone();
+    const to = new THREE.Quaternion().setFromUnitVectors(axis, blade);
     held.quaternion.premultiply(new THREE.Quaternion().slerp(to, glbState.clipW));
     const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
     edgeToCut(THREE, glbState, held, state, left);
@@ -3328,30 +3457,36 @@ function aimRanged(THREE, glbState, rig, state) {
     const want = ranged && !busy && glbState.aimHold > 0 ? 1 : 0;
     const w0 = glbState.aimW = ranged ? THREE.MathUtils.clamp((glbState.aimW || 0) + (want ? dt * 7 : -dt * 4), 0, 1) : 0;
     const w = THREE.MathUtils.smoothstep(w0, 0, 1);
-    if (w < 0.01 || !glbState.grips || !b.rUpperArm || !b.lUpperArm || !b.rHand || !b.lHand) return;
+    // carried or shouldered, the gun is one thing with both hands on it
+    if (!ranged || busy || !glbState.grips || !b.rUpperArm || !b.lUpperArm || !b.rHand || !b.lHand) return;
     glbState.root.updateMatrixWorld(true);
     const at = (n) => n.getWorldPosition(new THREE.Vector3());
     const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
-    // left shoulder to the target, eyes still on it
-    const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
-    spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(up, -0.42 * w / spine.length)));
-    if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(up, 0.36 * w));
-    // the cheek comes down on the stock
-    if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(fwd, 0.16 * w).multiply(new THREE.Quaternion().setFromAxisAngle(left, 0.12 * w)));
-    glbState.root.updateMatrixWorld(true);
+    if (w > 0.01) {
+        // left shoulder to the target, eyes still on it
+        const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
+        spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(up, -0.42 * w / spine.length)));
+        if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(up, 0.36 * w));
+        // the cheek comes down on the stock
+        if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(fwd, 0.16 * w).multiply(new THREE.Quaternion().setFromAxisAngle(left, 0.12 * w)));
+        glbState.root.updateMatrixWorld(true);
+    }
     const kick = state.combo?.active ? Math.exp(-state.combo.time * 14) * Math.min(1, state.combo.time * 60) : 0;
     const shoulder = at(b.rUpperArm);
-    const grip = shoulder.clone().addScaledVector(fwd, 0.25 - 0.05 * kick).addScaledVector(left, 0.07).addScaledVector(up, -0.01);
-    const aim = fwd.clone().addScaledVector(up, 0.16 * kick).normalize();
-    twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(grip, w), left.clone().multiplyScalar(-0.45).addScaledVector(up, -0.9).normalize());
-    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
-    held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), w));
-    axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
-    wrapHilt(THREE, glbState, 'r', axis);
+    const low = shoulder.clone().addScaledVector(fwd, 0.20).addScaledVector(left, 0.05).addScaledVector(up, -0.33);
+    const high = shoulder.clone().addScaledVector(fwd, 0.32 - 0.05 * kick).addScaledVector(left, 0.08).addScaledVector(up, -0.05);
+    const grip = low.lerp(high, w);
+    const aim = fwd.clone().addScaledVector(left, 0.3 * (1 - w)).addScaledVector(up, -0.22 * (1 - w) + 0.16 * kick).normalize();
+    twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, grip, left.clone().multiplyScalar(-0.45).addScaledVector(up, -0.9).normalize());
+    // sights up: the roll is set from the sky, so nothing can turn the gun on its side
+    const side = up.clone().cross(aim).normalize();
+    held.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, aim.clone().cross(side), aim));
+    if (held.parent) held.quaternion.premultiply(held.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+    wrapHilt(THREE, glbState, 'r', aim);
     held.position.copy(gripPoint(THREE, glbState, 'r'));
     held.updateMatrixWorld(true);
-    reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(held.position.clone().addScaledVector(axis, 0.30), w),
-        left.clone().multiplyScalar(0.35).addScaledVector(up, -1).normalize(), axis, w);
+    reachTo(THREE, glbState, 'l', held.position.clone().addScaledVector(aim, 0.28),
+        left.clone().multiplyScalar(0.35).addScaledVector(up, -1).normalize(), aim, 1);
 }
 
 // Into a swing or a guard, out of it, or between two ways of carrying a weapon, the finished pose used to change in
@@ -3406,6 +3541,7 @@ function seatWeapon(THREE, glbState, rig, state) {
         seatClipWeapon(THREE, glbState, rig, state, held);
         return;
     }
+    glbState.bladeDir = null;
     // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
     if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !(glbState.aimW > 0) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
         glbState.root.updateMatrixWorld(true);
@@ -3514,6 +3650,9 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             plantFeet(THREE, glbState, state);
             aimRanged(THREE, glbState, rig, state);
             seatWeapon(THREE, glbState, rig, state);
+            clearHead(THREE, glbState, rig, state);
+            keepBothHands(THREE, glbState, rig, state);
+            placeElbows(THREE, glbState, state);
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
