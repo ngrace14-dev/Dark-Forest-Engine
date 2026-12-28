@@ -62,7 +62,7 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 3.5 Warm the spell shaders at load so the first cast does not hitch
 ### Pass 2 and handoff
 - [x] 4.1 Look at every spell in pictures and fix what reads badly
-- [ ] 4.2 Full test run, lite and full builds, morning report
+- [x] 4.2 Full test run, lite and full builds, morning report
 - [x] 4.3 Co-op partners see each other's spells (`05ui` remote cast, `05zh` CAST message)
 
 ## Pass 2: per-spell signatures (what tells each apart)
@@ -82,3 +82,10 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 The attached brief was cut off partway through Pass 2; this is the reading taken.
 
 ## Log
+
+- No task hit the three-failure limit.
+- 05ut first loaded before Runecraft and stopped the game booting; moved after it and retested.
+- Passed headless: smoke (lite and full boot), woods, hunt, co-op (two players), spell, movement and remote-cast checks. The hive check still prints `saved False`, its known length threshold.
+- Not tested: hand play, frame rate on real hardware, partner spell effects over a real network.
+- Not done: post-processing bloom and depth-based soft particles (the renderer has no float or depth targets); heat haze is only the impact ripple, High graphics only; rune effects are not mirrored to co-op partners.
+
