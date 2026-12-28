@@ -623,6 +623,8 @@ const World3D = {
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
                 if (isCap) { CapitalRise.carve(layout); solidBoxes = layout.solidColliders.concat(CapitalRise.colliders(), Market.colliders()); }
+                // the chitin growths read as red slabs stood in the street: the capital's blight keeps to the walls
+                if (isCap) layout.corruptionOverlays = layout.corruptionOverlays.filter((o) => o.assetId !== 'chitinous_door_overgrowth');
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
                     protoCache: sharedLayoutProtoCache,
