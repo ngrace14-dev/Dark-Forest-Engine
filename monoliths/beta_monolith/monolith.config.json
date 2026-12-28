@@ -260,6 +260,10 @@
       "summary": "Runecraft effects redrawn with the spell kit"
     },
     {
+      "file": "05uv_ref_clips.js",
+      "summary": "CC0 reference animation clips"
+    },
+    {
       "file": "05w_wolves.js",
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits"
     },

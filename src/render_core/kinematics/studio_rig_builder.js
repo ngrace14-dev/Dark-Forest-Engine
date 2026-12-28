@@ -931,7 +931,7 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.twoHandMeshes.crossbow = xbow;
 
     const spear = new THREE.Group();
-    const spShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.72, 10), mats.wood);
+    const spShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.72, 8), new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.7 }));
     spShaft.rotation.x = Math.PI / 2; spShaft.position.z = 0.30;
     const spButt = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.08, 8), mats.boot);
     spButt.rotation.x = Math.PI / 2; spButt.position.z = -0.54;
