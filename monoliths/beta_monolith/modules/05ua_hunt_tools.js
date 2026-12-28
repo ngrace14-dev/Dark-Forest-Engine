@@ -44,7 +44,7 @@ const HuntTricks = {
         const at = wise ? s.from : s.to;
         Hunters.noise(at.x, at.z, this.LOUD, 'stone');
         if (wise && hearing.length) BetaUI.toast('It does not turn to where the stone fell. It turns to where it came from.');
-        if (typeof BetaSFX !== 'undefined') BetaSFX.tone(150, 0.12, 'square', 0.05);
+        if (typeof HuntSound !== 'undefined') HuntSound.play('twig', s.to.x, s.to.z);
     },
 
     show(on) {

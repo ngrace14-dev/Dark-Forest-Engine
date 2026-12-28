@@ -180,6 +180,10 @@
       "summary": "Decoy stone, and tricks (stone, fire) that wear off with use"
     },
     {
+      "file": "05ub_hunt_sound.js",
+      "summary": "Positional footsteps, breathing, twigs; birds go quiet"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
