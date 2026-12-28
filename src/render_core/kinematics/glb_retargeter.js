@@ -1128,7 +1128,7 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
         glbState.lastYaw = state.yaw;
         const lead = ease('lookYaw', THREE.MathUtils.clamp(yawStep / dt * 0.16, -0.45, 0.45), 7);
         const armed = gripHands && !state.swordIsSheathed;
-        const loose = (armed ? 0.4 : 1) * (state.isCrouching ? 0.5 : 1);
+        const loose = (armed ? 0.8 : 1) * (state.isCrouching ? 0.5 : 1);
         const lag = Math.cos(state.gearAngle - 0.95);
         const breath = Math.sin(clock * 1.7);
         const twist = -(0.10 + 0.05 * running) * swingPhase * moving * loose;
@@ -3088,6 +3088,8 @@ function throwShoulders(THREE, glbState, state) {
         const u = state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : state.actionAttack?.u || 0;
         const trunk = wp(b.neck).sub(wp(b.hips)), lean = Math.atan2(trunk.dot(fwd), trunk.y);
         const most = 0.22 + 0.33 * THREE.MathUtils.smoothstep(u, 0.25, 0.48);
+        // nor does he ever hang back behind his own heels
+        if (lean < -0.05) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, (-0.05 - lean) * w / spine.length)));
         if (lean > most) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, -(lean - most) * w / spine.length)));
         // and his eyes stay on the man in front of him, not on the ground
         if (b.head) {
@@ -3097,6 +3099,26 @@ function throwShoulders(THREE, glbState, state) {
     }
     spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn / spine.length)));
     if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -turn * 0.8));
+}
+
+// The trunk may sway and twist, but the eyes stay near level: a head that rolls with the spine reads as drunk.
+// A held guard or ready stance also keeps breathing, so it never looks frozen.
+function steadyHead(THREE, glbState, state) {
+    const b = glbState.bones;
+    if (!b.neck || !b.head || state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active || state.pickup?.active) return;
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const held = Math.max(glbState.readyW || 0, glbState.clip?.move === 'block' ? glbState.clipW || 0 : 0);
+    if (held > 0.01) {
+        const clock = glbState.breath = (glbState.breath || 0) + (glbState.dt || 1 / 60) * 2.1;
+        [b.spine, b.chest].forEach((bone) => { if (bone) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, 0.016 * Math.sin(clock) * held)); });
+    }
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const nod = wp(b.head).sub(wp(b.neck));
+    const roll = Math.atan2(nod.dot(left), nod.y), pitch = Math.atan2(nod.dot(fwd), nod.y);
+    // a positive turn about forward tips the crown to his right, about left tips it forward
+    rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(fwd, roll * 0.75));
+    rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(left, (THREE.MathUtils.clamp(pitch, 0, 0.26) - pitch) * 0.75));
 }
 
 // With a weapon out and a fight recently on, he does not stand like a man in a queue: feet wide, one leading,
@@ -3350,6 +3372,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             glbState.offHeld = Boolean(off);
             readyStance(THREE, glbState, state);
             if (!off) guardOffHand(THREE, glbState, state);
+            steadyHead(THREE, glbState, state);
             blendStances(THREE, glbState, state);
             plantFeet(THREE, glbState, state);
             seatWeapon(THREE, glbState, rig, state);
