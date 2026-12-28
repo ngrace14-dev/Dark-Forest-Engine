@@ -865,9 +865,12 @@ function stepSimulation(dt) {
         if (keys['KeyS'] || keys['ArrowDown']) fwdIn -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) rightIn += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) rightIn -= 1;
+        // a stick pushed part way walks; keys and a full push run
+        let paceMult = 1;
         if (fwdIn === 0 && rightIn === 0 && (betaGamepadState.x !== 0 || betaGamepadState.z !== 0)) {
             rightIn = betaGamepadState.x;
             fwdIn = -betaGamepadState.z;
+            paceMult = Math.max(0.42, Math.min(1, (Math.hypot(rightIn, fwdIn) - 0.2) / 0.65));
         }
         const basis = (typeof World3D !== 'undefined' && World3D.getCameraMoveBasis)
             ? World3D.getCameraMoveBasis()
@@ -902,7 +905,7 @@ function stepSimulation(dt) {
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
             // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
-            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (GameState._crouched && !canSprint ? 0.55 : 1);
+            const spd = (sprint > 1 ? 6.6 : 3.6 * paceMult) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (GameState._crouched && !canSprint ? 0.55 : 1);
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;

@@ -3222,7 +3222,7 @@ export function createKinematicsController(THREE, opts = {}) {
             const outV = new THREE.Vector3(wp2.outerArmSwing[0], wp2.outerArmSwing[1], wp2.outerArmSwing[2]);
             rHandTarget.copy(shRelArm(inIsR ? inV : outV));
             lHandTarget.copy(shRelArm(inIsR ? outV : inV));
-        } else if (state.locomotionPostureStyle === 'anime' && speed > 0.15 && !combo.active && !state.weaponPhysics?.active && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02) {
+        } else if (state.locomotionPostureStyle === 'anime' && speed > (weaponCfg.isTwoHand && isWeightedWeaponActive() ? 5.0 : 0.15) && !combo.active && !state.weaponPhysics?.active && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02) {
             const an = evalAnimeLocomotionPosture(state.weaponType, state.offHandType, runBlend, speed, animPhase);
             const shRatio = (kmArm.SHOULDER_HALF_WIDTH ?? 0.215) / 0.215;
             const reachRatio = ((kmArm.ARM_L1 ?? 0.305) + (kmArm.ARM_L2 ?? 0.265)) / 0.570;

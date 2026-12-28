@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "bfde88cde513d685",
+  "stateSignature": "bdd892c58a24d0c9",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 168181,
+  "totalExportLines": 168184,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -767,10 +767,10 @@
     {
       "file": "modules/06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
-      "sourceLines": 1322,
+      "sourceLines": 1325,
       "exportLineRange": [
         166855,
-        168177
+        168180
       ]
     }
   ]
