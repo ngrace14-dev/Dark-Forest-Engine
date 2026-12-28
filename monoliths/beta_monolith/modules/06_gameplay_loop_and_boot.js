@@ -990,11 +990,18 @@ function stepSimulation(dt) {
         }
         if (typeof WallRunEngine !== 'undefined') {
             const rayFn = (typeof World3D !== 'undefined' && World3D.sampleWallRay) ? World3D.sampleWallRay.bind(World3D) : null;
-            const wrRes = !GameState.onGround && rayFn
+            GameState._wallCool = Math.max(0, (GameState._wallCool || 0) - dt);
+            const wrRes = !GameState.onGround && rayFn && !(GameState._wallCool > 0)
                 ? WallRunEngine.detectLateralWall({ x: GameState.x, y: curFloorY + (GameState.y || 0), z: GameState.z }, GameState.heading, rayFn)
                 : { wallFound: false, wallNormal: { x: 0, z: 0 }, wallSide: 0 };
             if (wrRes.wallFound) {
-                if (!GameState.onWall) BetaSFX.coin?.();
+                if (!GameState.onWall) { BetaSFX.coin?.(); GameState.vy = Math.max(GameState.vy || 0, 2.8); } // up off the step
+                // close enough to the face for his boots to be on it
+                const near = rayFn(GameState.x, curFloorY + (GameState.y || 0), GameState.z, -wrRes.wallNormal.x, -wrRes.wallNormal.z, 1.4);
+                if (near?.hit) {
+                    const pull = (near.dist - 0.55) * Math.min(1, dt * 10);
+                    GameState.x -= wrRes.wallNormal.x * pull; GameState.z -= wrRes.wallNormal.z * pull;
+                }
                 GameState.onWall = true; GameState.wallSide = wrRes.wallSide;
                 GameState.wallNormal = wrRes.wallNormal; GameState.lastWallNormal = wrRes.wallNormal;
             } else {
@@ -1018,11 +1025,13 @@ function stepSimulation(dt) {
                 if (canSpendStamina(10)) {
                     spendStamina(10, 0.50);
                     WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
-                        jumpUp: 4.0,
+                        jumpUp: 4.6, jumpOut: 5.5, forwardBoost: 1.0, // clear of the face, not flung across the street
                         fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
                     });
                     GameState.coyoteTimer = 0; GameState.onWall = false;
                     wallJumped = true;
+                    GameState._wallCool = 0.45;
+                    globalThis.__wj = (globalThis.__wj || 0) + 1;
                     BetaSFX.playSwing?.(1.4, true);
                 }
             }
@@ -1053,6 +1062,8 @@ function stepSimulation(dt) {
                 }, dt, jCfg);
                 GameState.jumpQueued = false;
                 GameState.jumpReleased = false;
+                // the jump physics holds still on a wall, so the arc along it is carried here
+                if (GameState.onWall && !wallJumped) js.y = Math.max(0, js.y + velObj.y * dt);
                 GameState.y = js.y;
                 velObj.y = js.vy;
                 GameState.onGround = js.grounded;

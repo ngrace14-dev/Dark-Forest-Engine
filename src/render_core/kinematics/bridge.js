@@ -4083,6 +4083,11 @@ export function createKinematicsController(THREE, opts = {}) {
                 kickScale: state.kickScale, curveMode: state.curveMode
             });
         } else if (!stepQuadrupedAndWings(clampedDt, extRun)) {
+            // the game runs the wall itself; hand the posing the same description the wall moves use
+            if (isWallRunning) {
+                state.extWallT = (state.extWallT || 0) + clampedDt;
+                state.wallMove = { kind: 'wallrun', time: state.extWallT, side: state.wallRun.side, speed: Math.max(5, state.vel.length()) };
+            } else if (state.extWallT) { state.extWallT = 0; state.wallMove = null; }
             solveArmsAndWeapons(slerpAlpha, res, clampedDt);
         }
         return ctrl.getTelemetry();
