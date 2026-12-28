@@ -196,6 +196,10 @@
       "summary": "Pooled two-cloud particle system"
     },
     {
+      "file": "05uf_fx_ribbons.js",
+      "summary": "Pooled ribbons: lightning, trails, void, blood"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
