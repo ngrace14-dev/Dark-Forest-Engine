@@ -3089,7 +3089,10 @@ function throwShoulders(THREE, glbState, state) {
         const trunk = wp(b.neck).sub(wp(b.hips)), lean = Math.atan2(trunk.dot(fwd), trunk.y);
         const most = 0.22 + 0.33 * THREE.MathUtils.smoothstep(u, 0.25, 0.48);
         // nor does he ever hang back behind his own heels
-        if (lean < -0.05) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, (-0.05 - lean) * w / spine.length)));
+        // and as the cut goes through, his weight stays over the lead leg. (The spine turns from above the hips,
+        // so it takes more than the measured angle to move the whole trunk that far.)
+        const least = -0.05 + 0.13 * THREE.MathUtils.smoothstep(u, 0.34, 0.52);
+        if (lean < least) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, (least - lean) * 1.6 * w / spine.length)));
         if (lean > most) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, -(lean - most) * w / spine.length)));
         // and his eyes stay on the man in front of him, not on the ground
         if (b.head) {
