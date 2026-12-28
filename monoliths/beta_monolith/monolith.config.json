@@ -212,6 +212,10 @@
       "summary": "Five-stage spell director and hit response for every foe"
     },
     {
+      "file": "05uj_school_fire.js",
+      "summary": "Fire school"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
