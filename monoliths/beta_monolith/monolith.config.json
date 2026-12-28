@@ -204,6 +204,10 @@
       "summary": "Woods contracts from the living world"
     },
     {
+      "file": "05zj_leafborn.js",
+      "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

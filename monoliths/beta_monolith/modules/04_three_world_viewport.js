@@ -1977,7 +1977,7 @@ const World3D = {
             wp.hitStopDurPending = 0;
         }
         const slashEv = this.playerKinematics?.consumeSlashEvent?.();
-        if (slashEv && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
+        if (slashEv && !(typeof Leafborn !== 'undefined' && Leafborn.left > 0) && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
             this._fxTrailHistory = [];
             CombatVfxEngine.triggerSwipe(this._swipeRig, {
@@ -1993,7 +1993,8 @@ const World3D = {
                 isCrit: Boolean(slashEv.isCrit)
             });
         }
-        const useSwipeOverlay = Boolean(active && fx.swipeEnabled !== false && this._swipeRig);
+        const crowBlade = typeof Leafborn !== 'undefined' && Leafborn.left > 0;      // the feather sword draws its own cut
+        const useSwipeOverlay = Boolean(!crowBlade && active && fx.swipeEnabled !== false && this._swipeRig);
         if (this._fxTrailMesh && this._fxTrailGeo) {
             if (active && fx.trailsEnabled && !useSwipeOverlay && c?.trailActive && this.playerKinematics?.rig) {
                 if (wp && wp.baseWorld && wp.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.playerKinematics.state.weaponType)) {
@@ -2013,7 +2014,7 @@ const World3D = {
                 this._fxTrailHistory.pop();
             }
             const segs = Math.max(0, (this._fxTrailHistory?.length || 0) - 1);
-            this._fxTrailMesh.visible = active && fx.trailsEnabled && !useSwipeOverlay && segs > 0;
+            this._fxTrailMesh.visible = !crowBlade && active && fx.trailsEnabled && !useSwipeOverlay && segs > 0;
             if (this._fxTrailMesh.visible) {
                 const tInt = Math.min(2.0, (fx.trailIntensity ?? 1.0) * (fx.effectScale ?? 1.0));
                 this._fxTrailMat.opacity = Math.min(1.0, 0.72 * tInt);

@@ -15,6 +15,7 @@ export const HUNTSMAN_SWARM_CONSTANTS = Object.freeze({
     SURFACE_MODES: ['smoke_fire', 'lightning', 'leaves', 'ice'],
     PALETTES: {
         ember:  [0x0b0c10, 0x15171e, 0x1f212a, 0x111216, 0x2c140b, 0x451a08, 0x191a20],
+        raven:  [0x07080c, 0x0c0e16, 0x121524, 0x191d30, 0x0a0b10, 0x222842, 0x10111a],
         forest: [0x1b6e24, 0x248f2e, 0x2ea836, 0x43c442, 0x62db4b, 0x84e85a, 0x1e7d29],
         autumn: [0x9a2c12, 0xc2410c, 0xea580c, 0xf59e0b, 0xfacc15, 0xdc2626, 0xb45309],
         mystic: [0x2563eb, 0x6366f1, 0x9333ea, 0xc084fc, 0xec4899, 0x38bdf8, 0xf472b6],
@@ -458,7 +459,20 @@ const LEAF_TONES = {
     mantle: [0xc2410c, 0xea580c, 0xf07c0c, 0xf59e0b], crown: [0xb8380d, 0xd9540c, 0xea580c, 0xf59e0b], cloak: [0x5c100a, 0x7f1d1d, 0x9a2c12, 0x78350f]
 };
 
-function shapeLeafborn(THREE, boneOf, count) {
+// a crow's flight feather: long, narrow, ridged along the quill, notched near the tip
+function createFeatherGeo(THREE) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+        0, -0.11, 0,   0, -0.03, 0.01,   0, 0.08, 0.008,   0, 0.2, -0.004,
+        -0.028, -0.06, -0.004,   -0.042, 0.04, -0.008,   -0.022, 0.12, -0.006,
+        0.028, -0.06, -0.004,   0.042, 0.04, -0.008,   0.022, 0.13, -0.006
+    ]), 3));
+    g.setIndex([0, 1, 4, 4, 1, 5, 1, 2, 5, 5, 2, 6, 6, 2, 3, 0, 7, 1, 7, 8, 1, 1, 8, 2, 8, 9, 2, 9, 3, 2]);
+    g.computeVertexNormals();
+    return g;
+}
+
+function shapeLeafborn(THREE, boneOf, count, crow = false) {
     const pos = new Float32Array(count * 3), size = new Float32Array(count), tone = new Array(count), quat = [];
     const seen = new Array(17).fill(0), total = new Array(17).fill(0);
     for (let i = 0; i < count; i++) total[boneOf[i]]++;
@@ -473,8 +487,8 @@ function shapeLeafborn(THREE, boneOf, count) {
         n.set(ux / f[0], uy / f[1], uz / f[2]).normalize();
         if (bi === CHEST && j % 3 === 0) {                  // the cloak: hangs from the shoulders, widening as it falls
             const down = rnd(i, 2), across = rnd(i, 3) * 2 - 1;
-            px = across * (0.22 + down * 0.14); py = 0.23 - down * 0.85; pz = -0.13 - down * 0.14 - (1 - across * across) * 0.05;
-            n.set(across * 0.5, 0.1, -1).normalize(); sc = 0.8 + down * 0.35; flare = 0.18; group = 'cloak';
+            px = across * (crow ? 0.3 + down * 0.42 : 0.22 + down * 0.14); py = 0.23 - down * 0.85 + (crow ? Math.abs(across) * 0.16 : 0); pz = -0.13 - down * 0.14 - (1 - across * across) * 0.05;   // a crow's spread like half-folded wings
+            n.set(across * 0.5, 0.1, -1).normalize(); sc = (crow ? 1.0 + down * 0.6 + Math.abs(across) * 0.5 : 0.8 + down * 0.35); flare = 0.18; group = 'cloak';
         } else if (bi === CHEST && uy > 0.25) {             // the mantle across the shoulders
             px *= 1.28; py += 0.015; sc *= 1.12; flare = 0.55; group = 'mantle';
         } else if (bi === HEAD) {
@@ -497,29 +511,30 @@ function shapeLeafborn(THREE, boneOf, count) {
 }
 
 // dark bark under the leaves, two ember eyes in the hood and a heart that glows through the chest
-function dressLeafborn(THREE, rig) {
+function dressLeafborn(THREE, rig, crow = false) {
     if (rig.leafParts) return rig.leafParts;
-    const bark = new THREE.MeshStandardMaterial({ color: 0x1a0f0a, emissive: 0x1c0804, roughness: 0.95 });
+    const bark = new THREE.MeshStandardMaterial({ color: crow ? 0x06070b : 0x1a0f0a, emissive: crow ? 0x020308 : 0x1c0804, roughness: 0.95 });
     const cores = rig.boneSpec.map((sp, i) => {
         const f = LEAF_FORM[i], m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), bark);
         m.position.set(f[3], f[4], f[5]); m.scale.set(f[0] * 0.8, f[1] * 0.92, f[2] * 0.8); sp.b.add(m); return m;
     });
     const halo = safeCanvasTex(THREE, 64, 64, (ctx) => {
         const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
-        g.addColorStop(0, 'rgba(255,214,110,1)'); g.addColorStop(0.3, 'rgba(255,140,20,0.45)'); g.addColorStop(1, 'rgba(255,90,0,0)');
+        g.addColorStop(0, crow ? 'rgba(225,230,255,1)' : 'rgba(255,214,110,1)'); g.addColorStop(0.3, crow ? 'rgba(130,120,255,0.45)' : 'rgba(255,140,20,0.45)'); g.addColorStop(1, crow ? 'rgba(80,60,200,0)' : 'rgba(255,90,0,0)');
         ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
     });
     const glow = (size, opacity) => {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
         s.scale.setScalar(size); return s;
     };
-    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd873, toneMapped: false });
+    const eyeMat = new THREE.MeshBasicMaterial({ color: crow ? 0xe4e8ff : 0xffd873, toneMapped: false });
     const glows = [];
     for (const x of [-0.04, 0.04]) {
         const e = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), eyeMat);
         e.position.set(x, 0.115, 0.128); e.scale.set(1.35, 0.7, 0.8); e.add(glow(0.11, 0.9)); rig.bones.head.add(e); glows.push(e);
     }
     const heart = glow(0.34, 0.7); heart.position.set(0, 0.09, 0.19); rig.bones.chest.add(heart); glows.push(heart);
+    if (crow) heart.scale.setScalar(0.001);                 // a crow keeps its fire to its eyes
     return (rig.leafParts = { cores, glows, heart });
 }
 
@@ -559,12 +574,15 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         }
     }
 
-    const leaf = shapeLeafborn(THREE, bBoneIdx, BODY_LEAVES);
+    const crow = opts.plume === 'crow';
+    const leaf = shapeLeafborn(THREE, bBoneIdx, BODY_LEAVES, crow);
+    const featherGeo = crow ? createFeatherGeo(THREE) : null;
+    if (crow) { rig.leafMat.roughness = 0.38; rig.leafMat.metalness = 0.45; rig.leafMat.emissive.setHex(0x090b18); }
     const _boneQuats = Array.from({ length: 17 }, () => new THREE.Quaternion()), _flutter = new THREE.Quaternion(), _xAxis = new THREE.Vector3(1, 0, 0);
     const _bp = new THREE.Vector3(), _bs = new THREE.Vector3();
     const showLeafParts = () => {
         const on = hState.visible && hState.surfaceMode === 'leaves';
-        if (on) dressLeafborn(THREE, rig);
+        if (on) dressLeafborn(THREE, rig, crow);
         rig.leafParts?.cores.forEach((m) => { m.visible = on; });
         rig.leafParts?.glows.forEach((m) => { m.visible = on; });
     };
@@ -636,7 +654,7 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         const mode = hState.surfaceMode;
         if (mode === 'leaves') {
             const useMaple = pal === 'autumn' && rig.mapleLeafGeo;
-            rig.bodyMesh.geometry = useMaple ? rig.mapleLeafGeo : rig.leafGeo;
+            rig.bodyMesh.geometry = featherGeo || (useMaple ? rig.mapleLeafGeo : rig.leafGeo);
             rig.wakeMesh.geometry = rig.bodyMesh.geometry;
         }
         const hexes = mode === 'lightning'
@@ -814,6 +832,13 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
         setLeg(bones.lThigh, bones.lShin, bones.lFoot, 0.0);
         setLeg(bones.rThigh, bones.rShin, bones.rFoot, 0.5);
 
+        if (kState.strike > 0) {             // one arm drawn back and brought through
+            const k = kState.strike, lift = k < 0.55 ? k / 0.55 : 1 - (k - 0.55) / 0.45 * 1.6;
+            bones.rUpperArm.rotation.set(-2.5 * lift, 0.3 * lift, -0.35);
+            bones.rForearm.rotation.set(-0.3 - 1.0 * Math.max(0, lift), 0, 0);
+            bones.chest.rotation.y += 0.5 * lift;
+        }
+        rig.root.scale.setScalar(kState.bulk || 1);
         rig.root.updateMatrixWorld(true);
         for (let i = 0; i < boneSpec.length; i++) _boneWorlds[i].copy(boneSpec[i].b.matrixWorld);
 
@@ -877,7 +902,7 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
                 // a breeze lifts them; more when it runs
                 _flutter.setFromAxisAngle(_xAxis, Math.sin(tNow * 4.5 + bPhase[i]) * (0.07 + sp * 0.16));
                 _e.setFromQuaternion(_q.copy(_boneQuats[bi]).multiply(leaf.quat[i]).multiply(_flutter));
-                rx = _e.x; ry = _e.y; rz = _e.z; sc = leaf.size[i];
+                rx = _e.x; ry = _e.y; rz = _e.z; sc = leaf.size[i] * (kState.bulk || 1);
             }
 
             if (wraithF > 0.005) {
@@ -988,7 +1013,7 @@ export function createHuntsmanSwarmController(THREE, opts = {}) {
                     rig.wraithFlipMat.map = tp.flipbook[fIdx]; rig.wraithFlipMat.needsUpdate = true;
                 }
             }
-            const veil = leafy ? 0.12 : 1;                       // leaves make their own comet
+            const veil = leafy ? (crow ? 0 : 0.12) : 1;                       // leaves make their own comet
             rig.wraithConeMat.opacity = wraithF * 0.78 * veil;
             rig.wraithFlipMat.opacity = wraithF * 0.88 * veil;
             rig.wraithBurstMat.opacity = wraithF * 0.68 * veil;

@@ -346,10 +346,15 @@ function toggleMasterMenu(section = null) {
 
 function executeBetaStrikeHit(comboStep = 1) {
     if (typeof Stealth !== 'undefined' && Stealth.takedown()) return true;
+    if (typeof Leafborn !== 'undefined') {
+        const ld1 = ensurePlayerLoadout();
+        const hit = typeof ItemAndMagicCatalog !== 'undefined' && ld1 ? ItemAndMagicCatalog.computeWeaponDamage(ld1, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
+        if (Leafborn.strike(GameState.x, GameState.z, GameState.heading, Math.round(hit * Leafborn.power() * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+    }
     if (typeof Wolves !== 'undefined') {
         const ld0 = ensurePlayerLoadout();
         const wd = typeof ItemAndMagicCatalog !== 'undefined' && ld0 ? ItemAndMagicCatalog.computeWeaponDamage(ld0, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
-        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
+        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
         if (w) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
         const sn = typeof Snakes !== 'undefined' ? Snakes.strike(GameState.x, GameState.z, GameState.heading, wd) : null;
         if (sn) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1); return true; }
@@ -774,6 +779,7 @@ function stepSimulation(dt) {
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
+    if (typeof Leafborn !== 'undefined') Leafborn.step(dt, GameState.x, GameState.z);
     if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
     if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
 
