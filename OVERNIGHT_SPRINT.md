@@ -29,7 +29,7 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 
 ## Tasks
 ### Priority 1: spells
-- [ ] 1.1 Shared shader kit: noise, premultiplied blend, erosion, palettes (`05ud_fx_core.js`)
+- [x] 1.1 Shared shader kit: noise, premultiplied blend, erosion, palettes (`05ud_fx_core.js`)
 - [ ] 1.2 Pooled particle cloud: embers, smoke, shards, droplets, mist, motes (`05ue_fx_particles.js`)
 - [ ] 1.3 Pooled ribbons: jagged bolts, trails, arcs (`05uf_fx_ribbons.js`)
 - [ ] 1.4 Pooled ground marks: telegraph sigil, shock ring, scorch, frost, blood pool, rune burn (`05ug_fx_ground.js`)

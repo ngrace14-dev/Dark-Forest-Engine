@@ -767,6 +767,8 @@ function stepGroundMotion(tvx, tvz, dt) {
 function stepSimulation(dt) {
     if (Raid.held() && !Opening.active) return;   // nothing moves for a prisoner but the days
     Raid.observe(dt);
+    // spell effects run on through a hit-stop, slowed almost to a halt, which is what gives a blow its weight
+    if (typeof SpellFX !== 'undefined') SpellFX.step(World3D?._hitStopTimer > 0 ? dt * 0.15 : dt);
     if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
         return;
