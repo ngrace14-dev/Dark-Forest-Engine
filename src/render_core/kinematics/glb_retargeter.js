@@ -1927,14 +1927,14 @@ function driveJumpArms(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     if (!b.lUpperArm || !b.rUpperArm || !b.lForeArm || !b.rForeArm || !b.lHand || !b.rHand) return;
     const free = !state.vault?.active && !state.parkour?.active && !state.dodge?.active && !state.combo?.active && !state.wallMove && !state.pivot?.active;
-    const loading = free && state.jumpPhase === 'ANTIC', flying = free && state.jumpPhase === 'AIR' && Boolean(glbState.air);
+    const loading = free && state.jumpPhase === 'ANTIC', flying = free && state.jumpPhase === 'AIR' && Boolean(glbState.air) && Boolean(state.jumpWasStationary);
     let drive = glbState.armDrive;
     if (!drive && !loading && !flying) return;
     glbState.root.updateWorldMatrix(true, true);
     if (!drive) drive = glbState.armDrive = { l: armSwing(THREE, glbState, state, 'l'), r: armSwing(THREE, glbState, state, 'r'), bend: 0.6, weight: 0 };
     let swing = null, bend = drive.bend;
     if (loading) { swing = -0.85; bend = 0.45; }
-    if (flying) { const p = glbState.air.p || 0; [swing, bend] = keyed([[0, 2.0, 0.55], [0.3, 2.25, 0.45], [0.6, 1.75, 0.5], [1, 0.75, 0.6]], p); }
+    if (flying) { const p = glbState.air.p || 0; [swing, bend] = keyed([[0, 1.35, 0.7], [0.3, 1.5, 0.6], [0.6, 1.15, 0.7], [1, 0.5, 0.7]], p); }
     const most = 15 * dt;
     if (swing !== null) for (const S of ['l', 'r']) drive[S] += THREE.MathUtils.clamp(swing - drive[S], -most, most);
     drive.bend += (bend - drive.bend) * Math.min(1, dt * 12);
@@ -2042,8 +2042,8 @@ const ROLL = [
     [0.14, 0.60, 1.20, 0.45, 0.12, -0.62, 0.12, 0.12, -0.66, -0.26, 0.18, 0.40, 0.56, 0.20, 0.36, 0.52],
     [0.30, 0.52, 2.45, 0.90, 0.13, -0.36, 0.34, 0.12, -0.34, 0.26, 0.26, 0.20, 0.44, 0.22, 0.18, 0.42],
     [0.46, 0.20, 3.80, 1.00, 0.13, -0.30, 0.32, 0.13, -0.32, 0.30, 0.20, 0.00, 0.40, 0.20, 0.02, 0.40],
-    [0.62, 0.32, 5.20, 0.70, 0.14, -0.38, 0.22, 0.13, -0.30, 0.34, 0.24, 0.02, 0.42, 0.24, 0.00, 0.40],
-    [0.76, 0.55, 6.55, 0.30, 0.16, -0.46, 0.14, 0.14, -0.44, -0.16, 0.30, 0.00, 0.34, 0.30, -0.02, 0.30],
+    [0.62, 0.36, 5.85, 0.70, 0.14, -0.30, -0.14, 0.13, -0.30, 0.30, 0.24, -0.02, 0.44, 0.24, -0.20, 0.38],
+    [0.76, 0.50, 6.66, 0.35, 0.16, -0.40, -0.26, 0.14, -0.46, 0.26, 0.30, 0.00, 0.34, 0.30, -0.14, 0.32],
     [1.00, 0.90, 6.46, 0.08, 0.12, -0.86, 0.16, 0.12, -0.86, -0.12, 0.27, 0.00, 0.14, 0.27, 0.00, 0.14]
 ];
 function poseRoll(THREE, glbState, rig, state) {
@@ -2168,8 +2168,8 @@ function poseClimb(THREE, glbState, rig, state) {
 
     // hips: height above the start, distance from the wall face, forward lean
     const [hy, hz, lean] = keyed([
-        [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.50, 0.08], [0.48, rise - 1.02, -0.46, -0.04],
-        [0.80, rise - 0.70, -0.50, 0.14], [1.15, rise - 0.02, -0.42, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
+        [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.57, 0.08], [0.48, rise - 1.02, -0.55, -0.04],
+        [0.80, rise - 0.70, -0.57, 0.14], [1.15, rise - 0.02, -0.47, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
         [1.62, rise + 0.70, 0.30, 0.50], [CLIMB_TIME, rise + stand - 0.07, 0.56, 0.24]], t);
     // on a low wall nothing goes under the ground
     const hips = P(0, G + Math.max(hy, stand - 0.34), hz);
@@ -2192,10 +2192,10 @@ function poseClimb(THREE, glbState, rig, state) {
         const [fy, fz] = keyed(rows, t);
         return P(side * 0.13, G + Math.max(fy, 0.09), fz);
     };
-    const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.17], [0.50, rise - 1.28, -0.17], [0.85, rise - 1.05, -0.18],
-        [1.15, rise - 0.45, -0.18], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.18, 0.14], [1.62, rise + 0.08, 0.66], [CLIMB_TIME, rise + 0.08, 0.86]], -1);
-    const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.20], [0.85, rise - 1.25, -0.18],
-        [1.15, rise - 0.80, -0.20], [1.42, rise - 0.15, -0.18], [1.52, rise + 0.20, -0.12], [1.62, rise + 0.34, 0.02], [CLIMB_TIME, rise + 0.22, 0.24]], 1);
+    const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.27], [0.50, rise - 1.28, -0.27], [0.85, rise - 1.05, -0.28],
+        [1.15, rise - 0.45, -0.28], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.18, 0.14], [1.62, rise + 0.08, 0.66], [CLIMB_TIME, rise + 0.08, 0.86]], -1);
+    const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.29], [0.85, rise - 1.25, -0.28],
+        [1.15, rise - 0.80, -0.29], [1.42, rise - 0.15, -0.28], [1.52, rise + 0.20, -0.12], [1.62, rise + 0.34, 0.02], [CLIMB_TIME, rise + 0.22, 0.24]], 1);
     const knee = fwd.clone().addScaledVector(up, 0.25);
     const open = 0.12 + 0.35 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
     twoBone(THREE, b.rUpLeg, b.rLeg, b.rFoot, rFoot, knee.clone().addScaledVector(left, -open));

@@ -4,7 +4,7 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "e0029c58b2f8efb6",
+  "stateSignature": "de163e9b7ea6a542",
   "exportPath": "monoliths/exports/beta_monolith.html",
   "totalExportLines": 168780,
   "modules": [
