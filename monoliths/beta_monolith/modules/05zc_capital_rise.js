@@ -122,14 +122,14 @@ const CapitalRise = {
     // ---------------- the plan: streets first, then clear what stands on them
     arrayLines() {
         const lines = [], at = (r, deg) => ({ x: Math.cos(deg * Math.PI / 180) * r, z: Math.sin(deg * Math.PI / 180) * r });
-        const star = (r, turn) => { for (let k = 0; k < 6; k++) lines.push({ a: at(r, turn + k * 60), b: at(r, turn + k * 60 + 120), w: 6.4 }); };
+        const star = (r, turn) => { for (let k = 0; k < 6; k++) lines.push({ a: at(r, turn + k * 60), b: at(r, turn + k * 60 + 120), w: 9.2 }); };
         star(305, 0);       // the outer six-pointed star
         star(178, 30);      // the inner one, turned against it
-        for (let k = 0; k < 6; k++) lines.push({ a: at(60, 30 + k * 60), b: at(314, 30 + k * 60), w: 4.6 });   // lanes between the avenues
+        for (let k = 0; k < 6; k++) lines.push({ a: at(60, 30 + k * 60), b: at(314, 30 + k * 60), w: 6.8 });   // lanes between the avenues
         for (let k = 0; k < 6; k++) {   // a small rune diamond at each point of the star
             const c = at(262, k * 60), out = at(1, k * 60), side = { x: -out.z, z: out.x }, r = 24;
             const p = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([u, v]) => ({ x: c.x + (out.x * u + side.x * v) * r, z: c.z + (out.z * u + side.z * v) * r }));
-            p.forEach((q, i) => lines.push({ a: q, b: p[(i + 1) % 4], w: 4.4 }));
+            p.forEach((q, i) => lines.push({ a: q, b: p[(i + 1) % 4], w: 6.2 }));
         }
         return lines;
     },
@@ -150,6 +150,40 @@ const CapitalRise = {
         return runs;
     },
 
+    // Broader streets: each house on a street front steps back by half of what the street gains; any that would
+    // then stand in another street or in its neighbour is taken down.
+    GAIN: { AVENUE: 5, RING_BOULEVARD: 3.5, ARTERY: 3.5, ALLEY: 1.5 },
+    widen(layout, fixed) {
+        const near = (b, road) => {
+            let best = null;
+            for (let k = 1; k < road.points.length; k++) {
+                const a = road.points[k - 1], c = road.points[k], dx = c.x - a.x, dz = c.z - a.z;
+                const t = Math.max(0, Math.min(1, ((b.x - a.x) * dx + (b.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+                const ox = b.x - a.x - dx * t, oz = b.z - a.z - dz * t, d = Math.hypot(ox, oz);
+                if (!best || d < best.d) best = { d, ox, oz };
+            }
+            return best;
+        };
+        const size = (b) => Math.min(b.width || 5, b.depth || 5) * 0.5;
+        const houses = layout.buildings.filter((b) => !fixed(b));
+        for (const b of houses) {
+            let mx = 0, mz = 0;
+            for (const road of layout.roads) {
+                const n = near(b, road), gain = this.GAIN[road.type] ?? 2.5;
+                if (n && n.d > 0.1 && n.d < road.width / 2 + size(b) + 1.8) { mx += n.ox / n.d * gain / 2; mz += n.oz / n.d * gain / 2; }
+            }
+            b.x += mx; b.z += mz;
+        }
+        layout.roads = layout.roads.map((r) => ({ ...r, width: r.width + (this.GAIN[r.type] ?? 2.5) }));
+        const kept = [], gone = new Set();
+        for (const b of houses) {
+            if (layout.roads.some((r) => { const n = near(b, r); return n && n.d < r.width / 2 + size(b) * 0.8; })
+                || kept.some((k) => Math.hypot(k.x - b.x, k.z - b.z) < (size(k) + size(b)) * 0.85)) gone.add(b);
+            else kept.push(b);
+        }
+        layout.buildings = layout.buildings.filter((b) => !gone.has(b));
+    },
+
     carve(layout) {
         const runs = this.openRuns(), M = this.MOUNT, D = this.DUCT;
         const off = (x, z, r) => {
@@ -162,6 +196,13 @@ const CapitalRise = {
             && !(x > D.from && x < D.to && Math.abs(z - D.z) < 4 + size)
             && runs.every((r) => off(x, z, r) > r.w / 2 + size);
         const fixed = (b) => /^PERIMETER/.test(b.zoneType || '') || b.zoneType === 'PLAZA_ANCHOR';
+        this.widen(layout, fixed);
+        // nothing stands in the market, and the wall is open where its gate goes
+        const E = Market.GATE, half = Market.WIDTH / 2;
+        layout.buildings = layout.buildings.filter((b) => Math.hypot(b.x - E.x, b.z - E.z) > 13
+            && (fixed(b) || Market.distance(b.x, b.z) > half + Math.max(b.width || 5, b.depth || 5) * 0.5));
+        layout.props = (layout.props || []).filter((p) => Market.distance(p.x, p.z) > half + 0.5);
+        layout.corruptionOverlays = (layout.corruptionOverlays || []).filter((p) => Market.distance(p.x, p.z) > half);
         layout.buildings = layout.buildings.filter((b) => fixed(b) || clear(b.x, b.z, Math.min(b.width || 5, b.depth || 5) * 0.5));
         layout.props = (layout.props || []).filter((p) => clear(p.x, p.z, 1));
         layout.corruptionOverlays = (layout.corruptionOverlays || []).filter((p) => clear(p.x, p.z, 0.5));

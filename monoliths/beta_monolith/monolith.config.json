@@ -188,6 +188,10 @@
       "summary": "The lab GPU grass on the hill and beyond the walls"
     },
     {
+      "file": "05zf_market.js",
+      "summary": "The great market street from the plaza to the highway gate"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

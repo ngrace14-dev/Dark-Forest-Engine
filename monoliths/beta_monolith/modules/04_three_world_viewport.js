@@ -584,6 +584,11 @@ const World3D = {
             const capitalPlacements = (isCap && typeof computeCapitalSlotPlacements === 'function')
                 ? computeCapitalSlotPlacements(cfg)
                 : [];
+            // the city gate stands where the runic highway actually leaves, at the far end of the market
+            for (const c of capitalPlacements) if (c.isGate) {
+                const d = Math.hypot(Market.GATE.x, Market.GATE.z), fx = -Market.GATE.x / d, fz = -Market.GATE.z / d;
+                Object.assign(c, { x: Market.GATE.x, z: Market.GATE.z, fx, fz, rotY: Math.atan2(fx, fz) });
+            }
             const externalHighways = [];
             if (sIdx > 0) {
                 const prevH = CHAINED_SETTLEMENTS_20[sIdx - 1];
@@ -606,7 +611,7 @@ const World3D = {
                     : capitalPlacements });
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
-                if (isCap) { CapitalRise.carve(layout); solidBoxes = layout.solidColliders.concat(CapitalRise.colliders()); }
+                if (isCap) { CapitalRise.carve(layout); solidBoxes = layout.solidColliders.concat(CapitalRise.colliders(), Market.colliders()); }
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
                     protoCache: sharedLayoutProtoCache,
@@ -627,7 +632,7 @@ const World3D = {
                         solidBoxes = solidBoxes.concat(extractCapitalSlotSolidColliders(capitalPlacements.filter((c) => c.slotId !== 'cap_castle_citadel')));   // the castle is CapitalRise's
                     }
                 }
-                if (isCap) CapitalRise.build(this, instCity);
+                if (isCap) { CapitalRise.build(this, instCity); Market.build(this, instCity); }
                 mono = getProto('runic_waypoint_obelisk', 'HERO');
                 if (mono) {
                     mono.scale.setScalar(isCap ? 1.85 : 1.35);
@@ -2909,6 +2914,7 @@ const World3D = {
         if (typeof Lighting !== 'undefined') Lighting.update(this, dt);
         Graphics.sync(this);
         Meadow.sync(this, t);
+        Market.sync();
         if (!Graphics.due()) return;
         this.renderer.render(this.scene, this.camera);
         if (typeof Lighting !== 'undefined') Lighting.finish(this);
@@ -3520,7 +3526,7 @@ const World3D = {
                     if (z < -74 && Math.abs(x) < 106) continue; // nothing is paved or lit inside the castle
                     if (Math.round(t / 4) % 4 === 0 && Math.hypot(x, z) > 20) {
                         const off = road.width / 2 + 0.6;
-                        torches.push({ x: x - uz * off, z: z + ux * off }, { x: x + uz * off, z: z - ux * off });
+                        for (const q of [{ x: x - uz * off, z: z + ux * off }, { x: x + uz * off, z: z - ux * off }]) if (Market.distance(q.x, q.z) > Market.WIDTH / 2 + 0.5) torches.push(q);
                     }
                 }
             }
