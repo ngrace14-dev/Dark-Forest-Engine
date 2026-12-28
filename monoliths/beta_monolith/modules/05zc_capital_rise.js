@@ -100,8 +100,21 @@ const CapitalRise = {
         return (a + (b - a) * (u - i)) * (1 - (v - j)) + (c + (d - c) * (u - i)) * (v - j);
     },
 
+    // The castle's own causeway, measured off the model: up from the moat wall, over the bridge, to the great door.
+    WALK: { half: 3.5, door: -115, rise: [[-74, 0], [-80, 0.7], [-84, 1.3], [-88, 2.6], [-92, 4.35], [-95, 5.4], [-99, 5.5], [-116, 5.5]] },
+    approach(x, z) {
+        const W = this.WALK, R = W.rise;
+        if (Math.abs(x) > W.half || z > R[0][0] || z < R[R.length - 1][0]) return null;
+        let i = 1;
+        while (i < R.length - 1 && z < R[i][0]) i++;
+        const t = (z - R[i - 1][0]) / (R[i][0] - R[i - 1][0]);
+        return this.HEIGHT - 0.05 + R[i - 1][1] + (R[i][1] - R[i - 1][1]) * t;
+    },
+
     // ground height inside the city, or null where the city is flat
     height(x, z) {
+        const deck = this.approach(x, z);
+        if (deck !== null) return deck;
         const h = this.terrain(x, z);
         return h > 0.02 ? h : null;
     },
@@ -168,7 +181,8 @@ const CapitalRise = {
         }
         layout.roads = streets;
         for (const r of runs) layout.roads.push({ type: 'ALLEY', width: r.w, points: [r.a, r.b] });
-        layout.solidColliders = VillageLayoutEngine.extractSolidColliders(layout);
+        layout.solidColliders = VillageLayoutEngine.extractSolidColliders(layout)
+            .filter((b) => !(b.tag === 'capital_slot' && Math.hypot(b.cx - M.x, b.cz - M.z) < 2));   // the castle's square block; colliders() shapes it
     },
 
     // unseen walls: along the track where the ground falls or rises away, and round the foot of the hill
@@ -191,6 +205,17 @@ const CapitalRise = {
             if ([[3, 0], [-3, 0], [0, 3], [0, -3]].some(([u, v]) => this.terrain(x + u, z + v) < 0.3)) box(x, z, 1, 0, 1.3, 1.3, h, 'cliff');
         }
         for (let x = D.from; x <= D.to; x += D.span) box(x, D.z, 1, 0, 1.3, 1.9, D.top, 'aqueduct');
+        // The castle is closed by its round moat wall, open only where the causeway runs in to the door.
+        const M = this.MOUNT, W = this.WALK, R = 105.5, side = W.half + 0.42, deep = 7;
+        for (let k = 0; k < 64; k++) {
+            const a = (k + 0.5) / 64 * Math.PI * 2, ox = Math.sin(a), oz = Math.cos(a), r = R - deep;
+            const x = M.x + ox * r, z = M.z + oz * r, halfW = R * Math.PI / 64 + 0.3;
+            if (oz > 0 && Math.abs(x) - halfW * oz < side + deep * Math.abs(ox)) continue;
+            box(x, z, oz, -ox, halfW, deep, 212, 'castle_wall');
+        }
+        // the sides of the causeway (their outer ends close the gap left in the ring) and the shut door
+        for (const s of [-1, 1]) box(s * (side + 6), (-74.5 + W.door - 3) / 2, 1, 0, 6, (-74.5 - W.door + 3) / 2, 212, 'castle_wall');
+        box(0, W.door - 6, 1, 0, side + 1, 6, 212, 'castle_door');
         return boxes;
     },
 

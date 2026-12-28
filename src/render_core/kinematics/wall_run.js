@@ -272,7 +272,7 @@ export function resolveSolidBuildingCollisions(pos, vel = null, opts = {}) {
             for (let j = 0; j < boxes.length; j++) {
                 const b = boxes[j];
                 if (y >= (b.topY ?? 6.5) - 0.15) continue;
-                const maxR = Math.max(b.halfW ?? 2, b.halfD ?? 2) + radius + 1.5;
+                const maxR = Math.hypot(b.halfW ?? 2, b.halfD ?? 2) + radius + 1.5;   // out to the corners
                 if (Math.hypot(lx - b.cx, lz - b.cz) > maxR) continue;
                 const hit = resolveCircleObbPushOut(lx, lz, radius, b);
                 if (hit) {
@@ -305,7 +305,7 @@ export function resolveSolidBuildingCollisions(pos, vel = null, opts = {}) {
                     clipVel(nx, nz);
                 }
             } else {
-                const maxR = Math.max(ob.halfW ?? 2, ob.halfD ?? 2) + radius + 1.5;
+                const maxR = Math.hypot(ob.halfW ?? 2, ob.halfD ?? 2) + radius + 1.5;
                 if (Math.hypot(x - ob.cx, z - ob.cz) > maxR) continue;
                 const hit = resolveCircleObbPushOut(x, z, radius, ob);
                 if (hit) {

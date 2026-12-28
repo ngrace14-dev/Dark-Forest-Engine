@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "d47925da62515cba",
+  "stateSignature": "6f62abf15aa8051c",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 162340,
+  "totalExportLines": 162365,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -416,10 +416,10 @@
     {
       "file": "modules/05zc_capital_rise.js",
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
-      "sourceLines": 358,
+      "sourceLines": 383,
       "exportLineRange": [
         160421,
-        160779
+        160804
       ]
     },
     {
@@ -427,8 +427,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 174,
       "exportLineRange": [
-        160781,
-        160955
+        160806,
+        160980
       ]
     },
     {
@@ -436,8 +436,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        160957,
-        161072
+        160982,
+        161097
       ]
     },
     {
@@ -445,8 +445,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1262,
       "exportLineRange": [
-        161074,
-        162336
+        161099,
+        162361
       ]
     }
   ]

@@ -624,7 +624,7 @@ const World3D = {
                         this.capitalSlotContainers[cp.slotId] = slotRoot;
                     }
                     if (typeof extractCapitalSlotSolidColliders === 'function') {
-                        solidBoxes = solidBoxes.concat(extractCapitalSlotSolidColliders(capitalPlacements));
+                        solidBoxes = solidBoxes.concat(extractCapitalSlotSolidColliders(capitalPlacements.filter((c) => c.slotId !== 'cap_castle_citadel')));   // the castle is CapitalRise's
                     }
                 }
                 if (isCap) CapitalRise.build(this, instCity);
