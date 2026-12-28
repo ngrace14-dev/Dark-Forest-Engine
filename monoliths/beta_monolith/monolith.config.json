@@ -200,6 +200,10 @@
       "summary": "Pooled ribbons: lightning, trails, void, blood"
     },
     {
+      "file": "05ug_fx_ground.js",
+      "summary": "Ground marks: sigil, ring, scorch, frost, blood, rune, stain"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
