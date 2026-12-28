@@ -2,8 +2,16 @@
 // of leaves; calls in a borrowed voice; holds its shape and barely moves while you look at it; comes on beside you in a
 // wood gone silent when you look away. Pay it no mind and keep walking, and it may let you go.
 const LeafMimic = {
-    FORMS: { traveller: { id: 'kit_folk_townswoman', height: 1.75 }, wolf: { wolf: true }, wendigo: { id: 'mon_feral_wendigo', height: 2.9 } },
-    VOICES: { traveller: ['"Please, I have lost the path."', '"Wait for me."', 'Someone calls your name in a voice you know.'], wolf: ['A wolf howls, a little wrong.'], wendigo: ['Something shrieks, thin and dry as leaves.'] },
+    // It can only become what it has killed. TESTING lets it take any shape straight away: set false for release.
+    TESTING: true,
+    known() { const s = Leafborn.state(); return s.taken || (s.taken = {}); },
+    can(form) { return this.TESTING || Boolean(this.known()[form]); },
+    learn(form) {
+        if (this.known()[form]) return;
+        this.known()[form] = true;
+    },
+    FORMS: { traveller: { id: 'kit_folk_townswoman', height: 1.75 }, wolf: { wolf: true }, bear: { bear: true }, wendigo: { id: 'mon_feral_wendigo', height: 2.9 } },
+    VOICES: { bear: ['A bear huffs, and the huff goes on too long.'], traveller: ['"Please, I have lost the path."', '"Wait for me."', 'Someone calls your name in a voice you know.'], wolf: ['A wolf howls, a little wrong.'], wendigo: ['Something shrieks, thin and dry as leaves.'] },
     loaded: {}, skin: null, leaf: null,
 
     materials() {
@@ -31,6 +39,7 @@ const LeafMimic = {
     fetch(form) {
         const f = this.FORMS[form];
         if (f.wolf) { Wolves.fetch(); return Boolean(Wolves.source); }
+        if (f.bear) return true;
         if (this.loaded[form] === undefined) {
             this.loaded[form] = null;
             AssetRegistry.resolveAssetSource(f.id).then((found) => {
@@ -55,7 +64,8 @@ const LeafMimic = {
             rig.form = form; World3D.scene.add(rig.root);
             return rig;
         }
-        const gltf = this.loaded[form], body = gltf.scene, box = new THREE.Box3().setFromObject(body), k = f.height / (box.max.y - box.min.y || 1);
+        // the bear has no model yet, so it copies the stand-in
+        const gltf = f.bear ? { scene: Object.assign(Bears.standIn(), {}), animations: [] } : this.loaded[form], body = f.bear ? gltf.scene : gltf.scene, box = new THREE.Box3().setFromObject(body), k = f.height / (box.max.y - box.min.y || 1);
         body.scale.multiplyScalar(k); body.position.y = -box.min.y * k;
         let mixer = null;
         if (gltf.animations?.length) { mixer = new THREE.AnimationMixer(body); mixer.clipAction(gltf.animations[0]).play(); }
@@ -87,13 +97,14 @@ const LeafMimic = {
     // what is about to be copied
     pick(w) {
         const near = (list, r) => list.some((o) => Math.hypot(o.x - w.x, o.z - w.z) < r);
-        if (typeof HostileThreatsSystem !== 'undefined' && near(HostileThreatsSystem.threats.filter((t) => t.kind === 'WENDIGO' && t.active && !t.isKO), 120)) return 'wendigo';
-        if (near(Wolves.all().filter((o) => !o.isKO), 90)) return 'wolf';
-        return 'traveller';
+        if (this.can('wendigo') && typeof HostileThreatsSystem !== 'undefined' && near(HostileThreatsSystem.threats.filter((t) => t.kind === 'WENDIGO' && t.active && !t.isKO), 120)) return 'wendigo';
+        if (this.can('bear') && typeof Bears !== 'undefined' && near(Bears.foes(), 90)) return 'bear';
+        if (this.can('wolf') && near(Wolves.all().filter((o) => !o.isKO), 90)) return 'wolf';
+        return ['traveller', 'wolf', 'bear', 'wendigo'].find((form) => this.can(form)) || null;
     },
     // take a shape, if the model for it is ready
     wear(w, form = this.pick(w)) {
-        if (!this.fetch(form)) return false;
+        if (!form || !this.FORMS[form] || !this.can(form) || !this.fetch(form)) return false;
         this.drop(w);
         w.shape = this.build(form);
         w.disguised = true; w.angry = false; w.act = null; w.hush = false; w.call = 3; w.ignored = 0; w.gait = 0;
@@ -110,6 +121,23 @@ const LeafMimic = {
     },
 
     watched(w, px, pz) { return Math.cos(Math.atan2(w.x - px, w.z - pz) - (GameState.heading || 0)) > 0.6 && Math.hypot(w.x - px, w.z - pz) < 30; },
+
+    // with nobody about, it takes what strays close, and so gains its shape
+    prey(w, dt) {
+        const beasts = [...Wolves.all().map((o) => ({ o, form: 'wolf' })), ...(typeof Bears !== 'undefined' ? Bears.foes().map((o) => ({ o, form: 'bear' })) : []),
+            ...(typeof HostileThreatsSystem !== 'undefined' ? HostileThreatsSystem.threats.filter((t) => t.kind === 'WENDIGO' && t.active).map((o) => ({ o, form: 'wendigo' })) : [])];
+        const quarry = beasts.find((b) => !b.o.isKO && b.o.hp > 0 && Math.hypot(b.o.x - w.x, b.o.z - w.z) < 14);
+        if (!quarry) return false;
+        const o = quarry.o, gx = o.x - w.x, gz = o.z - w.z, g = Math.hypot(gx, gz) || 1;
+        w.heading = Math.atan2(gx, gz);
+        if (g > 2.2) { w.speed = 3; w.x += gx / g * Math.min(g - 2, 3 * dt); w.z += gz / g * Math.min(g - 2, 3 * dt); return true; }
+        w.speed = 0;
+        if ((w.bite = (w.bite || 0) - dt) <= 0) {
+            w.bite = 1.4; o.hp = Math.max(0, o.hp - 30); o.flinch = 0.25;
+            if (o.hp <= 0) { o.isKO = true; o.down = 0; this.learn(quarry.form); }
+        }
+        return true;
+    },
 
     // hunting in another's shape
     stalk(w, dt, px, pz) {
@@ -141,7 +169,8 @@ const LeafMimic = {
             }
             // paid no heed while you walk on, it loses interest
             if (!watched && d > 26 && Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.8) w.ignored += dt;
-        } else if (Math.hypot(w.home.x - w.x, w.home.z - w.z) > 2) { tx = w.home.x; tz = w.home.z; pace = 1.4; w.hush = false; }
+        } else if (this.prey(w, dt)) return;
+        else if (Math.hypot(w.home.x - w.x, w.home.z - w.z) > 2) { tx = w.home.x; tz = w.home.z; pace = 1.4; w.hush = false; }
         if (w.ignored > 8) { w.ignored = 0; w.hush = false; w.x = w.home.x; w.z = w.home.z; return; }
         const gx = tx - w.x, gz = tz - w.z, g = Math.hypot(gx, gz);
         w.speed = g > 0.3 ? pace : 0;

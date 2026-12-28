@@ -139,10 +139,12 @@ const Leafborn = {
         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return;
         if (World3D?.playerKinematics?.state?.guardHold) { World3D.triggerParryFeedback?.('normal'); return; }
         Vitals.hurt(dmg, false, w.name);
+        // whoever it kills, it can wear
+        if (GameState.down || GameState.dead) LeafMimic.learn('traveller');
     },
     think(w, dt, px, pz) {
         const d = Math.hypot(px - w.x, pz - w.z), sheltered = Math.hypot(px, pz) < Wolves.BARRIER - 8 || GameState.down || GameState.dead;
-        if (!w.angry && d < 6 && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
+        if (!w.angry && d < (LeafMimic.pick(w) ? 6 : 16) && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
         if (w.angry && (sheltered || d > 45 || Math.hypot(w.x - w.home.x, w.z - w.home.z) > HuntNeeds.KINDS.leafborn.range)) w.angry = false;
         w.rest -= dt; w.slam -= dt;
         let goal = null;
