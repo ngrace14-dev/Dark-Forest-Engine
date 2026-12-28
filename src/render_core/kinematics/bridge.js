@@ -2054,7 +2054,12 @@ export function createKinematicsController(THREE, opts = {}) {
             if (externalYaw !== null && externalYaw !== undefined && !state.dodge.active && !(combo.active && combo.step === 3 && (combo.kind === 'juicy_sword' || combo.kind === 'sword_chain'))) {
                 // the body comes round quickly but not in one frame: a snap turn throws the outer foot
                 let turn = shortestAngleDiff(state.yaw, externalYaw);
-                if (state.grounded && !state.wallRun?.active && !state.wallMove) turn = kClamp(turn, -13 * clampedDt, 13 * clampedDt);
+                if (state.grounded && !state.wallRun?.active && !state.wallMove) {
+                    // and it gathers that speed over a few frames rather than starting flat out
+                    state.turnPace = Math.abs(turn) > 0.03 ? Math.min(13, (state.turnPace || 0) + 80 * clampedDt) : 0;
+                    const most = Math.max(state.turnPace, 1.8) * clampedDt;
+                    turn = kClamp(turn, -most, most);
+                }
                 state.yawVel = THREE.MathUtils.lerp(state.yawVel, turn / clampedDt, Math.min(1, clampedDt * 14));
                 state.yaw = kNormalizeAngle(state.yaw + turn);
             }

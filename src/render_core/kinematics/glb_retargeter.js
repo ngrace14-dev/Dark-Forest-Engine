@@ -1164,7 +1164,7 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
     const held = gripHands && !state.swordIsSheathed && /sword|mace|axe|dagger|hammer|spear/.test(state.weaponType)
         ? [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible) : null;
     const bladeAxis = () => V().set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
-    const bothHands = held && state.weaponType !== 'spear' && wp(rig.leftArm.hand).distanceTo(wp(rig.rightArm.hand)) < 0.34;
+    const bothHands = held && /_2h/.test(state.weaponType) && wp(rig.leftArm.hand).distanceTo(wp(rig.rightArm.hand)) < 0.34;
     // a spear's second hand can sit anywhere along the shaft, so it only has to stay on it
     const onShaft = held && state.weaponType === 'spear' && (() => {
         const rel = wp(rig.leftArm.hand).sub(wp(rig.rightArm.hand)), axis = bladeAxis();
@@ -3100,6 +3100,12 @@ function throwShoulders(THREE, glbState, state) {
             if (down > 0.3) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(left, -(down - 0.3) * w));
         }
     }
+    // nor does he topple off to one side as he cuts
+    if (b.neck && b.hips) {
+        const trunk = wp(b.neck).sub(wp(b.hips)), roll = Math.atan2(trunk.dot(left), trunk.y);
+        const over = roll - THREE.MathUtils.clamp(roll, -0.08, 0.08);
+        if (over) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(fwd, over * 1.6 * w / spine.length)));
+    }
     spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn / spine.length)));
     if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -turn * 0.8));
 }
@@ -3113,7 +3119,7 @@ function steadyHead(THREE, glbState, state) {
     const held = Math.max(glbState.readyW || 0, glbState.clip?.move === 'block' ? glbState.clipW || 0 : 0);
     if (held > 0.01) {
         const clock = glbState.breath = (glbState.breath || 0) + (glbState.dt || 1 / 60) * 2.1;
-        [b.spine, b.chest].forEach((bone) => { if (bone) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, 0.016 * Math.sin(clock) * held)); });
+        [b.spine, b.chest].forEach((bone) => { if (bone) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, 0.028 * Math.sin(clock) * held)); });
     }
     glbState.root.updateMatrixWorld(true);
     const wp = (n) => n.getWorldPosition(new THREE.Vector3());
@@ -3148,7 +3154,7 @@ function readyStance(THREE, glbState, state) {
         return { S, sgn, foot, at, turn };
     });
     const moved = wp(b.hips);
-    moved.y -= 0.15 * w;
+    moved.y -= 0.15 * w - 0.006 * Math.sin(glbState.breath || 0) * w;
     b.hips.position.copy(b.hips.parent.worldToLocal(moved));
     b.hips.updateWorldMatrix(true, true);
     legs.forEach((leg) => {
@@ -3160,7 +3166,7 @@ function readyStance(THREE, glbState, state) {
     // the free hand comes up in front, ready
     if (/_2h|spear/.test(state.weaponType) || glbState.offHeld || !b.lUpperArm || !b.lHand) return;
     glbState.root.updateMatrixWorld(true);
-    const goal = wp(b.lUpperArm).addScaledVector(fwd, 0.27).addScaledVector(left, -0.02).addScaledVector(new THREE.Vector3(0, 1, 0), -0.22);
+    const goal = wp(b.lUpperArm).addScaledVector(fwd, 0.27).addScaledVector(left, 0.13).addScaledVector(new THREE.Vector3(0, 1, 0), -0.22);
     const pole = left.clone().multiplyScalar(0.7).add(new THREE.Vector3(0, -1, 0)).normalize();
     twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, wp(b.lHand).lerp(goal, w), pole);
 }
@@ -3183,7 +3189,7 @@ function guardOffHand(THREE, glbState, state) {
         const sgn = S === 'l' ? 1 : -1, high = block || punch;
         const goal = wp(b[S + 'UpperArm'])
             .addScaledVector(ahead, high ? 0.27 : 0.28 - 0.18 * pull)
-            .addScaledVector(across, sgn * (high ? (sides.length > 1 ? 0.0 : -0.07) : 0.10 * pull))
+            .addScaledVector(across, sgn * (high ? (sides.length > 1 ? 0.0 : 0.05) : 0.11 + 0.08 * pull))
             .addScaledVector(up, high ? -0.13 : -0.20 - 0.12 * pull);
         // never up over the face: the fist stays under the chin however far the head has dipped
         if (b.head) goal.y = Math.min(goal.y, wp(b.head).y - 0.2);
@@ -3272,6 +3278,24 @@ function seatWeapon(THREE, glbState, rig, state) {
     if (held && clipped && !state.swordIsSheathed && glbState.grips) {
         seatClipWeapon(THREE, glbState, rig, state, held);
         return;
+    }
+    // while he is still on guard a one-handed weapon stays up toward the threat instead of dropping to his boot
+    const guard = (glbState.readyW || 0) * (1 - (glbState.clipW || 0));
+    if (guard > 0.01 && held === rig.oneHandWeaponRoot && glbState.grips && !state.swordIsSheathed && b.rUpperArm && b.rHand) {
+        glbState.root.updateMatrixWorld(true);
+        const at = (n) => n.getWorldPosition(new THREE.Vector3());
+        const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        const left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+        const goal = at(b.rUpperArm).addScaledVector(fwd, 0.30).addScaledVector(left, 0.04).addScaledVector(up, -0.28);
+        const pole = left.clone().multiplyScalar(-0.7).addScaledVector(up, -1).normalize();
+        twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(goal, guard), pole);
+        const aim = fwd.clone().multiplyScalar(0.7).addScaledVector(up, 0.7).addScaledVector(left, 0.15).normalize();
+        const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+        held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), guard));
+        axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+        wrapHilt(THREE, glbState, 'r', axis);
+        held.position.copy(gripPoint(THREE, glbState, 'r'));
+        held.updateMatrixWorld(true);
     }
     // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
     if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
