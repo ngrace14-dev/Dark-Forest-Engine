@@ -783,6 +783,7 @@ function stepSimulation(dt) {
     if (typeof HuntTricks !== 'undefined') HuntTricks.step(dt);
     if (typeof HuntHide !== 'undefined') HuntHide.step(dt);
     if (typeof HuntSound !== 'undefined') HuntSound.step(dt);
+    if (typeof HuntCharm !== 'undefined') HuntCharm.step(dt);
     if (typeof HuntDirector !== 'undefined') HuntDirector.step(dt);
     if (typeof HuntControl !== 'undefined') HuntControl.step(dt);
     if (typeof Leafborn !== 'undefined') Leafborn.step(dt, GameState.x, GameState.z);
