@@ -55,7 +55,7 @@ const Coop = {
             pack.state = from.state; pack.stage = from.stage; pack.howl = from.howl;
             from.wolves.forEach(([x, z, heading, speed, hp, ko, lunge, alpha, maxHp, scale], k) => {
                 let o = pack.wolves[k];
-                if (!o) o = pack.wolves[k] = { pack, x, z, heading, gait: k * 0.21, down: 0, rest: 0, rig: null, name: alpha ? 'Dire Wolf Pack-Leader' : 'Dire Wolf' };
+                if (!o) o = pack.wolves[k] = { pack, x, z, heading, gait: k * 0.21, down: 0, rest: 0, rig: null, name: alpha ? 'Dire Wolf Father' : k === 1 ? 'Dire Wolf Mother' : 'Dire Wolf', parent: k < 2 };
                 Object.assign(o, { to: [x, z, heading], speed, hp, isKO: Boolean(ko), alpha: Boolean(alpha), maxHp, scale, lunge: lunge < 0 ? null : { t: lunge } });
             });
         });

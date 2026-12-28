@@ -2,7 +2,8 @@
 // a crouched watch, short testing rushes, then a chase if you run, harassment if you stand, or the kill if you are hurt.
 // Stand firm and hit back while healthy and they may think better of it. The ring follows two rules (Muro et al. 2011): close to a safe distance; once there, move away from
 // packmates. Encirclement comes out of that with no orders given. On top: a howl, one wolf lunging at a time (from
-// behind if it can), and nerve that breaks when the leader falls. They cannot cross the Capital's barrier.
+// behind if it can). A pack is a family, not a ladder of rivals (Mech 1999): a breeding pair and their grown young. The
+// young do the testing, the parents weigh in once prey is held, either parent can lead, and without both the young scatter. They cannot cross the Capital's barrier.
 const Wolves = {
     SAFE: 5.5, CHASE: 9.2, BARRIER: 365, packs: [], source: null, loading: null, seeded: false,
 
@@ -169,17 +170,20 @@ const Wolves = {
     addPack(x, z, n, id = this.packs.length) {
         const pack = { id, den: { x, z }, goal: { x, z }, state: 'roam', t: 0, nerve: 0, wolves: [] };
         for (let i = 0; i < n; i++) {
-            const alpha = i === 0;
+            // alpha marks the father: the other player's game is told of him by that name
+            const alpha = i === 0, parent = i < 2;
             pack.wolves.push({
-                name: alpha ? 'Dire Wolf Pack-Leader' : 'Dire Wolf', alpha, pack, x: x + Math.cos(i * 2.4) * (2 + i), z: z + Math.sin(i * 2.4) * (2 + i),
-                hp: alpha ? 130 : 70, maxHp: alpha ? 130 : 70, heading: i, speed: 0, gait: i * 0.21, isKO: false,
-                lunge: null, rest: 1 + i * 0.7, down: 0, scale: alpha ? 1.38 : 1.12 + (i % 3) * 0.05, rig: null
+                name: alpha ? 'Dire Wolf Father' : parent ? 'Dire Wolf Mother' : 'Dire Wolf', alpha, parent, pack, x: x + Math.cos(i * 2.4) * (2 + i), z: z + Math.sin(i * 2.4) * (2 + i),
+                hp: alpha ? 130 : parent ? 115 : 70, maxHp: alpha ? 130 : parent ? 115 : 70, heading: i, speed: 0, gait: i * 0.21, isKO: false,
+                lunge: null, rest: 1 + i * 0.7, down: 0, scale: alpha ? 1.38 : parent ? 1.3 : 1.08 + (i % 3) * 0.05, rig: null
             });
         }
         this.packs.push(pack);
         return pack;
     },
     all() { return this.packs.flatMap((p) => p.wolves); },
+    // whoever the family is following: the father, or the mother, or failing both the eldest left
+    lead(alive) { return alive.find((w) => w.parent) || alive[0]; },
 
     // each wolf hunts with its own senses (05u2_hunt_mind.js); the pack shares what one of them finds
     hunter(w) {
@@ -252,10 +256,10 @@ const Wolves = {
             const R = pack.rush;
             if (R && (R.wolf.isKO || R.done || pack.st - R.at > 4)) { pack.rush = null; pack.tests++; pack.gap = pack.st + 1.2; }
             else if (!R && pack.tests >= 2) {
-                // they stood, fought back and are in good shape: not worth a wolf
-                if (pack.stood > 0 && health > 0.7) this.breakOff(pack); else this.enter(pack, 'harass');
+                // they stood, fought back and are in good shape: not worth a wolf. But a family does not give ground by its den.
+                if (pack.stood > 0 && health > 0.7 && Math.hypot(px - pack.den.x, pz - pack.den.z) > 30) this.breakOff(pack); else this.enter(pack, 'harass');
             } else if (!R && pack.st > (pack.gap || 0.5)) {
-                const pick = alive.filter((w) => !w.alpha);
+                const pick = alive.filter((w) => !w.parent);
                 const wolf = (pick.length ? pick : alive)[Math.floor(Math.random() * (pick.length || alive.length))];
                 pack.rush = { wolf, at: pack.st, back: false, done: false };
             }
@@ -309,16 +313,18 @@ const Wolves = {
         BetaUI.toast(`${w.name} falls. +1 pelt, +2 meat.`);
         Woods.slain('wolf', this.packs.indexOf(w.pack));
         if (typeof Bears !== 'undefined') Bears.carrion(w.x, w.z);
-        const left = w.pack.wolves.filter((o) => !o.isKO).length;
-        if (left <= 1 || (w.alpha && left <= 3)) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast('The pack breaks and runs.'); }
+        const left = w.pack.wolves.filter((o) => !o.isKO);
+        const orphaned = w.parent && !left.some((o) => o.parent);
+        if (left.length <= 1 || orphaned) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast(orphaned ? 'With both parents gone, the young ones scatter.' : 'The pack breaks and runs.'); }
+        else if (w.parent) BetaUI.toast('Its mate takes the lead.');
     },
 
     bite(w) {
-        if (Coop.target) { Coop.hurt(Coop.target, w.alpha ? 13 : 8, w.name); return; }
+        if (Coop.target) { Coop.hurt(Coop.target, w.parent ? 13 : 8, w.name); return; }
         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return;
         const guard = World3D?.playerKinematics?.state?.guardHold;
         if (guard) { World3D.triggerParryFeedback?.('normal'); return; }
-        const dmg = w.alpha ? 13 : 8;
+        const dmg = w.parent ? 13 : 8;
         Vitals.hurt(dmg, false, w.name);
         World3D?.playerKinematics?.damageLimb?.(Math.random() < 0.5 ? 'L_LEG' : 'R_LEG', dmg);
         World3D?.triggerImpactVfx?.({ x: GameState.x, y: 0.7, z: GameState.z }, dmg);
@@ -365,7 +371,7 @@ const Wolves = {
         } else if ((pack.t -= dt) <= 0) pack.state = 'roam';
 
         const lunging = alive.filter((w) => w.lunge).length;
-        const leader = alive[0];
+        const leader = this.lead(alive);
         // while any of them had you a moment ago, the pack closes as one
         const closing = pack.state === 'hunt' && pack.unseen < 1.5;
         if (closing) this.advance(pack, dt, alive, px, pz);
@@ -418,11 +424,11 @@ const Wolves = {
                 if (w.rest <= 0 && d < 4.5 && lunging < 2) w.lunge = { t: 0.4 };
             } else if (closing) {
                 if (d > this.SAFE * 1.6) {
-                    // the leader comes straight on; the rest swing wide to get round the sides and behind
+                    // the leading parent comes straight on; the rest swing wide to get round the sides and behind
                     let gx = dx, gz = dz;
                     const slot = alive.indexOf(w);
-                    if (slot > 0) {
-                        const a = Math.atan2(leader.x - px, leader.z - pz) + [1.3, -1.3, 2.4, -2.4, Math.PI][(slot - 1) % 5], r = this.SAFE * 1.4;
+                    if (w !== leader) {
+                        const a = Math.atan2(leader.x - px, leader.z - pz) + [1.3, -1.3, 2.4, -2.4, Math.PI][Math.max(0, slot - 1) % 5], r = this.SAFE * 1.4;
                         const ax = px + Math.sin(a) * r - w.x, az = pz + Math.cos(a) * r - w.z;
                         if (Math.hypot(ax, az) > 2) { gx = ax; gz = az; }
                     }
@@ -458,7 +464,9 @@ const Wolves = {
                 const ox = pack.at.x - w.x, oz = pack.at.z - w.z, od = Math.hypot(ox, oz);
                 if (od > 3) { vx = ox / od; vz = oz / od; pace = 4; }
             } else {
-                const g = w.alpha ? pack.goal : { x: alive[0].x - Math.sin(alive[0].heading) * 2.5 * alive.indexOf(w), z: alive[0].z - Math.cos(alive[0].heading) * 2.5 * alive.indexOf(w) };
+                // travelling, the family strings out behind whichever parent leads
+                const first = this.lead(alive), back = 2.5 * Math.max(1, alive.indexOf(w));
+                const g = w === first ? pack.goal : { x: first.x - Math.sin(first.heading) * back, z: first.z - Math.cos(first.heading) * back };
                 const gx = g.x - w.x, gz = g.z - w.z, gd = Math.hypot(gx, gz);
                 if (gd > 1.5) { vx = gx / gd; vz = gz / gd; pace = gd > 12 ? 4 : 1.5; }
             }
@@ -523,7 +531,7 @@ const Wolves = {
             for (const k of ['fl', 'fr']) { b[k].rotation.x -= 0.35; b[k + 'k'].rotation.x += 0.5; }
             for (const k of ['bl', 'br']) { b[k].rotation.x -= 0.3; b[k + 'k'].rotation.x += 0.55; }
         }
-        if (w.pack.howl > 0 && w.alpha) { b.neck.rotation.x = -0.75; b.head.rotation.x = -0.6; }
+        if (w.pack.howl > 0 && w.parent) { b.neck.rotation.x = -0.75; b.head.rotation.x = -0.6; }
         if (w.lunge) {
             const L = w.lunge.t;
             if (L < 0.4) { const u = L / 0.4; body.position.y = -0.14 * u * w.scale; for (const k of ['fl', 'fr']) b[k].rotation.x = -0.5 * u; for (const k of ['bl', 'br']) { b[k].rotation.x = -0.45 * u; b[k + 'k'].rotation.x = 0.9 * u; } b.neck.rotation.x = 0.45; }
