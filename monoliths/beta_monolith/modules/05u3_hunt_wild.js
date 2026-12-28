@@ -14,6 +14,13 @@ const Hunters = {
         this.time += dt;
         this.sounds = this.sounds.filter((s) => this.time - s.at < 1.5);
         this.marks = this.marks.filter((m) => this.time - m.at < 90);
+        // remember the ground the player walks, for whatever likes to lie in wait
+        if (this.time - (this.stepped || 0) > 3 && Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.3 && Math.hypot(GameState.x, GameState.z) > 380) {
+            this.stepped = this.time;
+            const t = GameState.trodden || (GameState.trodden = {}), key = `${Math.floor(GameState.x / 12)},${Math.floor(GameState.z / 12)}`;
+            t[key] = Math.min(60, (t[key] || 0) + 1);
+            if (Object.keys(t).length > 500) for (const k of Object.keys(t)) if (--t[k] <= 0) delete t[k];
+        }
         if ((GameState.bleed > 0 || GameState.bleedingLimbs > 0) && !GameState.dead) {
             const last = this.marks[this.marks.length - 1];
             if (!last || Math.hypot(GameState.x - last.x, GameState.z - last.z) > 2) this.marks.push({ x: GameState.x, z: GameState.z, seq: ++this.seq, at: this.time });
@@ -85,7 +92,7 @@ const Hunters = {
             pressure: { near: 14, peak: 20, relief: 8 }
         });
         for (const [tactic, times] of Object.entries(GameState.huntLessons?.[t.id] || {})) for (let i = 0; i < times; i++) mind.learned(tactic);
-        h = { mind, t, trail: [], sniffed: 0, area: null, hinted: -99 };
+        h = { mind, t, tactics: HuntTactics.create(), trail: [], sniffed: 0, area: null, hinted: -99 };
         this.minds.set(t.id, h);
         return h;
     },
@@ -123,12 +130,30 @@ const Hunters = {
             sounds: this.sounds.filter((s) => s.from !== t.id), cover: mind.has('checkCover') && mind.last ? this.cover(body, mind.last) : null
         });
 
-        if (mind.event === 'spotted') {
+        // how to take it: the animals' ways, chosen by where you stand and what you are doing
+        const rank = [...this.minds.values()].filter((o) => o !== h && o.tactics.stage && o.t.id < t.id).length;
+        const how = HuntTactics.step(h.tactics, {
+            dt, body, out, mind, rank, pace: t.speed, wind: this.wind(), trodden: GameState.trodden, rand: () => mind.rand(),
+            prey: {
+                x: px, z: pz, heading: GameState.heading || 0, speed: Math.hypot(GameState.vx || 0, GameState.vz || 0),
+                hp: (GameState.hp ?? 100) / (GameState.maxHp || 100), hidden: me.visible === 0 || GameState.down || GameState.dead
+            }
+        });
+        if (how?.cry) {
             this.noise(t.x, t.z, 70, t.id);                             // its shriek brings others
-            if (close) BetaUI.toast('A shriek goes up. Something has seen you.');
+            if (close) BetaUI.toast(how.sprung ? 'It was lying in wait.' : 'A shriek goes up. It is coming.');
+        } else if (how?.calls && close) BetaUI.toast(['Somewhere close, a voice calls for help.', 'Someone says your name from among the trees.', 'A child is crying, out past the trunks.'][Math.floor(mind.rand() * 3)]);
+        else if (how?.bluffed && close) BetaUI.toast('It pulls up short, and watches you.');
+        if (mind.event === 'spotted') {
+            // silent: it says nothing until it commits
         } else if (mind.event === 'lost') {
             (GameState.huntLessons || (GameState.huntLessons = {}))[t.id] = { ...mind.escapes };
             if (close) BetaUI.toast('It has lost you.');
+        }
+        // another player in the party is run down the plain way
+        if (how && how.mode && !out.target?.peer) {
+            t.heading = how.speed > 0 ? how.face : body.heading + Math.atan2(Math.sin(how.face - body.heading), Math.cos(how.face - body.heading)) * Math.min(1, dt * 5);
+            return { tx: how.speed > 0 ? how.x : t.x, tz: how.speed > 0 ? how.z : t.z, spd: how.speed, mode: how.mode, after: how.attack ? 'player' : null, peer: null };
         }
         t.heading = out.speed > 0 ? out.face : body.heading + Math.atan2(Math.sin(out.face - body.heading), Math.cos(out.face - body.heading)) * Math.min(1, dt * 5);
         const after = out.mode === 'chase' && out.target ? out.target : null;
@@ -141,7 +166,9 @@ const Hunters = {
     // the ? and ! over their heads, drawn with everyone else's
     watchers() {
         const STATE = { chase: 'ALERT', search: 'SEARCH', investigate: 'SUSPICIOUS' };
-        const out = [...this.minds.values()].filter((h) => h.t.active && !h.t.isKO)
+        // no mark over one that is creeping up or lying in wait: you have to see it for yourself
+        const quiet = ['stalk', 'watch', 'ambush'];
+        const out = [...this.minds.values()].filter((h) => h.t.active && !h.t.isKO && !quiet.includes(h.tactics.stage))
             .map((h) => ({ id: h.t.id, x: h.t.x, z: h.t.z, mind: { aware: h.mind.aware, state: STATE[h.mind.mode] || 'CALM' } }));
         // wolves show their doubt and their searching; once they are on you there is no need
         if (typeof Wolves !== 'undefined') Wolves.packs.forEach((p, i) => p.wolves.forEach((w, k) => {

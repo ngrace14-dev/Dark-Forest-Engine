@@ -133,7 +133,7 @@ const HuntMind = {
             if (lesson && this.escapes[tactic] >= lesson.after) this.skills.add(lesson.gives);
         },
         feed(seconds) { this.fed = seconds; this.aware = 0; this.last = null; this.targetId = null; this.mode = 'feed'; },
-        hurt(x, z) { this.aware = 1; this.last = { x, z }; this.quiet = 0; this.fed = 0; this.relief = 0; },
+        hurt(x, z) { this.struck = true; this.aware = 1; this.last = { x, z }; this.quiet = 0; this.fed = 0; this.relief = 0; },
 
         // word from a packmate
         told(x, z) {

@@ -152,6 +152,10 @@
       "summary": "Trunk cover, blood trail, noise and lessons for monsters in the world"
     },
     {
+      "file": "05u4_hunt_tactics.js",
+      "summary": "Wolf, bear and python tactics on top of the hunt brain"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
