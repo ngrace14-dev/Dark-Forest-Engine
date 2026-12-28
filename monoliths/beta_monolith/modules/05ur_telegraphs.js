@@ -21,8 +21,8 @@ const Telegraphs = {
                             grown = step(0.6, fract(along * ratio * 1.2 + abs(vUv.x) * 0.5 - time * 2.4));
                         }
                         float rim = step(edge, 0.09), dark = step(edge, 0.035);
-                        vec3 col = vec3(1.0, 0.08, 0.02) * (rim * 1.2 + grown * 0.32 + inside * 0.1) * (1.0 - dark);
-                        float occ = max(dark * 0.85, rim * 0.8 + grown * 0.22 + inside * 0.12);
+                        vec3 col = vec3(1.0, 0.08, 0.02) * (rim * 1.2 + grown * 0.5 + inside * 0.14) * (1.0 - dark);
+                        float occ = max(dark * 0.85, rim * 0.8 + grown * 0.34 + inside * 0.16);
                         gl_FragColor = vec4(col * occ, occ);
                     }`
             });

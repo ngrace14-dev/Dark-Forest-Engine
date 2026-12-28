@@ -116,7 +116,6 @@ const FXDirector = {
                 else if (e.hp <= 0) { e.isKO = true; Feral.feed(); Chronicle.note('felled', { name: e.name }); World3D.grantPlayerXp?.(30); }
             }
             World3D.spawnDamagePopup?.({ x: e.x, y: y + 0.2, z: e.z }, hurt, hurt >= 50);
-            if (typeof HudJuice !== 'undefined') HudJuice.dealt(hurt);
         }
         if (n && stop && GameState.fxSettings?.hitStopEnabled !== false) World3D._hitStopTimer = Math.max(World3D._hitStopTimer || 0, 0.025 + 0.04 * Math.min(1, weight));
         if (flora && damage > 0) {

@@ -248,6 +248,10 @@
       "summary": "Enemy attack warnings drawn over every effect"
     },
     {
+      "file": "05us_hud_juice.js",
+      "summary": "HUD feedback: ready pop, refused shake, sized damage numbers"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },

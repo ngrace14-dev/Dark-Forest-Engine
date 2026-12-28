@@ -281,7 +281,10 @@ function castPlayerSpell(spellId = null) {
     const targetId = spellId || ld.activeSpellId || 'stroke';
     const check = ItemAndMagicCatalog.canCastSpell(ld, targetId);
     if (typeof Combat !== 'undefined' && Combat.holdSpell(targetId, check)) return { ok: true, buffered: true };
-    if (!check.ok) { BetaUI.toast(check.reason); return check; }
+    if (!check.ok) {
+        if (check.spell && check.cooldown === undefined && typeof HudJuice !== 'undefined') HudJuice.refused();
+        BetaUI.toast(check.reason); return check;
+    }
     const sp = check.spell;
     if (sp.id === 'weave_blue' || sp.id === 'weave_purple') {
         const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.(sp.id === 'weave_blue' ? 'BLUE_TAVERN' : 'PURPLE_POCKET') : null;
@@ -790,6 +793,7 @@ function stepSimulation(dt) {
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
     if (typeof Combat !== 'undefined') Combat.step(dt);
+    if (typeof HudJuice !== 'undefined') HudJuice.step();
     if (typeof HuntTricks !== 'undefined') HuntTricks.step(dt);
     if (typeof HuntHide !== 'undefined') HuntHide.step(dt);
     if (typeof HuntSound !== 'undefined') HuntSound.step(dt);

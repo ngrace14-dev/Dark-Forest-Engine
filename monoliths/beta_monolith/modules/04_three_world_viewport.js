@@ -1817,6 +1817,7 @@ const World3D = {
         el.style.color = isCrit ? '#fb7185' : '#fde047';
         el.style.fontSize = isCrit ? '20px' : '14px';
         el.textContent = isCrit ? `CRIT ${Math.round(dmg)}` : `${Math.round(dmg)}`;
+        if (typeof HudJuice !== 'undefined') HudJuice.number(el, dmg, isCrit);
         container.appendChild(el);
         setTimeout(() => el.remove?.(), 720);
     },
