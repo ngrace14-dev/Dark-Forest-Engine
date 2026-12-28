@@ -48,6 +48,8 @@ const SpellFX = {
         const b = this.budget();
         for (const p of this.parts) p.build(b);
         this.ready = true;
+        // compile every effect shader now, so the first cast does not stall on it
+        try { World3D.renderer?.compile?.(this.scene, this.camera); } catch (e) { console.warn('spell shader warm-up skipped', e); }
         return true;
     },
     step(dt) {

@@ -58,8 +58,8 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 3.1 Lethal enemy telegraphs drawn over every effect (`05uj_telegraphs.js`)
 - [x] 3.2 Effects thin out round the player and over telegraphs
 - [x] 3.3 HUD: cooldown ready pop, not-enough-magicka shake, heavy-hit numbers (`05uk_hud_juice.js`)
-- [ ] 3.4 Budgets per graphics level, oldest recycled; spam test
-- [ ] 3.5 Warm the spell shaders at load so the first cast does not hitch
+- [x] 3.4 Budgets per graphics level, oldest recycled; spam test
+- [x] 3.5 Warm the spell shaders at load so the first cast does not hitch
 ### Pass 2 and handoff
 - [ ] 4.1 Look at every spell in pictures and fix what reads badly
 - [ ] 4.2 Full test run, lite and full builds, morning report

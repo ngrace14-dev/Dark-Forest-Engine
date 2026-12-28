@@ -30,6 +30,9 @@ const HudJuice = {
         for (const [id, left] of Object.entries(cds)) if (left > 0.01) this.was[id] = Math.max(this.was[id] || 0, left);
     },
     number(el, dmg, crit) {
+        // a crowd under one spell must not bury the screen: the oldest number goes
+        const box = this.el('hud-combat-popups');
+        while (box && box.children.length >= 14) box.children[0].remove();
         el.style.textShadow = '-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 8px rgba(0,0,0,.9)';
         el.style.fontSize = `${Math.round(Math.min(26, 13 + dmg * 0.13) + (crit ? 3 : 0))}px`;
         if (crit) el.style.letterSpacing = '1px';
