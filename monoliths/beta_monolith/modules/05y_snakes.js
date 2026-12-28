@@ -205,7 +205,7 @@ const Snakes = {
             if (d < k.strike) { s.state = 'coil'; s.t = 0.4; } else if (d > k.sense * 2) s.state = 'roam';
         }
         const want = s.state === 'coil' || s.state === 'strike' ? 1 : 0;
-        s.coil += (want - s.coil) * Math.min(1, 3.5 * dt);
+        s.coil += (want - s.coil) * (1 - Math.exp(-3.5 * dt));
         if (s.state === 'strike') {
             // out in a tenth of a second, back in four: the classic S thrown straight
             const u = s.t < 0.14 ? s.t / 0.14 : 1 - Math.min(1, (s.t - 0.14) / 0.45);
@@ -225,7 +225,7 @@ const Snakes = {
             return;
         }
         if (s.state === 'coil') {
-            s.heading += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading)) * Math.min(1, 5 * dt);
+            s.heading += Math.atan2(Math.sin(Math.atan2(dx, dz) - s.heading), Math.cos(Math.atan2(dx, dz) - s.heading)) * (1 - Math.exp(-5 * dt));
             return;
         }
         let aim;
@@ -238,7 +238,7 @@ const Snakes = {
         }
         // roaming snakes stop often to taste the air
         const pausing = s.state === 'roam' && (s.t % 11) > 8;
-        s.base = (s.base ?? s.heading) + Math.atan2(Math.sin(aim - (s.base ?? s.heading)), Math.cos(aim - (s.base ?? s.heading))) * Math.min(1, 1.2 * dt);
+        s.base = (s.base ?? s.heading) + Math.atan2(Math.sin(aim - (s.base ?? s.heading)), Math.cos(aim - (s.base ?? s.heading))) * (1 - Math.exp(-1.2 * dt));
         if (pausing) return;
         const v = k.speed * (s.state === 'stalk' ? 0.8 : 1) * (s.chill > 0 ? 0.35 : 1);
         s.dist += v * dt;

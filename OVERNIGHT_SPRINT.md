@@ -46,14 +46,14 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 1.15 Molten fissure for the earth spell
 - [x] 1.16 Lens ripple on heavy impacts (High only)
 ### Priority 2: movement and combat
-- [ ] 2.1 A dodged or cancelled swing no longer lands its hit; explicit windup/active/recovery windows
-- [ ] 2.2 Spell input buffer (130 ms) and dodge-cancel of a spell gather
-- [ ] 2.3 Forward lunge curve on strike frames, stopping short of the foe
-- [ ] 2.4 Sliding along walls and ledges instead of stopping dead
-- [ ] 2.5 Frame-rate independent smoothing
-- [ ] 2.6 Lean into turns and landing compression
-- [ ] 2.7 Sprint momentum carried through jumps, vaults and rolls
-- [ ] 2.8 Hit-stop scaled 25-65 ms by weight
+- [x] 2.1 A dodged or cancelled swing no longer lands its hit; explicit windup/active/recovery windows
+- [x] 2.2 Spell input buffer (130 ms) and dodge-cancel of a spell gather
+- [x] 2.3 Forward lunge curve on strike frames, stopping short of the foe
+- [x] 2.4 Sliding along walls and ledges instead of stopping dead
+- [x] 2.5 Frame-rate independent smoothing
+- [x] 2.6 Lean into turns and landing compression
+- [x] 2.7 Sprint momentum carried through jumps, vaults and rolls
+- [x] 2.8 Hit-stop scaled 25-65 ms by weight
 ### Priority 3: readability, feedback, performance
 - [ ] 3.1 Lethal enemy telegraphs drawn over every effect (`05uj_telegraphs.js`)
 - [ ] 3.2 Effects thin out round the player and over telegraphs

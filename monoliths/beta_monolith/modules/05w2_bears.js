@@ -201,10 +201,10 @@ const Bears = {
         }
 
         const gx = tx - b.x, gz = tz - b.z, g = Math.hypot(gx, gz);
-        b.speed += ((g > 0.05 ? pace : 0) - b.speed) * Math.min(1, 6 * dt);
+        b.speed += ((g > 0.05 ? pace : 0) - b.speed) * (1 - Math.exp(-6 * dt));
         if (g > 0.05 && pace) { b.x += gx / g * Math.min(g, b.speed * dt); b.z += gz / g * Math.min(g, b.speed * dt); face = face ?? Math.atan2(gx, gz); }
-        if (face !== null) b.heading += Math.atan2(Math.sin(face - b.heading), Math.cos(face - b.heading)) * Math.min(1, 7 * dt);
-        b.rear += ((b.state === 'warn' || (b.cocked && b.state === 'maul') ? 1 : 0) - b.rear) * Math.min(1, 6 * dt);
+        if (face !== null) b.heading += Math.atan2(Math.sin(face - b.heading), Math.cos(face - b.heading)) * (1 - Math.exp(-7 * dt));
+        b.rear += ((b.state === 'warn' || (b.cocked && b.state === 'maul') ? 1 : 0) - b.rear) * (1 - Math.exp(-6 * dt));
         Hunters.shove(b);
         const r = Math.hypot(b.x, b.z);
         if (r < this.BARRIER) { b.x *= this.BARRIER / r; b.z *= this.BARRIER / r; }

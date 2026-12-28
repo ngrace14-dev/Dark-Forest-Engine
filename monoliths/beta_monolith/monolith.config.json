@@ -240,6 +240,10 @@
       "summary": "Molten fissure"
     },
     {
+      "file": "05uq_combat_feel.js",
+      "summary": "Swing phases, spell buffer, lunge, lean and landing weight"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },

@@ -1946,7 +1946,8 @@ const World3D = {
         if (!fx || !fx.enabled) return;
         const gScale = Math.max(0.2, fx.effectScale ?? 1.0);
         if (fx.hitStopEnabled && (fx.hitStopMs ?? 55) > 0) {
-            this._hitStopTimer = Math.max(this._hitStopTimer || 0, (fx.hitStopMs || 55) / 1000);
+            const ms = Math.min(65, 25 + Math.max(0, dmg - 20) * 0.55) * ((fx.hitStopMs || 55) / 55);
+            this._hitStopTimer = Math.max(this._hitStopTimer || 0, ms / 1000);
         }
         if (fx.shakeEnabled && (fx.shakeScale ?? 1.0) > 0) {
             this._shakeIntensity = Math.min(0.45, (0.11 + Math.min(0.14, dmg * 0.0012)) * (fx.shakeScale ?? 1.0) * gScale);
@@ -2301,6 +2302,7 @@ const World3D = {
             const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
             const ks = this.playerKinematics.state;
             const wasClearing = Boolean(ks?.vault?.active || ks?.parkour?.active);
+            if (!wasClearing) this._entrySpeed = Math.min(6.6, Math.hypot(GameState.vx || 0, GameState.vz || 0));
             const isCarryingBody = typeof WorldNodesSystem !== 'undefined' && Boolean(WorldNodesSystem.carriedActorId);
             const isCarryingObj = typeof HeraldSeedLifecycle !== 'undefined' && Boolean(HeraldSeedLifecycle.carryingSeed);
             if (typeof DuelRing !== 'undefined') DuelRing.pre(dt);
@@ -2320,13 +2322,15 @@ const World3D = {
                 isDown: (typeof Vitals !== 'undefined' && Vitals.out()) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'down')
             });
             if (typeof DuelRing !== 'undefined') DuelRing.post(dt);
+            if (typeof Combat !== 'undefined') Combat.pose();
             // a vault or climb carries the player; the game follows it, through the obstacle
             if (wasClearing) {
                 const done = !(ks.vault.active || ks.parkour.active);
                 GameState.x = ks.pos.x; GameState.z = ks.pos.z; GameState.heading = ks.yaw;
                 GameState.y = 0; GameState.vy = 0; GameState.onGround = true; GameState.onWall = false;
                 GameState._lastWorldY = ks.posY;
-                GameState.vx = done ? ks.vel.x : 0; GameState.vz = done ? ks.vel.z : 0;
+                const kept = done ? Math.max(Math.hypot(ks.vel.x, ks.vel.z), GameState._moving ? (this._entrySpeed || 0) * 0.85 : 0) : 0;
+                GameState.vx = Math.sin(ks.yaw) * kept; GameState.vz = Math.cos(ks.yaw) * kept;
                 this.playerMesh.position.set(GameState.x, ks.posY, GameState.z);
             }
             if (wasDodging && this.playerKinematics.state?.pos) {

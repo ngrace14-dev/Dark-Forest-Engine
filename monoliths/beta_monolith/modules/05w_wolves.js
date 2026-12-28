@@ -530,12 +530,12 @@ const Wolves = {
             if (typeof Runecraft !== 'undefined' && Runecraft.still > 0) pace = 0;
             const len = Math.hypot(vx, vz);
             const want = len > 0.01 ? pace : 0;
-            w.speed += (want - w.speed) * Math.min(1, (w.lunge ? 14 : 5) * dt);
+            w.speed += (want - w.speed) * (1 - Math.exp(-(w.lunge ? 14 : 5) * dt));
             if (len > 0.01) {
                 if (face === null) face = Math.atan2(vx, vz);
                 w.x += vx / len * w.speed * dt; w.z += vz / len * w.speed * dt;
             }
-            if (face !== null) w.heading += Math.atan2(Math.sin(face - w.heading), Math.cos(face - w.heading)) * Math.min(1, 9 * dt);
+            if (face !== null) w.heading += Math.atan2(Math.sin(face - w.heading), Math.cos(face - w.heading)) * (1 - Math.exp(-9 * dt));
             Hunters.shove(w);
             const r = Math.hypot(w.x, w.z);
             if (r < this.BARRIER) { w.x *= this.BARRIER / r; w.z *= this.BARRIER / r; }
