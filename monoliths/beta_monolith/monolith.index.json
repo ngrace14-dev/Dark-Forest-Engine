@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "5ecfd4d17d6b2826",
+  "stateSignature": "4f824dacd6a73974",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 165635,
+  "totalExportLines": 165678,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -353,10 +353,10 @@
     {
       "file": "modules/05u3_hunt_wild.js",
       "summary": "Trunk cover, blood trail, noise and lessons for monsters in the world",
-      "sourceLines": 198,
+      "sourceLines": 201,
       "exportLineRange": [
         159507,
-        159705
+        159708
       ]
     },
     {
@@ -364,8 +364,8 @@
       "summary": "Wolf, bear and python tactics on top of the hunt brain",
       "sourceLines": 123,
       "exportLineRange": [
-        159707,
-        159830
+        159710,
+        159833
       ]
     },
     {
@@ -373,8 +373,8 @@
       "summary": "Lore traits: fire, night senses, stench, feeding growth, the ice heart",
       "sourceLines": 119,
       "exportLineRange": [
-        159832,
-        159951
+        159835,
+        159954
       ]
     },
     {
@@ -382,17 +382,17 @@
       "summary": "Territory, hunger, thirst and sleep",
       "sourceLines": 85,
       "exportLineRange": [
-        159953,
-        160038
+        159956,
+        160041
       ]
     },
     {
       "file": "modules/05u7_hunt_control.js",
       "summary": "Control room of the monster brain: shared, fading memory of how the player fights",
-      "sourceLines": 126,
+      "sourceLines": 153,
       "exportLineRange": [
-        160040,
-        160166
+        160043,
+        160196
       ]
     },
     {
@@ -400,17 +400,17 @@
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window",
       "sourceLines": 501,
       "exportLineRange": [
-        160168,
-        160669
+        160198,
+        160699
       ]
     },
     {
       "file": "modules/05w_wolves.js",
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits",
-      "sourceLines": 666,
+      "sourceLines": 679,
       "exportLineRange": [
-        160671,
-        161337
+        160701,
+        161380
       ]
     },
     {
@@ -418,8 +418,8 @@
       "summary": "Brown bear hunting behaviour; appears once a bear model exists",
       "sourceLines": 241,
       "exportLineRange": [
-        161339,
-        161580
+        161382,
+        161623
       ]
     },
     {
@@ -427,8 +427,8 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
       "sourceLines": 122,
       "exportLineRange": [
-        161582,
-        161704
+        161625,
+        161747
       ]
     },
     {
@@ -436,8 +436,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 342,
       "exportLineRange": [
-        161706,
-        162048
+        161749,
+        162091
       ]
     },
     {
@@ -445,8 +445,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 136,
       "exportLineRange": [
-        162050,
-        162186
+        162093,
+        162229
       ]
     },
     {
@@ -454,8 +454,8 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell",
       "sourceLines": 76,
       "exportLineRange": [
-        162188,
-        162264
+        162231,
+        162307
       ]
     },
     {
@@ -463,8 +463,8 @@
       "summary": "Scenery between the camera and the player thins out",
       "sourceLines": 74,
       "exportLineRange": [
-        162266,
-        162340
+        162309,
+        162383
       ]
     },
     {
@@ -472,8 +472,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        162342,
-        162407
+        162385,
+        162450
       ]
     },
     {
@@ -481,8 +481,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 431,
       "exportLineRange": [
-        162409,
-        162840
+        162452,
+        162883
       ]
     },
     {
@@ -490,8 +490,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 175,
       "exportLineRange": [
-        162842,
-        163017
+        162885,
+        163060
       ]
     },
     {
@@ -499,8 +499,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        163019,
-        163134
+        163062,
+        163177
       ]
     },
     {
@@ -508,8 +508,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 201,
       "exportLineRange": [
-        163136,
-        163337
+        163179,
+        163380
       ]
     },
     {
@@ -517,8 +517,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 163,
       "exportLineRange": [
-        163339,
-        163502
+        163382,
+        163545
       ]
     },
     {
@@ -526,8 +526,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 136,
       "exportLineRange": [
-        163504,
-        163640
+        163547,
+        163683
       ]
     },
     {
@@ -535,8 +535,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        163642,
-        163828
+        163685,
+        163871
       ]
     },
     {
@@ -544,8 +544,8 @@
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form",
       "sourceLines": 318,
       "exportLineRange": [
-        163830,
-        164148
+        163873,
+        164191
       ]
     },
     {
@@ -553,8 +553,8 @@
       "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes",
       "sourceLines": 202,
       "exportLineRange": [
-        164150,
-        164352
+        164193,
+        164395
       ]
     },
     {
@@ -562,8 +562,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1277,
       "exportLineRange": [
-        164354,
-        165631
+        164397,
+        165674
       ]
     }
   ]

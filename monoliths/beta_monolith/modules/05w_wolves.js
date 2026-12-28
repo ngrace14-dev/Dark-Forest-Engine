@@ -218,6 +218,13 @@ const Wolves = {
 
     howl(pack) {
         BetaSFX.howl?.();
+        // a howl carries: other packs within earshot take in what this one has learned
+        const from = pack.wolves.find((w) => !w.isKO);
+        for (const other of this.packs) {
+            const to = other.wolves.find((w) => !w.isKO);
+            if (other === pack || !from || !to || Math.hypot(to.x - from.x, to.z - from.z) > 350) continue;
+            if (this.mind(pack).teach(this.mind(other))) BetaUI.toast('Another pack answers. What one knows, they both know now.');
+        }
         Hunters.noise(pack.wolves[0].x, pack.wolves[0].z, 60, `wolves${pack.id}`);
         pack.howl = 1.6;
     },
@@ -318,6 +325,7 @@ const Wolves = {
         const left = w.pack.wolves.filter((o) => !o.isKO);
         const orphaned = w.parent && !left.some((o) => o.parent);
         this.mind(w.pack).fell(left.length > 0);
+        if (orphaned && left.length) this.mind(w.pack).orphan();
         if (left.length <= 1 || orphaned) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast(orphaned ? 'With both parents gone, the young ones scatter.' : 'The pack breaks and runs.'); }
         else if (w.parent) BetaUI.toast('Its mate takes the lead.');
     },
@@ -358,7 +366,12 @@ const Wolves = {
             BetaUI.toast('They stop at the edge of their own ground.');
         }
         // fed wolves let you by unless you walk into them
-        const uninterested = pack.state !== 'hunt' && need.hunger < 0.2 && near > 14;
+        // a pack that saw you kill one of theirs does not let you by; young with no elders leave a sound traveller alone
+        const known = HuntControl.saved()[`wolves${pack.id}`], wary = this.mind(pack).wary(), orphans = !alive.some((w) => w.parent);
+        if (known?.orphan && !orphans) delete known.orphan;
+        const sound = (GameState.hp ?? 100) / (GameState.maxHp || 100) > 0.6 && !(GameState.bleed > 0 || GameState.bleedingLimbs > 0);
+        const uninterested = pack.state !== 'hunt' && ((need.hunger < 0.2 && near > 14 && !wary) || (orphans && sound && near > 8));
+        for (const w of alive) if (w.hunt) w.hunt.mind.cfg.sight = wary ? 40 : 30;
         const { spotter, prey } = sheltered || pack.state === 'flee' || pack.dozing ? {} : this.sense(pack, alive, dt, px, pz);
         pack.sated = Math.max(0, (pack.sated || 0) - dt);
         const sprung = pack.state !== 'ambush' || (spotter && near < 16);

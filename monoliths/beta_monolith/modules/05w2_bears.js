@@ -141,7 +141,7 @@ const Bears = {
         if (sheltered && ['warn', 'bluff', 'charge', 'maul'].includes(b.state)) this.to(b, 'forage');
 
         if (b.state === 'forage' || b.state === 'claim') {
-            if (noticed && d < (b.state === 'claim' && b.carcass && b.t > 2 ? 16 : need.hunger < 0.2 ? 8 : 13) && !b.rest) { this.to(b, 'warn'); this.say(b, 'A bear rears up and huffs. Back away slowly.'); }
+            if (noticed && d < (b.state === 'claim' && b.carcass && b.t > 2 ? 16 : learned.wary() ? 18 : need.hunger < 0.2 ? 8 : 13) && !b.rest) { this.to(b, 'warn'); this.say(b, 'A bear rears up and huffs. Back away slowly.'); }
             else if (b.state === 'claim') {
                 const c = b.carcass, cd = Math.hypot(c.x - b.x, c.z - b.z);
                 if (cd > 2) go(c.x, c.z, 3.5);

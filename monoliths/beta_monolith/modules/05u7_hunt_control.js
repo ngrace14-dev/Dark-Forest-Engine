@@ -9,8 +9,12 @@
 //   mind.steer(o, px, pz)            where to make for while it closes, if the plan says so
 //   mind.landed(plan, how)           how its blow went: 'hit', 'guard' or 'dodge'
 //   mind.struck(o) / mind.fell(left) when it is hit, and when it dies (left: does anything still share this mind)
+// Knowledge also travels, as it does among animals: one mind can teach another what it has worked out (a howl, a shriek),
+// never more strongly than it knows it itself; a family that loses both elders loses most of what it knew; and one that
+// saw you kill its own knows you for a long while after (the crows that knew a face for years).
 const HuntControl = {
     ALPHA: 0.35, FADE: 0.15, ETA: 0.25, KNOWN: 0.9, CAP: 2.5, SLOTS: 2, BREAKS: 0.7,
+    SHARE: 0.75, GRUDGE: 17,           // how much survives the telling; days a killer is remembered
     // what is watched for, the answer to it, what tells you it has been learned, and what warns you it is coming
     COUNTERS: {
         break: { habit: 'guard', learnt: 'has learned your guard.', tell: 'It winds up high. No guard will hold that.' },
@@ -45,7 +49,7 @@ const HuntControl = {
         // the answers held ready: the two it most needs, no more
         answers() {
             return Object.entries(HuntControl.COUNTERS).map(([name, c]) => ({ name, m: this.memory(c.habit) }))
-                .filter((o) => o.m >= HuntControl.KNOWN).sort((a, b) => b.m - a.m).slice(0, HuntControl.SLOTS).map((o) => o.name);
+                .filter((o) => o.m >= HuntControl.KNOWN).sort((a, b) => b.m - a.m).slice(0, HuntControl.saved()[this.key]?.orphan ? 1 : HuntControl.SLOTS).map((o) => o.name);
         },
         // something of yours was seen; a flurry counts once
         observe(habit) {
@@ -103,14 +107,37 @@ const HuntControl = {
         },
         fell(left = false) {
             if (this.witness && !left) return this.forget();
-            const s = this.state(); s.deaths++; s.streak = 0;
+            const s = this.state(); s.deaths++; s.streak = 0; s.grudge = GameState.day;
+        },
+        wary() { const g = HuntControl.saved()[this.key]?.grudge; return g !== undefined && GameState.day - g < HuntControl.GRUDGE; },
+        // pass on what this mind knows; true if the other now has an answer it did not have
+        teach(pupil) {
+            const from = HuntControl.saved()[this.key];
+            if (!from || pupil === this) return false;
+            const had = pupil.answers();
+            let to = null;
+            for (const c of Object.values(HuntControl.COUNTERS)) {
+                const m = this.memory(c.habit) * HuntControl.SHARE;
+                if (m > 0.2 && m > pupil.memory(c.habit)) { to = pupil.state(); to.habits[c.habit] = m - (pupil.now[c.habit] || 0) * HuntControl.ALPHA; }
+            }
+            if (from.grudge !== undefined && !(pupil.state().grudge >= from.grudge)) pupil.state().grudge = from.grudge;
+            const gained = to ? pupil.answers().filter((n) => !had.includes(n)) : [];
+            for (const n of gained) pupil.state().told[n] = true;
+            return gained.length > 0;
+        },
+        // the elders are dead, and most of what they knew went with them
+        orphan() {
+            const s = this.state();
+            if (s.orphan) return;
+            for (const c of Object.values(HuntControl.COUNTERS)) s.habits[c.habit] = this.memory(c.habit) * 0.4;     // fresh or old
+            s.orphan = true; s.told = {}; this.now = {};
         },
         forget() { delete HuntControl.saved()[this.key]; this.now = {}; this.last = {}; },
 
         // the fight is over: fold what was seen into what is remembered, and let the rest fade a little
         settle() {
             if (!Object.keys(this.now).length) return;
-            const s = this.state(), rate = HuntControl.ALPHA * (s.streak >= 2 ? 0.25 : 1);
+            const s = this.state(), rate = HuntControl.ALPHA * (s.streak >= 2 ? 0.25 : 1) * (s.orphan ? 0.5 : 1);
             for (const [name, c] of Object.entries(HuntControl.COUNTERS)) {
                 const m = (s.habits[c.habit] || 0) * Math.exp(-HuntControl.FADE) + rate * Math.min(4, this.now[c.habit] || 0);
                 s.habits[c.habit] = Math.min(HuntControl.CAP, m);

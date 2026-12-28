@@ -139,7 +139,7 @@ const Hunters = {
             const a = mind.rand() * Math.PI * 2;
             h.area = close ? { x: px + Math.sin(a) * 22, z: pz + Math.cos(a) * 22 } : { x: t.homeX + Math.sin(a) * 14, z: t.homeZ + Math.cos(a) * 14 };
         }
-        mind.cfg.sight = typeof WendigoLore !== 'undefined' && WendigoLore.night() ? 30 : 20;         // an owl's eyes
+        mind.cfg.sight = (typeof WendigoLore !== 'undefined' && WendigoLore.night() ? 30 : 20) + (HuntControl.brain(t.id, 'The Wendigo').wary() ? 8 : 0);         // an owl's eyes
         const walk = (ax, az, bx, bz) => this.walk(ax, az, bx, bz), see = (ax, az, bx, bz) => this.see(ax, az, bx, bz);
         const body = { x: t.x, z: t.z, heading: t.heading || 0 };
         const out = mind.step(dt, body, {
@@ -159,6 +159,9 @@ const Hunters = {
         });
         if (how?.cry) {
             this.noise(t.x, t.z, 70, t.id);                             // its shriek brings others
+            // and tells them what it has learned of you
+            for (const o of HostileThreatsSystem.threats) if (o.kind === 'WENDIGO' && o !== t && o.active && !o.isKO && Math.hypot(o.x - t.x, o.z - t.z) < 120)
+                HuntControl.brain(t.id, 'The Wendigo').teach(HuntControl.brain(o.id, 'The Wendigo'));
             if (close) BetaUI.toast(how.sprung ? 'It was lying in wait.' : 'A shriek goes up. It is coming.');
         } else if (how?.calls && close) BetaUI.toast(['Somewhere close, a voice calls for help.', 'Someone says your name from among the trees.', 'A child is crying, out past the trunks.'][Math.floor(mind.rand() * 3)]);
         else if (how?.bluffed && close) BetaUI.toast('It pulls up short, and watches you.');
