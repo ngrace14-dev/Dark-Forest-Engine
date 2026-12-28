@@ -67,6 +67,7 @@ const HostileThreatsSystem = {
         t.hp = Math.max(0, t.hp - effDmg);
         Hunters.hurt(t.id, x, z);
         Hunters.noise(x, z, 30);
+        if (t.kind === 'WENDIGO') HuntControl.brain(t.id, 'The Wendigo').struck(t);
         SkillEngine.evolveInField('MELEE_ATT', 1.5);
         if (t.hp <= 0) {
             t.isKO = true;
@@ -172,13 +173,27 @@ const HostileThreatsSystem = {
                 }
             } else {
                 tx = hunt.tx; tz = hunt.tz; spd = hunt.spd;
+                const learned = HuntControl.brain(t.id, 'The Wendigo');
+                learned.think(t, dt, hunt.after === 'player');
                 if (hunt.after === 'player') {
-                    if (dPlayer < 3.4 && t.atkCooldown <= 0) {
-                        t.atkCooldown = 2.4;
-                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
+                    const way = learned.steer(t, px, pz);
+                    if (way) { tx = way.x; tz = way.z; spd = Math.max(spd, t.speed) * way.mul; }
+                    if (dPlayer < 3.4 && t.atkCooldown <= 0 && t.plan === 'feint' && !t.cocked) {
+                        t.cocked = true; t.atkCooldown = 0.8; learned.tell('feint');
+                    } else if (dPlayer < 3.4 && t.atkCooldown <= 0) {
+                        t.atkCooldown = 2.4; t.cocked = false;
+                        if (t.plan === 'break' && canAutoBlk) {
+                            // straight through the guard it has learned
+                            learned.tell('break'); learned.observe('guard');
+                            const dmg = Math.round(14 * HuntControl.BREAKS);
+                            Vitals.hurt(dmg, true, t.name); learned.landed('break', 'hit');
+                            events.push({ kind: 'THREAT_STRIKE', threat: t, dmg, guardBroken: true });
+                        } else if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
+                            learned.landed(t.plan, 'dodge');
                             events.push({ kind: 'THREAT_DODGED', threat: t, dmg: 0 });
                         } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(t, 14, { attackKind: t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash' });
+                            learned.landed(t.plan, blk.outcome === 'BLOCKED' ? 'guard' : 'hit');
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.(t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash', 1.15);
@@ -197,6 +212,7 @@ const HostileThreatsSystem = {
                                 events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: blk.damage, hitLimbId: hitZ, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
                             }
                         } else if (canAutoBlk) {
+                            learned.landed(t.plan, 'guard');
                             if (typeof World3D !== 'undefined') {
                                 World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                 World3D.triggerParryFeedback?.('perfect');
@@ -205,6 +221,7 @@ const HostileThreatsSystem = {
                             events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0 });
                         } else {
                             Vitals.hurt(14, t.kind === 'WENDIGO', t.name);
+                            learned.landed(t.plan, 'hit');
                             const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
                             if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 14);
                             events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14, hitLimbId: hitZ });

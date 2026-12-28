@@ -22,7 +22,7 @@ const WendigoLore = {
         BetaUI.toast('The fire catches.');
         // set beside a fallen one, it takes the heart
         for (const t of HostileThreatsSystem.threats) {
-            if (t.kind === 'WENDIGO' && t.hp <= 0 && !t.burned && Math.hypot(t.x - f.x, t.z - f.z) < 6) { t.burned = true; BetaUI.toast('The ice heart hisses and melts. It will not get up again.'); }
+            if (t.kind === 'WENDIGO' && t.hp <= 0 && !t.burned && Math.hypot(t.x - f.x, t.z - f.z) < 6) { t.burned = true; HuntControl.brain(t.id).forget(); BetaUI.toast('The ice heart hisses and melts. It will not get up again.'); }
         }
         return true;
     },
@@ -83,7 +83,7 @@ const WendigoLore = {
                 if (t.burned || (typeof Coop !== 'undefined' && Coop.guest())) continue;
                 t.isKO = true; t.active = false;
                 if (t.rise === undefined || t.rise === null) { t.rise = this.RISES; if (d < 60) BetaUI.toast('It is down, but its heart is still cold. Burn it: light a fire beside it.'); }
-                if (this.fireAt(t.x, t.z, 6)) { t.burned = true; BetaUI.toast('The ice heart hisses and melts. It will not get up again.'); continue; }
+                if (this.fireAt(t.x, t.z, 6)) { t.burned = true; HuntControl.brain(t.id).forget(); BetaUI.toast('The ice heart hisses and melts. It will not get up again.'); continue; }
                 if ((t.rise -= dt) <= 0) {
                     t.hp = Math.round(t.maxHp * 0.6); t.isKO = false; t.rise = null; t.risen = true;
                     if (d < 90) BetaUI.toast('Something you left for dead gets up.');

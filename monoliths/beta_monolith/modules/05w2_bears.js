@@ -62,10 +62,13 @@ const Bears = {
     to(b, state) { b.state = state; b.t = 0; },
     say(b, text) { if (Math.hypot(b.x - GameState.x, b.z - GameState.z) < 45) BetaUI.toast(text); },
 
+    mind(b) { return HuntControl.brain(`bear${this.list.indexOf(b)}`, 'The bear'); },
     hurt(b, dmg) {
+        this.mind(b).struck(b);
         b.hp = Math.max(0, b.hp - dmg); b.flinch = 0.25; b.mind.hurt(GameState.x, GameState.z);
         if (b.hp <= 0) {
             b.isKO = true;
+            this.mind(b).fell();
             GameState.tallies += 25;
             const m = GameState.materials || (GameState.materials = {});
             m.pelt = (m.pelt || 0) + 3; m.meat = (m.meat || 0) + 8;
@@ -81,12 +84,14 @@ const Bears = {
         return b;
     },
     maul(b) {
-        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(b)) return;
-        // too heavy to turn aside: a raised guard only takes some of it
-        const dmg = World3D?.playerKinematics?.state?.guardHold ? 11 : 24;
+        const mind = this.mind(b), plan = b.plan;
+        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(b)) return mind.landed(plan, 'dodge');
+        // too heavy to turn aside: a raised guard only takes some of it, and less once it has the measure of yours
+        const guard = World3D?.playerKinematics?.state?.guardHold, dmg = guard ? (plan === 'break' ? 18 : 11) : 24;
         Vitals.hurt(dmg, false, b.name);
         World3D?.playerKinematics?.damageLimb?.(Math.random() < 0.5 ? 'L_ARM' : 'R_ARM', dmg);
         World3D?.triggerImpactVfx?.({ x: GameState.x, y: 1.1, z: GameState.z }, dmg);
+        mind.landed(plan, guard && plan !== 'break' ? 'guard' : 'hit');
     },
     // wolves give up ground and carcass to it, unless there are enough of them to stand
     shoulderIn(b) {
@@ -116,6 +121,8 @@ const Bears = {
             return;
         }
         if (b.state === 'retreat') { b.rest = 20; this.to(b, 'forage'); }
+        const learned = this.mind(b);
+        learned.think(b, dt, b.state === 'charge' || b.state === 'maul');
         const out = b.mind.step(dt, b, {
             targets: sheltered ? [] : [me], trail: b.trail, memo: Hunters.memo, cell: 3, wind: Hunters.wind(), sounds: Hunters.sounds,
             blocked: (ax, az, bx, bz) => Hunters.walk(ax, az, bx, bz), sight: (ax, az, bx, bz) => Hunters.see(ax, az, bx, bz)
@@ -172,11 +179,19 @@ const Bears = {
             b.heat += dt;
             if (b.heat > this.BURST) { b.rest = 25; this.to(b, 'leave'); this.say(b, 'Blowing hard, the bear gives up the chase.'); }
             else if (d < 2.5) this.to(b, 'maul');
-            else go(out.mode === 'chase' && out.speed > 0 ? out.x : px, out.mode === 'chase' && out.speed > 0 ? out.z : pz, this.CHARGE);
+            else {
+                const way = learned.steer(b, px, pz);
+                if (way) go(way.x, way.z, this.CHARGE * way.mul);
+                else go(out.mode === 'chase' && out.speed > 0 ? out.x : px, out.mode === 'chase' && out.speed > 0 ? out.z : pz, this.CHARGE);
+            }
         } else if (b.state === 'maul') {
             face = Math.atan2(px - b.x, pz - b.z);
             if (d > 3.4) { this.to(b, 'charge'); }
-            else if (b.swipe <= 0) { b.swipe = 2.4; this.maul(b); }
+            else if (b.swipe <= 0) {
+                // once it knows you slip aside, it rears and hangs there before it comes down
+                if (b.plan === 'feint' && !b.cocked) { b.cocked = true; b.swipe = 0.8; learned.tell('feint'); }
+                else { if (b.plan === 'break') learned.tell('break'); b.cocked = false; b.swipe = 2.4; this.maul(b); }
+            }
         } else if (b.state === 'leave') {
             go(b.x - (px - b.x) / d * 10, b.z - (pz - b.z) / d * 10, b.t < 2 ? 1.5 : 3);
             if (b.t > 8 || d > 35) { b.mind.aware = 0; this.to(b, 'forage'); }
@@ -186,7 +201,7 @@ const Bears = {
         b.speed += ((g > 0.05 ? pace : 0) - b.speed) * Math.min(1, 6 * dt);
         if (g > 0.05 && pace) { b.x += gx / g * Math.min(g, b.speed * dt); b.z += gz / g * Math.min(g, b.speed * dt); face = face ?? Math.atan2(gx, gz); }
         if (face !== null) b.heading += Math.atan2(Math.sin(face - b.heading), Math.cos(face - b.heading)) * Math.min(1, 7 * dt);
-        b.rear += ((b.state === 'warn' ? 1 : 0) - b.rear) * Math.min(1, 6 * dt);
+        b.rear += ((b.state === 'warn' || (b.cocked && b.state === 'maul') ? 1 : 0) - b.rear) * Math.min(1, 6 * dt);
         Hunters.shove(b);
         const r = Math.hypot(b.x, b.z);
         if (r < this.BARRIER) { b.x *= this.BARRIER / r; b.z *= this.BARRIER / r; }

@@ -164,6 +164,10 @@
       "summary": "Territory, hunger, thirst and sleep"
     },
     {
+      "file": "05u7_hunt_control.js",
+      "summary": "Control room of the monster brain: shared, fading memory of how the player fights"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },

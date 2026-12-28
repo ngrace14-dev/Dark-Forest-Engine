@@ -2,10 +2,13 @@
 // strike, and break into a flock to slam.
 // The player's version wears crow feathers and is one of the Crow's late gifts: once a Legend, [9] (or the Crow button)
 // takes the Crow's Mantle for a short while.
+// every Leafborn, everywhere, is one mind (05u7)
+const LeafHive = HuntControl.brain('leafborn', 'The leaf hive', false);
 const Leafborn = {
-    DENS: [{ id: 'south', x: -90, z: 520 }, { id: 'west', x: -560, z: 150 }],
+    // two to a grove, each rooted in its own place
+    DENS: [{ id: 'south', x: -90, z: 520 }, { id: 'south2', x: -128, z: 548 }, { id: 'west', x: -560, z: 150 }, { id: 'west2', x: -592, z: 116 }],
     HP: 320, LEGEND: 120, FORM_SECS: 15, REST_SECS: 45, REGROW_DAYS: 3,
-    wild: null, form: null, left: 0, rest: 0, swung: 0, burstAt: -1, el: null, button: null,
+    wilds: [], spares: [], piles: [], form: null, left: 0, rest: 0, swung: 0, burstAt: -1, el: null, button: null,
 
     state() { return GameState.leafborn || (GameState.leafborn = { earned: false, slain: {} }); },
     // the Crow gives this only to a Legend; the same measure of story the game already uses for its late stage
@@ -18,7 +21,9 @@ const Leafborn = {
     ground(x, z) { return Math.max(0, World3D.sampleGroundHeight?.(x, z) || 0); },
 
     // living wild ones near enough to be fought
-    foes() { const w = this.wild; return w && !w.isKO ? [w] : []; },
+    foes() { return this.wilds.filter((w) => !w.isKO); },
+    // the nearest one still standing
+    get wild() { const d = (w) => Math.hypot(w.x - GameState.x, w.z - GameState.z) + (w.isKO ? 1e6 : 0); return this.wilds.length ? this.wilds.reduce((a, b) => d(b) < d(a) ? b : a) : null; },
     strike(x, z, heading, dmg) {
         const w = this.foes().find((e) => Math.hypot(e.x - x, e.z - z) < 3.4 && Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.2);
         if (!w) return null;
@@ -27,20 +32,59 @@ const Leafborn = {
     },
     hurt(w, dmg) {
         if (w.isKO) return;
-        if (w.disguised) LeafMimic.reveal(w, 'You strike it, and it bursts into leaves.');
+        if (w.disguised) { LeafHive.outcome(w.shape.form, -1, 'shapes'); LeafMimic.reveal(w, 'You strike it, and it bursts into leaves.'); }
+        LeafHive.struck({ x: w.x, z: w.z, plan: w.act?.plan });
         w.hp = Math.max(0, w.hp - dmg); w.angry = true;
         World3D?.triggerImpactVfx?.({ x: w.x, y: 1.2, z: w.z }, dmg);
         if (w.hp <= 0) this.fall(w);
     },
     fall(w) {
         LeafMimic.drop(w);
-        w.isKO = true; w.gone = 1.9; w.ctrl.triggerSlam(2.05);
+        w.isKO = true; w.act = null; w.gone = 1.6;
+        this.hide(w.ctrl);
+        this.heap(w);
+        LeafHive.fell();
         const s = this.state();
         s.slain[w.den] = GameState.day;
         GameState.tallies += 40;
         Chronicle.note('slain', { name: w.name });
-        BetaUI.toast('The Leafborn scatters. +40 tallies.');
+        BetaUI.toast('The Leafborn falls into a pile of leaves. +40 tallies.');
     },
+
+    hide(ctrl) { ctrl.setVisible(false); ctrl.rig.mapleVfx?.clear?.(); },
+    // what is left of one: its leaves come down where it stood, and lie there
+    heap(w) {
+        LeafMimic.materials();
+        const N = 260, geo = LeafMimic.leaf.geo, tones = LeafMimic.leaf.mats;
+        const mesh = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), N);
+        const r = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233 + w.x) * 43758.5453; return v - Math.floor(v); };
+        const y = this.ground(w.x, w.z), leaves = Array.from({ length: N }, (_, i) => {
+            mesh.setColorAt(i, tones[i % tones.length].color);
+            const a = r(i, 1) * 6.283, out = Math.sqrt(r(i, 2)), from = r(i, 3) * 6.283;
+            return { x0: Math.cos(from) * r(i, 4) * 0.6, y0: 0.2 + r(i, 5) * 2.3, z0: Math.sin(from) * r(i, 4) * 0.6,
+                x1: Math.cos(a) * out * 1.25, y1: 0.03 + (1 - out * out) * 0.42 * r(i, 6), z1: Math.sin(a) * out * 1.25,
+                late: r(i, 7) * 0.5, spin: r(i, 8) * 6.283, tilt: (r(i, 9) - 0.5) * 1.1, size: 1.3 + r(i, 10) * 0.9 };
+        });
+        mesh.position.set(w.x, y, w.z); mesh.frustumCulled = false;
+        World3D.scene.add(mesh);
+        this.piles.push({ mesh, leaves, t: 0 });
+        this.settle(this.piles[this.piles.length - 1], 0);
+        while (this.piles.length > 6) this.sweep(this.piles[0]);
+    },
+    settle(p, dt) {
+        if (p.done) return;
+        p.t += dt;
+        const o = new THREE.Object3D();
+        p.leaves.forEach((l, i) => {
+            const k = Math.min(1, Math.max(0, (p.t - l.late) / 1.3)), fall = k * k, sway = Math.sin(k * 9 + l.spin) * 0.18 * (1 - k);
+            o.position.set(l.x0 + (l.x1 - l.x0) * k + sway, l.y0 + (l.y1 - l.y0) * fall, l.z0 + (l.z1 - l.z0) * k);
+            o.rotation.set(-Math.PI / 2 + l.tilt + (1 - k) * 4, (1 - k) * l.spin, l.spin);
+            o.scale.setScalar(l.size); o.updateMatrix(); p.mesh.setMatrixAt(i, o.matrix);
+        });
+        p.mesh.instanceMatrix.needsUpdate = true;
+        p.done = p.t > 1.9;
+    },
+    sweep(p) { World3D.scene.remove(p.mesh); p.mesh.material.dispose(); p.mesh.dispose?.(); this.piles.splice(this.piles.indexOf(p), 1); },
 
     // what the player's own blows are worth while Leafborn
     power() { return this.left > 0 ? 1.35 : 1; },
@@ -122,43 +166,70 @@ const Leafborn = {
     },
 
     wake(den) {
-        const ctrl = this.rig();
+        const ctrl = this.spares.pop() || this.rig();
         ctrl.setVisible(true);
-        this.wild = { name: 'Leafborn', den: den.id, home: den, x: den.x, z: den.z, hp: this.HP, maxHp: this.HP, heading: 0, isKO: false, ctrl, speed: 0, rest: 1.5, slam: 6, act: null, angry: false, leaf: true };
+        const w = { name: 'Leafborn', den: den.id, home: den, x: den.x, z: den.z, hp: this.HP, maxHp: this.HP, heading: 0, isKO: false, ctrl, speed: 0, rest: 1.5, slam: 6, act: null, angry: false, leaf: true,
+            temper: 0.15 + Math.random() * 0.35, plan: 'plain', think: 0 };
+        this.wilds.push(w);
+        return w;
     },
-    sleep() {
-        if (!this.wild) return;
-        LeafMimic.drop(this.wild);
-        this.wild.ctrl.setVisible(false);
-        this.wild.ctrl.rig.mapleVfx?.clear?.();
-        this.spare = this.wild.ctrl;
-        this.wild = null;
+    // put one away (all of them, if none is named)
+    sleep(w) {
+        if (!w) { for (const o of [...this.wilds]) this.sleep(o); return; }
+        LeafMimic.drop(w);
+        this.hide(w.ctrl);
+        this.spares.push(w.ctrl);
+        this.wilds.splice(this.wilds.indexOf(w), 1);
     },
-    land(w, dmg, reach, px, pz) {
-        if (Math.hypot(px - w.x, pz - w.z) > reach || GameState.down || GameState.dead) return;
-        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return;
-        if (World3D?.playerKinematics?.state?.guardHold) { World3D.triggerParryFeedback?.('normal'); return; }
+    land(w, a, px, pz) {
+        if (GameState.down || GameState.dead) return;
+        if (Math.hypot(px - w.x, pz - w.z) > a.reach || (typeof AutoDodge !== 'undefined' && AutoDodge.try(w))) return LeafHive.landed(a.plan, 'dodge');
+        let dmg = a.dmg;
+        if (World3D?.playerKinematics?.state?.guardHold) {
+            if (!a.breaks) { World3D.triggerParryFeedback?.('normal'); return LeafHive.landed(a.plan, 'guard'); }
+            LeafHive.observe('guard');
+            dmg = Math.round(dmg * HuntControl.BREAKS);
+            BetaUI.toast('The blow comes through your guard.');
+        }
         Vitals.hurt(dmg, false, w.name);
+        LeafHive.landed(a.plan, 'hit');
         // whoever it kills, it can wear
         if (GameState.down || GameState.dead) LeafMimic.learn('traveller');
     },
+    // one strikes at a time, so two of them cannot simply bury you
+    free(w) { return !this.wilds.some((o) => o !== w && o.act); },
     think(w, dt, px, pz) {
         const d = Math.hypot(px - w.x, pz - w.z), sheltered = Math.hypot(px, pz) < Wolves.BARRIER - 8 || GameState.down || GameState.dead;
-        if (!w.angry && d < (LeafMimic.pick(w) ? 6 : 16) && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
+        if (!w.angry && d < (LeafMimic.TESTING || Object.keys(LeafMimic.known()).length ? 6 : 16) && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
         if (w.angry && (sheltered || d > 45 || Math.hypot(w.x - w.home.x, w.z - w.home.z) > HuntNeeds.KINDS.leafborn.range)) w.angry = false;
         w.rest -= dt; w.slam -= dt;
-        let goal = null;
+        // every few seconds each one makes up its own mind, from what they all know
+        LeafHive.think(w, dt, w.angry && !w.act);
+        let goal = null, fast = 0;
         if (w.act) {
             const a = w.act;
             a.t += dt;
-            if (!a.done && a.t >= a.hitAt) { a.done = true; this.land(w, a.dmg, a.reach, px, pz); }
+            if (!a.done && a.t >= a.hitAt) { a.done = true; this.land(w, a, px, pz); }
             if (a.t >= a.end) { w.act = null; w.rest = 1.6; }
         } else if (w.angry) {
-            if (w.slam <= 0 && d < 4.5) { w.slam = 9; w.ctrl.triggerSlam(2.05); w.act = { kind: 'slam', t: 0, hitAt: 1.05, end: 2.1, dmg: 20, reach: 4 }; }
-            else if (d < 2.1) { if (w.rest <= 0) w.act = { kind: 'swipe', t: 0, hitAt: 0.55, end: 0.9, dmg: 14, reach: 2.5 }; }
-            else goal = { x: px, z: pz };
+            if (d < 4.5 && (w.slam <= 0 || (w.plan === 'break' && w.rest <= 0)) && this.free(w)) {
+                const breaks = w.plan === 'break';
+                w.slam = 9; w.ctrl.triggerSlam(2.05); w.act = { kind: 'slam', t: 0, hitAt: 1.05, end: 2.1, dmg: 20, reach: 4, breaks, plan: breaks ? 'break' : null };
+                if (breaks) { LeafHive.tell('break'); w.plan = 'plain'; }
+            } else if (d < 2.1) {
+                if (w.rest <= 0 && this.free(w)) {
+                    const feint = w.plan === 'feint';
+                    w.act = { kind: 'swipe', t: 0, hitAt: feint ? 1.05 : 0.55, end: feint ? 1.4 : 0.9, dmg: 14, reach: 2.5, feint, plan: w.plan === 'plain' ? null : w.plan };
+                    if (feint) LeafHive.tell('feint');
+                    w.plan = 'plain';
+                }
+            } else {
+                const way = LeafHive.steer(w, px, pz);
+                goal = way || { x: px, z: pz };
+                if (way) fast = 2.7 * way.mul * (w.plan === 'surge' ? 1.6 : 1);
+            }
         } else if (Math.hypot(w.home.x - w.x, w.home.z - w.z) > 1.5) goal = w.home;
-        const want = goal ? (w.angry ? 2.7 : 1.4) : 0;
+        const want = goal ? fast || (w.angry ? 2.7 : 1.4) : 0;
         w.speed += (want - w.speed) * Math.min(1, dt * 5);
         const to = goal || (w.angry ? { x: px, z: pz } : null);
         if (to) {
@@ -170,32 +241,35 @@ const Leafborn = {
         if (r < Wolves.BARRIER) { w.x *= Wolves.BARRIER / r; w.z *= Wolves.BARRIER / r; }
     },
 
+    // how far through its blow an arm is; a feint hangs half drawn before it comes
+    swing(a) {
+        if (a?.kind !== 'swipe') return 0;
+        if (!a.feint) return Math.min(1, a.t / a.end);
+        return a.t < 0.8 ? Math.min(0.3, a.t * 0.8) : Math.min(1, 0.3 + (a.t - 0.8) / 0.6 * 0.7);
+    },
+    live(w, dt, px, pz) {
+        // left alone, it goes about in a borrowed shape, and takes one again once it has lost you
+        if (!w.isKO && !w.routed && !w.disguised && !w.angry && !w.act && (w.hp === w.maxHp || !LeafMimic.watched(w, px, pz))) LeafMimic.wear(w);
+        if (!w.isKO && w.disguised) { LeafMimic.stalk(w, dt, px, pz); if (w.disguised) LeafMimic.pose(w, dt); }
+        else if (!w.isKO && HuntMind.nerve(w, w.hp, w.maxHp, dt, Math.hypot(px - w.x, pz - w.z), 0.3)) {
+            // torn nearly apart, it draws off to gather itself
+            const gap = Math.hypot(px - w.x, pz - w.z) || 1, v = gap > 45 ? 0 : 5;
+            w.angry = false; w.act = null; w.speed = v; w.heading = Math.atan2(w.x - px, w.z - pz);
+            w.x += Math.sin(w.heading) * v * dt; w.z += Math.cos(w.heading) * v * dt;
+        } else if (!w.isKO) this.think(w, dt, px, pz);
+        else if ((w.gone -= dt) <= 0) return this.sleep(w);
+        if (!w.isKO && !w.disguised) w.ctrl.update(dt, { x: w.x, z: w.z, groundY: this.ground(w.x, w.z), yaw: w.heading, speed: w.speed, bulk: 1.3, strike: this.swing(w.act), wraithSprint: w.speed > 5 });
+    },
+
     step(dt, px, pz) {
         if ((typeof Opening !== 'undefined' && Opening.active) || !World3D?.scene) return;
         const s = this.state();
-        // one wild one at a time, only when somebody is close enough to see it; guests in a shared world leave it to the host
-        if (this.wild && Math.hypot(this.wild.x - px, this.wild.z - pz) > 140) this.sleep();
-        if (!this.wild && !Coop.guest()) {
-            const den = this.DENS.find((o) => Math.hypot(o.x - px, o.z - pz) < 90 && (s.slain[o.id] === undefined || GameState.day - s.slain[o.id] >= this.REGROW_DAYS));
-            if (den) this.wake(den);
-        }
-        const w = this.wild;
-        if (w) {
-            // left alone, it goes about in a borrowed shape, and takes one again once it has lost you
-            if (!w.isKO && !w.routed && !w.disguised && !w.angry && !w.act && (w.hp === w.maxHp || !LeafMimic.watched(w, px, pz))) LeafMimic.wear(w);
-            if (!w.isKO && w.disguised) { LeafMimic.stalk(w, dt, px, pz); if (w.disguised) LeafMimic.pose(w, dt); }
-            else if (!w.isKO && HuntMind.nerve(w, w.hp, w.maxHp, dt, Math.hypot(px - w.x, pz - w.z), 0.3)) {
-                // torn nearly apart, it draws off to gather itself
-                const gap = Math.hypot(px - w.x, pz - w.z) || 1, v = gap > 45 ? 0 : 5;
-                w.angry = false; w.act = null; w.speed = v; w.heading = Math.atan2(w.x - px, w.z - pz);
-                w.x += Math.sin(w.heading) * v * dt; w.z += Math.cos(w.heading) * v * dt;
-            } else if (!w.isKO) this.think(w, dt, px, pz);
-            else if ((w.gone -= dt) <= 0) this.sleep();
-            if (this.wild && !w.disguised) {
-                const a = w.act?.kind === 'swipe' ? Math.min(1, w.act.t / w.act.end) : 0;
-                w.ctrl.update(dt, { x: w.x, z: w.z, groundY: this.ground(w.x, w.z), yaw: w.heading, speed: w.isKO ? 0 : w.speed, bulk: 1.3, strike: a, wraithSprint: false });
-            }
-        }
+        // they wake only when somebody is close enough to see; guests in a shared world leave them to the host
+        for (const w of [...this.wilds]) if (Math.hypot(w.x - px, w.z - pz) > 140) this.sleep(w);
+        if (!Coop.guest()) for (const den of this.DENS)
+            if (!this.wilds.some((w) => w.den === den.id) && Math.hypot(den.x - px, den.z - pz) < 90 && (s.slain[den.id] === undefined || GameState.day - s.slain[den.id] >= this.REGROW_DAYS)) this.wake(den);
+        for (const w of [...this.wilds]) this.live(w, dt, px, pz);
+        for (const p of this.piles) this.settle(p, dt);
         if (this.rest > 0) this.rest -= dt;
         if (this.left > 0) {
             this.left -= dt;

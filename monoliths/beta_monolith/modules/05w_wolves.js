@@ -296,9 +296,10 @@ const Wolves = {
         World3D?.triggerImpactVfx?.({ x: w.x, y: 0.8, z: w.z }, dmg);
         return w;
     },
+    mind(pack) { return HuntControl.brain(`wolves${pack.id}`, 'The pack'); },
     hurt(w, dmg) {
         if (Coop.guest()) { const i = this.packs.indexOf(w.pack); Coop.blow('wolf', [i, w.pack.wolves.indexOf(w)], dmg); w.flinch = 0.25; return; }
-        w.hp = Math.max(0, w.hp - dmg); w.flinch = 0.25; w.hunt?.mind.hurt(GameState.x, GameState.z); w.lunge = null; w.rest = Math.max(w.rest, 1.2);
+        w.hp = Math.max(0, w.hp - dmg); w.flinch = 0.25; w.hunt?.mind.hurt(GameState.x, GameState.z); this.mind(w.pack).struck(w); w.lunge = null; w.rest = Math.max(w.rest, 1.2);
         if (w.pack.state !== 'hunt') { w.pack.state = 'hunt'; w.pack.nerve = 0; w.pack.unseen = 0; w.pack.sated = 0; w.pack.at = { x: GameState.x, z: GameState.z }; this.enter(w.pack, 'harass'); }
         else if (w.pack.stage === 'test') w.pack.stood++;                     // hit back
         else if (w.pack.stage === 'approach' || w.pack.stage === 'watch') this.enter(w.pack, 'harass');
@@ -316,19 +317,24 @@ const Wolves = {
         if (typeof WendigoLore !== 'undefined') WendigoLore.carrion(w.x, w.z);
         const left = w.pack.wolves.filter((o) => !o.isKO);
         const orphaned = w.parent && !left.some((o) => o.parent);
+        this.mind(w.pack).fell(left.length > 0);
         if (left.length <= 1 || orphaned) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast(orphaned ? 'With both parents gone, the young ones scatter.' : 'The pack breaks and runs.'); }
         else if (w.parent) BetaUI.toast('Its mate takes the lead.');
     },
 
     bite(w) {
         if (Coop.target) { Coop.hurt(Coop.target, w.parent ? 13 : 8, w.name); return; }
-        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return;
-        const guard = World3D?.playerKinematics?.state?.guardHold;
-        if (guard) { World3D.triggerParryFeedback?.('normal'); return; }
-        const dmg = w.parent ? 13 : 8;
+        const mind = this.mind(w.pack), plan = w.lunge?.plan;
+        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(w)) return mind.landed(plan, 'dodge');
+        let dmg = w.parent ? 13 : 8;
+        if (World3D?.playerKinematics?.state?.guardHold) {
+            if (plan !== 'break') { World3D.triggerParryFeedback?.('normal'); return mind.landed(plan, 'guard'); }
+            mind.observe('guard'); dmg = Math.round(dmg * HuntControl.BREAKS);
+        }
         Vitals.hurt(dmg, false, w.name);
         World3D?.playerKinematics?.damageLimb?.(Math.random() < 0.5 ? 'L_LEG' : 'R_LEG', dmg);
         World3D?.triggerImpactVfx?.({ x: GameState.x, y: 0.7, z: GameState.z }, dmg);
+        mind.landed(plan, 'hit');
     },
 
     think(pack, dt, px, pz) {
@@ -400,17 +406,24 @@ const Wolves = {
             if (w.chill > 0) w.chill -= dt;
             if (w.burn > 0) { w.burn -= dt; this.hurt(w, 6 * dt); }
             const runs = HuntMind.nerve(w, w.hp, w.maxHp, dt, d, w.parent ? 0.25 : 0.35);
+            const mind = this.mind(pack);
+            if (!Coop.target) mind.think(w, dt, pack.state === 'hunt' && attacking && !runs);
             if (runs) {
                 w.lunge = null; vx = -dx / d; vz = -dz / d; pace = d > 45 ? 0 : 8.5;
             } else if (w.lunge) {
                 const L = w.lunge; L.t += dt;
+                if (L.plan === undefined) {
+                    L.plan = w.plan || 'plain';
+                    if (L.plan === 'feint') L.t -= 0.6;                          // it holds the crouch longer
+                    if (L.plan === 'feint' || L.plan === 'break') mind.tell(L.plan);
+                }
                 if (L.t < 0.4) face = Math.atan2(dx, dz);                        // the crouch that gives it away
                 else if (L.t < 0.85) {
                     if (!L.dir) L.dir = [dx / d, dz / d];
                     vx = L.dir[0]; vz = L.dir[1]; pace = 11;
                     if (!L.bit && d < 1.7) { L.bit = true; this.bite(w); }
                     if (d < 1.0) pace = 0;
-                } else { w.lunge = null; w.rest = 2.2 + Math.random() * 1.8; }
+                } else { if (!L.bit && !Coop.target) mind.landed(L.plan, 'dodge'); w.lunge = null; w.rest = 2.2 + Math.random() * 1.8; }
             } else if (pack.state === 'flee') {
                 vx = -dx / d; vz = -dz / d; pace = 8.5;
             } else if (pack.state === 'ambush') {

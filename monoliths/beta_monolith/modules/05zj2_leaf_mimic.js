@@ -97,10 +97,15 @@ const LeafMimic = {
     // what is about to be copied
     pick(w) {
         const near = (list, r) => list.some((o) => Math.hypot(o.x - w.x, o.z - w.z) < r);
-        if (this.can('wendigo') && typeof HostileThreatsSystem !== 'undefined' && near(HostileThreatsSystem.threats.filter((t) => t.kind === 'WENDIGO' && t.active && !t.isKO), 120)) return 'wendigo';
-        if (this.can('bear') && typeof Bears !== 'undefined' && near(Bears.foes(), 90)) return 'bear';
-        if (this.can('wolf') && near(Wolves.all().filter((o) => !o.isKO), 90)) return 'wolf';
-        return ['traveller', 'wolf', 'bear', 'wendigo'].find((form) => this.can(form)) || null;
+        // what walks nearby is the best disguise, but a shape you keep seeing through is one they give up on
+        const about = {
+            wendigo: typeof HostileThreatsSystem !== 'undefined' && near(HostileThreatsSystem.threats.filter((t) => t.kind === 'WENDIGO' && t.active && !t.isKO), 120),
+            bear: typeof Bears !== 'undefined' && near(Bears.foes(), 90),
+            wolf: near(Wolves.all().filter((o) => !o.isKO), 90),
+            traveller: true
+        };
+        const options = Object.keys(about).filter((form) => this.can(form)).map((name) => ({ name, u: (about[name] ? 1 : 0) + 1.5 * (LeafHive.state().shapes[name] || 0) }));
+        return options.length ? HuntControl.choose(options, w.temper || 0.25) : null;
     },
     // take a shape, if the model for it is ready
     wear(w, form = this.pick(w)) {
@@ -165,13 +170,13 @@ const LeafMimic = {
                 const h = GameState.heading || 0, side = Math.sin(Math.atan2(w.x - px, w.z - pz) - h) >= 0 ? 1 : -1;
                 const close = Math.max(2.5, d - 3), a = h + side * 2.2;
                 tx = px + Math.sin(a) * close; tz = pz + Math.cos(a) * close; pace = d > 14 ? 3.4 : 2;
-                if (d < 4.5 && !(typeof WendigoLore !== 'undefined' && WendigoLore.fireAt(px, pz))) return this.reveal(w, 'It was never what it looked like.');
+                if (d < 4.5 && !(typeof WendigoLore !== 'undefined' && WendigoLore.fireAt(px, pz))) { LeafHive.outcome(w.shape.form, 1, 'shapes'); return this.reveal(w, 'It was never what it looked like.'); }
             }
             // paid no heed while you walk on, it loses interest
             if (!watched && d > 26 && Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.8) w.ignored += dt;
         } else if (this.prey(w, dt)) return;
         else if (Math.hypot(w.home.x - w.x, w.home.z - w.z) > 2) { tx = w.home.x; tz = w.home.z; pace = 1.4; w.hush = false; }
-        if (w.ignored > 8) { w.ignored = 0; w.hush = false; w.x = w.home.x; w.z = w.home.z; return; }
+        if (w.ignored > 8) { LeafHive.outcome(w.shape.form, -0.4, 'shapes'); w.ignored = 0; w.hush = false; w.x = w.home.x; w.z = w.home.z; return; }
         const gx = tx - w.x, gz = tz - w.z, g = Math.hypot(gx, gz);
         w.speed = g > 0.3 ? pace : 0;
         if (w.speed) { w.x += gx / g * Math.min(g, pace * dt); w.z += gz / g * Math.min(g, pace * dt); }
