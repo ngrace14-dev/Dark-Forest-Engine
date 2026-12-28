@@ -2824,10 +2824,10 @@ function reachTo(THREE, glbState, S, goal, elbowOut, axis, weight) {
 // The body throws the blade: weight goes back and the hips wind away, then they drive forward and round ahead of
 // the shoulders. Each key is [u, hip turn, shoulder turn on top, lean, hip drop, weight forward]; + turns to the left.
 const SWING_BODY = {
-    heavy_overhead_cleave: [[0, 0, 0, 0, 0, 0], [0.22, -0.34, -0.16, -0.26, -0.02, -0.09], [0.32, -0.08, -0.08, -0.06, 0.03, 0.03],
-        [0.42, 0.20, -0.20, 0.48, 0.17, 0.22], [0.60, 0.22, -0.18, 0.54, 0.19, 0.23], [0.78, 0.10, -0.08, 0.28, 0.09, 0.12], [1, 0, 0, 0, 0, 0]],
-    heavy_horizontal_sweep: [[0, 0, 0, 0, 0, 0], [0.24, -0.52, -0.38, 0.02, 0.06, -0.09], [0.34, -0.04, -0.34, 0.14, 0.12, 0.06],
-        [0.45, 0.40, 0.10, 0.22, 0.15, 0.17], [0.62, 0.48, 0.34, 0.20, 0.13, 0.15], [0.80, 0.24, 0.18, 0.10, 0.06, 0.07], [1, 0, 0, 0, 0, 0]]
+    heavy_overhead_cleave: [[0, 0, 0, 0, 0, 0], [0.24, -0.42, -0.34, -0.30, -0.02, -0.14], [0.33, -0.10, -0.14, -0.08, 0.03, 0.02],
+        [0.42, 0.20, -0.20, 0.60, 0.17, 0.22], [0.60, 0.22, -0.18, 0.66, 0.19, 0.23], [0.78, 0.10, -0.08, 0.28, 0.09, 0.12], [1, 0, 0, 0, 0, 0]],
+    heavy_horizontal_sweep: [[0, 0, 0, 0, 0, 0], [0.26, -0.58, -0.48, -0.04, 0.06, -0.10], [0.34, -0.04, -0.34, 0.14, 0.12, 0.06],
+        [0.45, 0.40, 0.10, 0.22, 0.15, 0.17], [0.62, 0.62, 0.44, 0.22, 0.13, 0.18], [0.80, 0.24, 0.18, 0.10, 0.06, 0.07], [1, 0, 0, 0, 0, 0]]
 };
 
 function swingBody(THREE, glbState, state) {
@@ -2863,9 +2863,10 @@ function swingBody(THREE, glbState, state) {
     const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
     if (spine.length && b.lUpperArm && b.rUpperArm) {
         const twist = (hipTurn + chestExtra - turnOf(b.lUpperArm, b.rUpperArm)) * w / spine.length;
-        spine.forEach((bone) => {
+        spine.forEach((bone, i) => {
             rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(up, twist));
-            rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, lean * w / spine.length));
+            // bend mostly low in the back: a bend high up barely moves the shoulders
+            rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, lean * w * (spine.length < 2 ? 1 : i === 0 ? 0.75 : 0.25 / (spine.length - 1))));
         });
         // the eyes stay on the target while the body turns under them
         if (b.neck) {
