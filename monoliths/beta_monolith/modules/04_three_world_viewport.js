@@ -1061,7 +1061,7 @@ const World3D = {
                 }
                 m.visible = th.active;
                 this.scene.add(m);
-                this.threatMeshes[th.id] = m;
+                m.userData.creature = true; this.threatMeshes[th.id] = m;
             });
         }
         this.floraMeshes = {};

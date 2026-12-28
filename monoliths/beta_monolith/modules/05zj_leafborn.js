@@ -65,7 +65,7 @@ const Leafborn = {
                 late: r(i, 7) * 0.5, spin: r(i, 8) * 6.283, tilt: (r(i, 9) - 0.5) * 1.1, size: 1.3 + r(i, 10) * 0.9 };
         });
         mesh.position.set(w.x, y, w.z); mesh.frustumCulled = false;
-        World3D.scene.add(mesh);
+        mesh.userData.creature = true; World3D.scene.add(mesh);
         this.piles.push({ mesh, leaves, t: 0 });
         this.settle(this.piles[this.piles.length - 1], 0);
         while (this.piles.length > 6) this.sweep(this.piles[0]);

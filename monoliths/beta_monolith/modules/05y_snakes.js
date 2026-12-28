@@ -68,7 +68,7 @@ const Snakes = {
         head.add(skull, tongue);
         g.add(body, head);
         s.mesh = { g, body, head, tongue };
-        World3D.scene.add(g);
+        g.userData.creature = true; World3D.scene.add(g);
     },
 
     // the point a given arc length behind the head, along the path the head actually took

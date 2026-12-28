@@ -215,7 +215,7 @@ const Bears = {
         if (!b.rig) {
             const root = new THREE.Group(), body = this.source.clone(true), box = new THREE.Box3().setFromObject(body), k = (this.source.userData.standIn ? 1.75 : 1.9) / (box.max.y - box.min.y || 1);
             body.scale.multiplyScalar(k); body.position.y = -box.min.y * k;
-            const hinge = new THREE.Group(); hinge.add(body); root.add(hinge); World3D.scene.add(root);
+            const hinge = new THREE.Group(); hinge.add(body); root.add(hinge); root.userData.creature = true; World3D.scene.add(root);
             const legs = []; body.traverse((n) => { if (n.name === 'leg') legs.push(n); });
             b.rig = { root, hinge, legs };
         }

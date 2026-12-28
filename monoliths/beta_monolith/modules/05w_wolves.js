@@ -680,7 +680,7 @@ const Wolves = {
             Coop.target = null;
             for (const w of pack.wolves) {
                 if (w.isKO && w.echoReady > 0) w.echoReady -= dt;
-                if (!w.rig && this.source && World3D?.scene) { w.rig = this.build(w.scale); World3D.scene.add(w.rig.root); }
+                if (!w.rig && this.source && World3D?.scene) { w.rig = this.build(w.scale); w.rig.root.userData.creature = true; World3D.scene.add(w.rig.root); }
                 if (w.rig) this.pose(w, dt);
             }
         }

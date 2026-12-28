@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "124ce6a82d48a6ea",
+  "stateSignature": "706e7959433b3068",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 167787,
+  "totalExportLines": 167788,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -659,10 +659,10 @@
     {
       "file": "modules/05za_see_through.js",
       "summary": "Scenery between the camera and the player thins out",
-      "sourceLines": 74,
+      "sourceLines": 75,
       "exportLineRange": [
         164368,
-        164442
+        164443
       ]
     },
     {
@@ -670,8 +670,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        164444,
-        164509
+        164445,
+        164510
       ]
     },
     {
@@ -679,8 +679,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 431,
       "exportLineRange": [
-        164511,
-        164942
+        164512,
+        164943
       ]
     },
     {
@@ -688,8 +688,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 175,
       "exportLineRange": [
-        164944,
-        165119
+        164945,
+        165120
       ]
     },
     {
@@ -697,8 +697,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        165121,
-        165236
+        165122,
+        165237
       ]
     },
     {
@@ -706,8 +706,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 201,
       "exportLineRange": [
-        165238,
-        165439
+        165239,
+        165440
       ]
     },
     {
@@ -715,8 +715,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 163,
       "exportLineRange": [
-        165441,
-        165604
+        165442,
+        165605
       ]
     },
     {
@@ -724,8 +724,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 137,
       "exportLineRange": [
-        165606,
-        165743
+        165607,
+        165744
       ]
     },
     {
@@ -733,8 +733,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        165745,
-        165931
+        165746,
+        165932
       ]
     },
     {
@@ -742,8 +742,8 @@
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form",
       "sourceLines": 335,
       "exportLineRange": [
-        165933,
-        166268
+        165934,
+        166269
       ]
     },
     {
@@ -751,8 +751,8 @@
       "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes",
       "sourceLines": 202,
       "exportLineRange": [
-        166270,
-        166472
+        166271,
+        166473
       ]
     },
     {
@@ -760,8 +760,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1309,
       "exportLineRange": [
-        166474,
-        167783
+        166475,
+        167784
       ]
     }
   ]
