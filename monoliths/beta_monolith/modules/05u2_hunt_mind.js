@@ -70,6 +70,7 @@ const HuntMind = {
     playerTarget() {
         const veiled = typeof Runecraft !== 'undefined' && (Runecraft.veil > 0 || Runecraft.still > 0);
         const moving = Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.3;
+        if (typeof HuntHide !== 'undefined' && HuntHide.in) return { id: 'player', x: GameState.x, z: GameState.z, noise: HuntHide.noise(), visible: 0 };
         return {
             id: 'player', x: GameState.x, z: GameState.z,
             noise: veiled ? 0 : (typeof Stealth !== 'undefined' ? Stealth.noise() : 8),

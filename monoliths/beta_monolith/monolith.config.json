@@ -172,6 +172,10 @@
       "summary": "Director over all monsters: menace gauge, one attacking group at a time, relief"
     },
     {
+      "file": "05u9_hunt_hide.js",
+      "summary": "Hollow redwoods to hide in, holding your breath, and hunters that learn to check"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },

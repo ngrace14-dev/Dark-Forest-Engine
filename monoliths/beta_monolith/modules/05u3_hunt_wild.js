@@ -209,6 +209,8 @@ const Hunters = {
             if (!may || (!mind.struck && gap >= 5 && gap < 70 && (rest || HuntDirector.mood(drive) === 'back'))) return this.holdOff(t, h, dt, px, pz);
             if (h.away) this.comeBack(h, px, pz);
         }
+        const peek = HuntHide.hunt(h, t);
+        if (peek) return peek;
         // another player in the party is run down the plain way
         if (how && how.mode && !out.target?.peer) {
             t.heading = how.speed > 0 ? how.face : body.heading + Math.atan2(Math.sin(how.face - body.heading), Math.cos(how.face - body.heading)) * Math.min(1, dt * 5);

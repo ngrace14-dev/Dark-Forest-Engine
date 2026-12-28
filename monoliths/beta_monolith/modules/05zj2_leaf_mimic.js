@@ -170,7 +170,7 @@ const LeafMimic = {
                 const h = GameState.heading || 0, side = Math.sin(Math.atan2(w.x - px, w.z - pz) - h) >= 0 ? 1 : -1;
                 const close = Math.max(2.5, d - 3), a = h + side * 2.2;
                 tx = px + Math.sin(a) * close; tz = pz + Math.cos(a) * close; pace = d > 14 ? 3.4 : 2;
-                if (d < 4.5 && !(typeof WendigoLore !== 'undefined' && WendigoLore.fireAt(px, pz))) { LeafHive.outcome(w.shape.form, 1, 'shapes'); return this.reveal(w, 'It was never what it looked like.'); }
+                if (d < 4.5 && !HuntHide.in && !(typeof WendigoLore !== 'undefined' && WendigoLore.fireAt(px, pz))) { LeafHive.outcome(w.shape.form, 1, 'shapes'); return this.reveal(w, 'It was never what it looked like.'); }
             }
             // paid no heed while you walk on, it loses interest
             if (!watched && d > 26 && Math.hypot(GameState.vx || 0, GameState.vz || 0) > 0.8) w.ignored += dt;

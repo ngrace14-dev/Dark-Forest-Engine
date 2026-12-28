@@ -129,6 +129,8 @@ const Bears = {
             blocked: (ax, az, bx, bz) => Hunters.walk(ax, az, bx, bz), sight: (ax, az, bx, bz) => Hunters.see(ax, az, bx, bz)
         });
         const noticed = !sheltered && b.mind.aware >= 0.55;
+        // gone from sight and smell: it cannot charge what it cannot find
+        if (HuntHide.in && b.mind.aware < 0.55 && ['warn', 'bluff', 'charge', 'maul'].includes(b.state)) { b.rest = 15; this.to(b, 'leave'); }
         let tx = b.x, tz = b.z, pace = 0, face = null;
         const need = HuntNeeds.tick(b, 'bear', dt);
         const plan = b.state === 'forage' ? HuntNeeds.plan(b, 'bear', b, b.home, dt) : null;
