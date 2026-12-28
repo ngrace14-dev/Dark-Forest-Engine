@@ -1230,8 +1230,9 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                     const across = rel.dot(side), ahead = rel.dot(fwd);
                     want.addScaledVector(side, (THREE.MathUtils.clamp(across, -0.08, 0.03) - across) * high);
                     want.addScaledVector(fwd, Math.max(0, 0.2 - ahead) * high);
-                    // and lift it clear of the face
-                    want.addScaledVector(up, 0.1 * high);
+                    // and lift it clear of the face; in a swing, high enough that he can see under his own arms
+                    const swingLift = glbState.swingLift = (glbState.swingLift || 0) + THREE.MathUtils.clamp((state.combo?.active || state.actionAttack?.active ? 1 : 0) - (glbState.swingLift || 0), -(glbState.dt || 1 / 60) * 6, (glbState.dt || 1 / 60) * 6);
+                    want.addScaledVector(up, (0.1 + 0.09 * swingLift) * high);
                 }
                 // One hand cutting across the body passes in front of the chest, not along it.
                 if (S === 'r' && held && !bothHands && b.lUpperArm) {
@@ -2755,6 +2756,38 @@ function posePivot(THREE, glbState, rig, state) {
     }, weight);
 }
 
+// A two-handed weapon is put in the fist early on, and the passes after that move the arms. Once the pose is final,
+// bring it back to the right fist, and put the left hand on the lower grip for as long as a swing lasts.
+function seatTwoHanded(THREE, glbState, rig, state) {
+    const held = rig.twoHandWeaponRoot, b = glbState.bones;
+    if (!held?.visible || state.swordIsSheathed || !glbState.grips || !/sword|mace|axe|dagger|hammer/.test(state.weaponType)) { glbState.offGrip = 0; return; }
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    wrapHilt(THREE, glbState, 'r', axis);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+    const together = Boolean(state.combo?.active || state.actionAttack?.active) || (rig.leftArm.hand && wp(rig.leftArm.hand).distanceTo(wp(rig.rightArm.hand)) < 0.34);
+    const step = (glbState.dt || 1 / 60) * 9;
+    const w = glbState.offGrip = (glbState.offGrip || 0) + THREE.MathUtils.clamp((together ? 1 : 0) - (glbState.offGrip || 0), -step, step);
+    if (w < 0.01 || !b.lUpperArm || !b.lForeArm || !b.lHand) return;
+    const hilt = rig.pommelGrip2H ? wp(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15);
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+    const out = up.clone().cross(fwd).normalize().addScaledVector(fwd, 0.45).addScaledVector(up, -0.55).normalize(); // elbow to his left, forward and low
+    const from = gripPoint(THREE, glbState, 'l'), goal = from.clone().lerp(hilt, w);
+    const sh = wp(b.lUpperArm), a1 = sh.distanceTo(wp(b.lForeArm)), a2 = wp(b.lForeArm).distanceTo(wp(b.lHand));
+    for (let pass = 0; pass < 3; pass++) {
+        wrapHilt(THREE, glbState, 'l', axis, w);
+        const to = wp(b.lHand).add(goal.clone().sub(gripPoint(THREE, glbState, 'l'))).sub(sh);
+        const len = THREE.MathUtils.clamp(to.length(), Math.abs(a1 - a2) + 0.02, (a1 + a2) * 0.999);
+        to.normalize();
+        const bend = out.clone().addScaledVector(to, -out.dot(to)).normalize();
+        const k = THREE.MathUtils.clamp((a1 * a1 + len * len - a2 * a2) / (2 * a1 * len), -1, 1);
+        aimBone(THREE, b.lUpperArm, b.lForeArm, b.lUpperArm.quaternion.clone(), to.clone().multiplyScalar(k).addScaledVector(bend, Math.sqrt(1 - k * k)));
+        aimBone(THREE, b.lForeArm, b.lHand, b.lForeArm.quaternion.clone(), sh.clone().addScaledVector(to, len).sub(wp(b.lForeArm)).normalize());
+    }
+}
+
 export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
     if (!THREE || !glbState?.active || !glbState.model) return null;
     if (glbState.biped && glbState.bones && !glbState.isQuadruped && !glbState.hasEmbeddedAnim && rig.lHip && rig.leftArm) {
@@ -2796,6 +2829,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (!opts.draft) {
             hingeLegs(THREE, glbState, state);
             limitAnkles(THREE, glbState, state);
+            seatTwoHanded(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });

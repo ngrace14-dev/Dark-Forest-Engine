@@ -1759,7 +1759,7 @@ const World3D = {
         this._fxSparkTimer = 0;
         this._hitStopTimer = 0;
         this._shakeIntensity = 0;
-        const sGeo = new THREE.BoxGeometry(0.055, 0.055, 0.055);
+        const sGeo = new THREE.BoxGeometry(0.012, 0.012, 0.15); // a thin streak, laid along its flight
         this._fxSparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
         for (let i = 0; i < 14; i++) {
             const m = new THREE.Mesh(sGeo, this._fxSparkMat);
@@ -1964,6 +1964,7 @@ const World3D = {
                 sp.mesh.scale.setScalar(gScale);
                 sp.mesh.visible = true;
                 sp.vel.set(Math.cos(ang) * spd, (2.2 + Math.random() * 2.4) * spdScale, Math.sin(ang) * spd);
+                sp.mesh.lookAt(sp.mesh.position.x + sp.vel.x, sp.mesh.position.y + sp.vel.y, sp.mesh.position.z + sp.vel.z);
             }
         }
     },

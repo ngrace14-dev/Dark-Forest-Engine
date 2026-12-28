@@ -76,8 +76,16 @@ const Combat = {
         const model = World3D?.playerKinematics?.state?.glbTarget?.model;
         if (!model) return;
         if (this.base?.model !== model) this.base = { model, z: model.rotation.z, y: model.scale.y };
+        // the lean and the dip move the hand, so whatever it holds goes with it
+        const kin = World3D.playerKinematics, rig = kin.rig;
+        const held = [rig?.twoHandWeaponRoot, rig?.oneHandWeaponRoot].find((r) => r?.visible);
+        let hand = this.base.hand;
+        if (hand === undefined) { hand = null; model.traverse((n) => { if (!hand && n.isBone && /^r(ight)?_?hand$/i.test(n.name)) hand = n; }); this.base.hand = hand; }
+        const carry = held && hand && !kin.state.swordIsSheathed;
+        const before = carry ? (model.updateMatrixWorld(true), hand.getWorldPosition(new THREE.Vector3())) : null;
         model.rotation.z = this.base.z - this.bank * Math.cos(model.rotation.y);
         model.scale.y = this.base.y * (1 + Math.max(-0.09, Math.min(0.04, this.squash)));
+        if (carry) { model.updateMatrixWorld(true); held.position.add(hand.getWorldPosition(new THREE.Vector3()).sub(before)); }
     }
 };
 if (typeof window !== 'undefined') window.Combat = Combat;
