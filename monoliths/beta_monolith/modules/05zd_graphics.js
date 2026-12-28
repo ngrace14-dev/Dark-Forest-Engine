@@ -15,7 +15,8 @@ const Graphics = {
         if (this.saved) return this.saved;
         let kept = null;
         try { kept = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { /* private browsing */ }
-        return (this.saved = { preset: 'lowest', ...this.PRESETS.lowest, ...(kept || {}) });
+        // phone screens are dense: at the desktop's lightest scale they look smeared
+        return (this.saved = { preset: 'lowest', ...this.PRESETS.lowest, ...(Touch.on ? { scale: 1 } : {}), ...(kept || {}) });
     },
     store() { try { localStorage.setItem(this.KEY, JSON.stringify(this.saved)); } catch (e) { /* kept for this visit only */ } },
     preset(name) { this.saved = { preset: name, ...this.PRESETS[name] }; this.store(); this.apply(); },

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T00:10:50.010Z",
+  "generatedAt": "2026-12-28T00:53:59.335Z",
   "productionStatus": {
     "phase": "JULY_BETA_PUSH",
     "betaLocked": true,
@@ -17,7 +17,7 @@
       "version": "2.6.0-beta",
       "status": "BETA_PUSH_ACTIVE",
       "sunset": false,
-      "stateSignature": "cbb51c03ed3ca09b",
+      "stateSignature": "d25ac2498913f81f",
       "exportFile": "beta_monolith.html",
       "rosterHidden": true
     },

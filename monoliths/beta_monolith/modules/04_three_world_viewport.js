@@ -158,6 +158,12 @@ const World3D = {
             this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
             this.renderer = new THREE.WebGLRenderer({ antialias: Graphics.get().edges, powerPreference: 'high-performance' });
             this.renderer.setSize(window.innerWidth, window.innerHeight);
+            // turning a phone, or resizing a window, reshapes the picture
+            window.addEventListener('resize', () => {
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+                this.camera.updateProjectionMatrix();
+            });
             this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             this.renderer.shadowMap.enabled = true;
             this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2846,7 +2852,8 @@ const World3D = {
                 }
             }
         } else if (GameState.camMode === 'ISO') {
-            if (this.camera.fov !== 25) { this.camera.fov = 25; this.camera.updateProjectionMatrix(); }
+            const lens = Touch.fov(25);
+            if (this.camera.fov !== lens) { this.camera.fov = lens; this.camera.updateProjectionMatrix(); }
             const z = GameState.camZoom || 1.0;
             this.camera.position.set(GameState.x + 22 * z, groundY + 24 * z, GameState.z + 22 * z);
             this.camera.lookAt(GameState.x, groundY + 0.7, GameState.z);

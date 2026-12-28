@@ -185,7 +185,7 @@ function pollBetaGamepad(dt = 0.016) {
     try { pads = navigator.getGamepads() || []; } catch (e) { return; } // blocked in some embedded previews
     let active = null;
     for (let i = 0; i < pads.length; i++) { if (pads[i] && pads[i].connected) { active = pads[i]; break; } }
-    if (!active) { betaGamepadState.x = 0; betaGamepadState.z = 0; betaGamepadState.sprint = false; return; }
+    if (!active) { if (Touch.on) return; betaGamepadState.x = 0; betaGamepadState.z = 0; betaGamepadState.sprint = false; return; }
     const ax0 = active.axes?.[0] || 0, ax1 = active.axes?.[1] || 0;
     betaGamepadState.x = Math.abs(ax0) > 0.15 ? ax0 : 0;
     betaGamepadState.z = Math.abs(ax1) > 0.15 ? ax1 : 0;
