@@ -89,7 +89,7 @@ const Hunters = {
         const mind = HuntMind.create('wendigo', {
             sight: 22, seed: 11 + this.minds.size * 97,
             pace: { stalk: s * 0.6, near: s * 0.8, far: s, investigate: s, search: s * 0.85, chase: s * 1.35, lure: s * 1.35 },
-            pressure: { near: 14, peak: 20, relief: 8 }
+            pressure: null
         });
         for (const [tactic, times] of Object.entries(GameState.huntLessons?.[t.id] || {})) for (let i = 0; i < times; i++) mind.learned(tactic);
         h = { mind, t, tactics: HuntTactics.create(), trail: [], sniffed: 0, area: null, hinted: -99 };
@@ -98,6 +98,13 @@ const Hunters = {
     },
     drop(id) { this.minds.delete(id); },
     hurt(id, x, z) { this.minds.get(id)?.mind.hurt(x, z); },
+
+    // told to leave you be: it gives up what it was about
+    holdOff(t, h, dt, px, pz) {
+        h.tactics.stage = null; h.mind.aware = Math.min(h.mind.aware, 0.3); h.mind.last = null; h.mind.mode = 'relief';
+        t.heading += dt;
+        return { tx: t.x, tz: t.z, spd: 0, mode: 'relief', after: null, peer: null };
+    },
 
     // one roaming monster thinks: where to step, how fast, and whom it is after
     run(t, dt, px, pz) {
@@ -170,6 +177,15 @@ const Hunters = {
         } else if (mind.event === 'lost') {
             (GameState.huntLessons || (GameState.huntLessons = {}))[t.id] = { ...mind.escapes };
             if (close) BetaUI.toast('It has lost you.');
+        }
+        // and the director says whether it may
+        const hunting = mind.targetId === 'player' && mind.aware >= 0.55;
+        if (!out.target?.peer) {
+            const drive = HuntDirector.drive(t, 'wendigo', t.hp / t.maxHp);
+            const may = !hunting || HuntDirector.allowed(t.id, gap, mind.struck, drive);
+            HuntDirector.report(t.id, gap, may && (hunting || Boolean(h.tactics.stage)), drive);
+            const rest = HuntDirector.relief > 0 && drive < HuntDirector.STARVING;
+            if (!may || (!mind.struck && gap >= 5 && (rest || HuntDirector.mood(drive) === 'back'))) return this.holdOff(t, h, dt, px, pz);
         }
         // another player in the party is run down the plain way
         if (how && how.mode && !out.target?.peer) {

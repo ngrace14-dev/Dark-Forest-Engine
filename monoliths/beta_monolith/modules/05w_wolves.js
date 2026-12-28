@@ -375,7 +375,9 @@ const Wolves = {
         const { spotter, prey } = sheltered || pack.state === 'flee' || pack.dozing ? {} : this.sense(pack, alive, dt, px, pz);
         pack.sated = Math.max(0, (pack.sated || 0) - dt);
         const sprung = pack.state !== 'ambush' || (spotter && near < 16);
-        if (spotter && sprung && !pack.sated && !uninterested) {
+        // the director may be holding everything back
+        const held = pack.state !== 'hunt' && near >= 8 && (HuntDirector.mood(HuntDirector.drive(pack, 'wolf')) === 'back' || (HuntDirector.relief > 0 && need.hunger < 0.85));
+        if (spotter && sprung && !pack.sated && !uninterested && !held) {
             pack.unseen = 0; pack.at = { x: px, z: pz }; pack.quiet = prey.noise <= 3;
             if (pack.state === 'ambush') { pack.state = 'hunt'; this.enter(pack, 'harass'); BetaUI.toast('They were waiting for you.'); }
             else if (pack.state !== 'hunt') { pack.state = 'hunt'; this.enter(pack, 'approach'); }
@@ -410,7 +412,15 @@ const Wolves = {
         const closing = pack.state === 'hunt' && pack.unseen < 1.5;
         if (closing) this.advance(pack, dt, alive, px, pz);
         const stage = pack.state === 'hunt' ? pack.stage : null;
-        const attacking = stage === 'chase' || stage === 'harass' || stage === 'capture';
+        const wants = stage === 'chase' || stage === 'harass' || stage === 'capture';
+        const sore = alive.some((w) => w.flinch > 0), drive = HuntDirector.drive(pack, 'wolf', Math.min(...alive.map((w) => w.hp / w.maxHp)));
+        // thirsty, sleepy, hurt or too well fed to bother: they let it go
+        if (pack.state === 'hunt' && !Coop.target && !sore && near >= 8 && HuntDirector.mood(drive) === 'back') {
+            pack.state = 'roam'; pack.sated = 45; this.forget(pack);
+            BetaUI.toast('The pack has other needs, and draws off.');
+        }
+        const attacking = wants && pack.state === 'hunt' && (Boolean(Coop.target) || HuntDirector.allowed(`wolves${pack.id}`, near, sore, drive));
+        if (!Coop.target && !sheltered) HuntDirector.report(`wolves${pack.id}`, near, attacking, drive);
         const wind = Hunters.wind();
         for (const w of alive) {
             const dx = px - w.x, dz = pz - w.z, d = Math.hypot(dx, dz) || 1;

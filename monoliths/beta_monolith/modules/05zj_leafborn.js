@@ -200,9 +200,12 @@ const Leafborn = {
     free(w) { return !this.wilds.some((o) => o !== w && o.act); },
     think(w, dt, px, pz) {
         const d = Math.hypot(px - w.x, pz - w.z), sheltered = Math.hypot(px, pz) < Wolves.BARRIER - 8 || GameState.down || GameState.dead;
-        if (!w.angry && d < (LeafMimic.TESTING || Object.keys(LeafMimic.known()).length ? 6 : 16) && !sheltered) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
+        if (!w.angry && d < (LeafMimic.TESTING || Object.keys(LeafMimic.known()).length ? 6 : 16) && !sheltered && HuntDirector.allowed('leafborn', d, false, HuntDirector.drive(w, 'leafborn', w.hp / w.maxHp))) { w.angry = true; BetaUI.toast('The leaves stand up.'); }
         if (w.angry && (sheltered || d > 45 || Math.hypot(w.x - w.home.x, w.z - w.home.z) > HuntNeeds.KINDS.leafborn.range)) w.angry = false;
         w.rest -= dt; w.slam -= dt;
+        const drive = HuntDirector.drive(w, 'leafborn', w.hp / w.maxHp);
+        if (w.angry && d > 7 && w.hp === w.maxHp && (HuntDirector.relief > 0 || HuntDirector.mood(drive) === 'back')) w.angry = false;
+        if (!sheltered) HuntDirector.report('leafborn', d, w.angry, drive);
         // every few seconds each one makes up its own mind, from what they all know
         LeafHive.think(w, dt, w.angry && !w.act);
         let goal = null, fast = 0;

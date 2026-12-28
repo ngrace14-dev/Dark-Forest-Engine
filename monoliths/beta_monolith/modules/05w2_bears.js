@@ -123,6 +123,7 @@ const Bears = {
         if (b.state === 'retreat') { b.rest = 20; this.to(b, 'forage'); }
         const learned = this.mind(b);
         learned.think(b, dt, b.state === 'charge' || b.state === 'maul');
+        if (!sheltered) HuntDirector.report(`bear${this.list.indexOf(b)}`, d, ['warn', 'bluff', 'charge', 'maul'].includes(b.state), HuntDirector.drive(b, 'bear', b.hp / b.maxHp));
         const out = b.mind.step(dt, b, {
             targets: sheltered ? [] : [me], trail: b.trail, memo: Hunters.memo, cell: 3, wind: Hunters.wind(), sounds: Hunters.sounds,
             blocked: (ax, az, bx, bz) => Hunters.walk(ax, az, bx, bz), sight: (ax, az, bx, bz) => Hunters.see(ax, az, bx, bz)
@@ -141,7 +142,7 @@ const Bears = {
         if (sheltered && ['warn', 'bluff', 'charge', 'maul'].includes(b.state)) this.to(b, 'forage');
 
         if (b.state === 'forage' || b.state === 'claim') {
-            if (noticed && d < (b.state === 'claim' && b.carcass && b.t > 2 ? 16 : learned.wary() ? 18 : need.hunger < 0.2 ? 8 : 13) && !b.rest) { this.to(b, 'warn'); this.say(b, 'A bear rears up and huffs. Back away slowly.'); }
+            if (noticed && d < (b.state === 'claim' && b.carcass && b.t > 2 ? 16 : learned.wary() ? 18 : need.hunger < 0.2 ? 8 : 13) && !b.rest && HuntDirector.allowed(`bear${this.list.indexOf(b)}`, d, false, HuntDirector.drive(b, 'bear', b.hp / b.maxHp))) { this.to(b, 'warn'); this.say(b, 'A bear rears up and huffs. Back away slowly.'); }
             else if (b.state === 'claim') {
                 const c = b.carcass, cd = Math.hypot(c.x - b.x, c.z - b.z);
                 if (cd > 2) go(c.x, c.z, 3.5);

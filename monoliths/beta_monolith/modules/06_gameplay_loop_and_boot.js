@@ -780,6 +780,7 @@ function stepSimulation(dt) {
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
+    if (typeof HuntDirector !== 'undefined') HuntDirector.step(dt);
     if (typeof HuntControl !== 'undefined') HuntControl.step(dt);
     if (typeof Leafborn !== 'undefined') Leafborn.step(dt, GameState.x, GameState.z);
     if (typeof Bears !== 'undefined') Bears.step(dt);
