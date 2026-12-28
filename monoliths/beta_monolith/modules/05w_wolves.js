@@ -80,8 +80,11 @@ const Wolves = {
             const e = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), eye);
             e.position.set(side * 0.052, 0.045, 0.175); bones.head.add(e);
         }
-        body.add(mesh); body.scale.setScalar(scale); root.add(body);
-        return { root, body, mesh, bones };
+        body.add(mesh); body.scale.setScalar(scale * 1.25); root.add(body);
+        // a red ring underfoot, so a dark wolf on a dark floor can be picked out at a glance
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.72 * scale, 0.9 * scale, 24), new THREE.MeshBasicMaterial({ color: 0xff4a24, transparent: true, opacity: 0.85, depthWrite: false }));
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; root.add(ring);
+        return { root, body, mesh, bones, ring };
     },
 
     seed() {
@@ -234,8 +237,10 @@ const Wolves = {
 
     // walk, trot and gallop from the speed; the crouch, the leap, the fall and the howl on top
     pose(w, dt) {
-        const { bones: b, body, root } = w.rig;
-        root.position.set(w.x, World3D.sampleGroundHeight?.(w.x, w.z) || 0, w.z);
+        const { bones: b, body, root, ring } = w.rig;
+        // never below the floor the player stands on
+        root.position.set(w.x, Math.max(0, World3D.sampleGroundHeight?.(w.x, w.z) || 0), w.z);
+        ring.visible = !w.isKO;
         root.rotation.y = w.heading;
         if (w.isKO) {
             w.down = Math.min(1, w.down + dt * 2.2);

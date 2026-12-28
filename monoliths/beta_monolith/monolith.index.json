@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "ad3fd75ed9da1e72",
+  "stateSignature": "68b3023000539ec3",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 163167,
+  "totalExportLines": 163190,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -182,10 +182,10 @@
     {
       "file": "modules/05e_old_growth.js",
       "summary": "Old growth redwoods streamed around the player",
-      "sourceLines": 151,
+      "sourceLines": 169,
       "exportLineRange": [
         154891,
-        155042
+        155060
       ]
     },
     {
@@ -193,8 +193,8 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 327,
       "exportLineRange": [
-        155044,
-        155371
+        155062,
+        155389
       ]
     },
     {
@@ -202,8 +202,8 @@
       "summary": "Knockout, bleeding and permanent death",
       "sourceLines": 382,
       "exportLineRange": [
-        155373,
-        155755
+        155391,
+        155773
       ]
     },
     {
@@ -211,8 +211,8 @@
       "summary": "The character's life, told at death",
       "sourceLines": 175,
       "exportLineRange": [
-        155757,
-        155932
+        155775,
+        155950
       ]
     },
     {
@@ -220,8 +220,8 @@
       "summary": "Raids on the Crown's fuel and the sentence for failing",
       "sourceLines": 331,
       "exportLineRange": [
-        155934,
-        156265
+        155952,
+        156283
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Key light and real shadows, flame pools, cool fill and vignette",
       "sourceLines": 180,
       "exportLineRange": [
-        156267,
-        156447
+        156285,
+        156465
       ]
     },
     {
@@ -238,8 +238,8 @@
       "summary": "Worn armour as separate skinned pieces that can be put on and taken off",
       "sourceLines": 73,
       "exportLineRange": [
-        156449,
-        156522
+        156467,
+        156540
       ]
     },
     {
@@ -247,8 +247,8 @@
       "summary": "Meshy house copies and street props for the Capital",
       "sourceLines": 237,
       "exportLineRange": [
-        156524,
-        156761
+        156542,
+        156779
       ]
     },
     {
@@ -256,8 +256,8 @@
       "summary": "Meshy townsfolk models in place of the studio mannequins",
       "sourceLines": 310,
       "exportLineRange": [
-        156763,
-        157073
+        156781,
+        157091
       ]
     },
     {
@@ -265,8 +265,8 @@
       "summary": "Lighter copies of walls, paving and torches far from the player",
       "sourceLines": 46,
       "exportLineRange": [
-        157075,
-        157121
+        157093,
+        157139
       ]
     },
     {
@@ -274,8 +274,8 @@
       "summary": "Painted redwood forest floor, mixed in patches",
       "sourceLines": 47,
       "exportLineRange": [
-        157123,
-        157170
+        157141,
+        157188
       ]
     },
     {
@@ -283,8 +283,8 @@
       "summary": "Faint outline round the player, filled where hidden",
       "sourceLines": 59,
       "exportLineRange": [
-        157172,
-        157231
+        157190,
+        157249
       ]
     },
     {
@@ -292,8 +292,8 @@
       "summary": "Forest logs, stone and fern; textured capital monuments",
       "sourceLines": 158,
       "exportLineRange": [
-        157233,
-        157391
+        157251,
+        157409
       ]
     },
     {
@@ -301,8 +301,8 @@
       "summary": "Blood trail texture",
       "sourceLines": 2,
       "exportLineRange": [
-        157393,
-        157395
+        157411,
+        157413
       ]
     },
     {
@@ -310,8 +310,8 @@
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift",
       "sourceLines": 1282,
       "exportLineRange": [
-        157397,
-        158679
+        157415,
+        158697
       ]
     },
     {
@@ -319,8 +319,8 @@
       "summary": "Automatic dodge with proficiency odds and direction suggestion",
       "sourceLines": 49,
       "exportLineRange": [
-        158681,
-        158730
+        158699,
+        158748
       ]
     },
     {
@@ -328,8 +328,8 @@
       "summary": "The companion as career master and guild tutorial",
       "sourceLines": 68,
       "exportLineRange": [
-        158732,
-        158800
+        158750,
+        158818
       ]
     },
     {
@@ -337,8 +337,8 @@
       "summary": "Stealth: sight cones, hearing, darkness, walls, suspicion meter, search, alarm and takedowns",
       "sourceLines": 161,
       "exportLineRange": [
-        158802,
-        158963
+        158820,
+        158981
       ]
     },
     {
@@ -346,17 +346,17 @@
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window",
       "sourceLines": 497,
       "exportLineRange": [
-        158965,
-        159462
+        158983,
+        159480
       ]
     },
     {
       "file": "modules/05w_wolves.js",
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits",
-      "sourceLines": 298,
+      "sourceLines": 303,
       "exportLineRange": [
-        159464,
-        159762
+        159482,
+        159785
       ]
     },
     {
@@ -364,8 +364,8 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
       "sourceLines": 122,
       "exportLineRange": [
-        159764,
-        159886
+        159787,
+        159909
       ]
     },
     {
@@ -373,8 +373,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 227,
       "exportLineRange": [
-        159888,
-        160115
+        159911,
+        160138
       ]
     },
     {
@@ -382,8 +382,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 136,
       "exportLineRange": [
-        160117,
-        160253
+        160140,
+        160276
       ]
     },
     {
@@ -391,8 +391,8 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell",
       "sourceLines": 76,
       "exportLineRange": [
-        160255,
-        160331
+        160278,
+        160354
       ]
     },
     {
@@ -400,8 +400,8 @@
       "summary": "Scenery between the camera and the player thins out",
       "sourceLines": 74,
       "exportLineRange": [
-        160333,
-        160407
+        160356,
+        160430
       ]
     },
     {
@@ -409,8 +409,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        160409,
-        160474
+        160432,
+        160497
       ]
     },
     {
@@ -418,8 +418,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 431,
       "exportLineRange": [
-        160476,
-        160907
+        160499,
+        160930
       ]
     },
     {
@@ -427,8 +427,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 175,
       "exportLineRange": [
-        160909,
-        161084
+        160932,
+        161107
       ]
     },
     {
@@ -436,8 +436,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        161086,
-        161201
+        161109,
+        161224
       ]
     },
     {
@@ -445,8 +445,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 201,
       "exportLineRange": [
-        161203,
-        161404
+        161226,
+        161427
       ]
     },
     {
@@ -454,8 +454,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 163,
       "exportLineRange": [
-        161406,
-        161569
+        161429,
+        161592
       ]
     },
     {
@@ -463,8 +463,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 136,
       "exportLineRange": [
-        161571,
-        161707
+        161594,
+        161730
       ]
     },
     {
@@ -472,8 +472,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        161709,
-        161895
+        161732,
+        161918
       ]
     },
     {
@@ -481,8 +481,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1266,
       "exportLineRange": [
-        161897,
-        163163
+        161920,
+        163186
       ]
     }
   ]

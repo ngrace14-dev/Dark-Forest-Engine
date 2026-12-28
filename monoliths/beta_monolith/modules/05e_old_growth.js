@@ -60,13 +60,26 @@ const OldGrowth = {
         return { geometry, material: this.cutaway(mesh.material) };
     },
 
+    // how far the roots spread at shin height, as a share of the tree's height, so they stop you where you see them
+    rootReach(geometry) {
+        const p = geometry.getAttribute('position'), bins = new Array(16).fill(0);
+        for (let i = 0; i < p.count; i++) {
+            const y = p.getY(i);
+            if (y < 0.012 || y >= 0.03) continue;
+            const x = p.getX(i), z = p.getZ(i), b = Math.floor((Math.atan2(z, x) + Math.PI) / (Math.PI * 2) * 16) % 16;
+            bins[b] = Math.max(bins[b], Math.hypot(x, z));
+        }
+        const mid = bins.sort((a, b) => a - b)[8];
+        return Math.max(0.075, mid * 0.9);
+    },
+
     async load(scene) {
         if (this.loading || this.kinds || !scene) return;
         this.loading = true;
         const kinds = [];
         for (const id of this.IDS) {
             const near = await this.mesh(id);
-            if (near) kinds.push({ near, far: (await this.mesh(`${id}_far`)) || near });
+            if (near) kinds.push({ near, far: (await this.mesh(`${id}_far`)) || near, root: this.rootReach(near.geometry) });
         }
         if (!kinds.length) return;
         this.group = new THREE.Group();
@@ -103,6 +116,9 @@ const OldGrowth = {
         const used = this.kinds.map(() => ({ near: 0, far: 0 }));
         const dummy = new THREE.Object3D();
         this.trees = [];
+        // anything the player has to walk up to keeps a clearing: seams, herb beds, a lost forager's satchel
+        if (typeof Resources !== 'undefined') Resources.plan();
+        const keep = (typeof Resources !== 'undefined' ? Resources.nodes : []).concat((GameState.woods?.taken || []).filter((q) => q.type === 'lost'));
         for (let i = ci - span; i <= ci + span; i++) {
             for (let j = cj - span; j <= cj + span; j++) {
                 const x = i * c + (this.hash(i, j, 1) - 0.5) * c * 0.75;
@@ -112,13 +128,15 @@ const OldGrowth = {
                 const k = Math.floor(this.hash(i, j, 4) * this.kinds.length);
                 const height = this.HEIGHT[0] + this.hash(i, j, 5) * (this.HEIGHT[1] - this.HEIGHT[0]);
                 const level = d < this.NEAR ? 'near' : 'far';
+                const r = height * this.kinds[k].root;
+                if (keep.some((n) => Math.hypot(n.x - x, n.z - z) < r + 1.5)) continue;
                 const y = (world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0) - 0.3;
                 dummy.position.set(x, y, z);
                 dummy.rotation.y = this.hash(i, j, 6) * Math.PI * 2;
                 dummy.scale.setScalar(height);
                 dummy.updateMatrix();
                 this.kinds[k][`${level}Mesh`].setMatrixAt(used[k][level]++, dummy.matrix);
-                this.trees.push({ x, z, r: height * 0.075 });
+                this.trees.push({ x, z, r });
             }
         }
         this.kinds.forEach((kind, k) => {
