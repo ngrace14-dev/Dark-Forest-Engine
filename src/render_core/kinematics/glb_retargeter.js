@@ -3074,6 +3074,33 @@ function playClip(THREE, glbState, state) {
     return true;
 }
 
+// The reference clips let an empty hand trail wherever the actor left it: flung out behind in a block, wrapped round
+// the ribs mid-cut. A fighter keeps it in front of the chest as a guard, and draws it back to the side as the cut goes through.
+function guardOffHand(THREE, glbState, state) {
+    const b = glbState.bones, move = glbState.clip?.move, w = glbState.clipW || 0;
+    if (!move || w <= 0 || !glbState.clipBlade || !b.lUpperArm || !b.rUpperArm || move === 'cast' || move === 'shield_bash_riposte' || move === 'dual_daggers_cross') return;
+    const weapon = state.weaponType || 'unarmed', punch = move.startsWith('punch'), block = move === 'block';
+    if (/_2h|spear|crossbow|rifle/.test(weapon)) return;    // both hands are on the weapon
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0);
+    const across = wp(b.lUpperArm).sub(wp(b.rUpperArm)).setY(0).normalize(), ahead = across.clone().cross(up).normalize();
+    // the hook lands with the right, so a punch is guarded by the left; an empty-handed block raises both
+    const sides = block && weapon === 'unarmed' ? ['l', 'r'] : ['l'];
+    const u = state.actionAttack?.active ? state.actionAttack.u || 0 : state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : 0;
+    const pull = block || punch ? 0 : THREE.MathUtils.smoothstep(u, 0.30, 0.55) * (1 - THREE.MathUtils.smoothstep(u, 0.75, 1));
+    for (const S of sides) {
+        const sgn = S === 'l' ? 1 : -1, high = block || punch;
+        const goal = wp(b[S + 'UpperArm'])
+            .addScaledVector(ahead, high ? 0.27 : 0.28 - 0.18 * pull)
+            .addScaledVector(across, sgn * (high ? (sides.length > 1 ? 0.0 : -0.07) : 0.10 * pull))
+            .addScaledVector(up, high ? -0.13 : -0.20 - 0.12 * pull);
+        // never up over the face: the fist stays under the chin however far the head has dipped
+        if (b.head) goal.y = Math.min(goal.y, wp(b.head).y - 0.2);
+        const pole = across.clone().multiplyScalar(sgn * 0.7).addScaledVector(up, -1).addScaledVector(ahead, -0.15).normalize();
+        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], wp(b[S + 'Hand']).lerp(goal, w), pole);
+    }
+}
+
 // The weapon of a clip: in the right fist, pointing as the reference holds it, edge leading; both hands on a long grip.
 function seatClipWeapon(THREE, glbState, rig, state, held) {
     const b = glbState.bones, wp = (n) => n.getWorldPosition(new THREE.Vector3());
@@ -3088,7 +3115,16 @@ function seatClipWeapon(THREE, glbState, rig, state, held) {
     held.position.copy(gripPoint(THREE, glbState, 'r'));
     held.updateMatrixWorld(true);
     glbState.fist = null;
-    if (held !== rig.twoHandWeaponRoot || !b.lHand || !/_2h/.test(state.weaponType)) return;
+    if (held !== rig.twoHandWeaponRoot || !b.lHand) return;
+    // spear, crossbow and rifle take the second hand further forward: along the shaft, or under the fore-end
+    if (/spear|crossbow|rifle/.test(state.weaponType)) {
+        const lead = state.weaponType === 'spear'
+            ? THREE.MathUtils.clamp(gripPoint(THREE, glbState, 'l').sub(held.position).dot(axis), 0.28, 0.55) : 0.24;
+        const elbow = left.clone().addScaledVector(up, -0.7).normalize();
+        reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(held.position.clone().addScaledVector(axis, lead), glbState.clipW), elbow, axis, glbState.clipW);
+        return;
+    }
+    if (!/_2h/.test(state.weaponType)) return;
     const hilt = rig.pommelGrip2H ? wp(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15);
     const out = left.clone().addScaledVector(fwd, 0.45).addScaledVector(up, -0.55).normalize();
     reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(hilt, glbState.clipW), out, axis, glbState.clipW);
@@ -3201,7 +3237,9 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         const bothOn = armed && rig.leftArm.hand && rig.rightArm.hand
             && rig.leftArm.hand.getWorldPosition(new THREE.Vector3()).distanceTo(rig.rightArm.hand.getWorldPosition(new THREE.Vector3())) < 0.42;
         const onSaya = state.swordIsSheathed && state.offHandType === 'scabbard' && (glbState.runBlend || 0) > 0.4;
-        setGrip(glbState, Boolean(onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed)
+        // in a swing or a guard the hands close: the free one, and both when they are all he has
+        const fighting = (glbState.clipW || 0) > 0.4 && glbState.clip?.move !== 'cast';
+        setGrip(glbState, Boolean(fighting || onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed) || (fighting && !armed)
             || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding), (glbState.runBlend || 0) > 0.6 && state.jumpPhase !== 'AIR' && state.jumpPhase !== 'LAND');
         glbState.runBlend = Math.min(1, state.runBlend || 0);
         glbState.dt = opts.dt;
@@ -3242,6 +3280,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
                 at.decompose(off.position, off.quaternion, scale);
                 off.updateMatrixWorld(true);
             }
+            if (!off) guardOffHand(THREE, glbState, state);
             blendStances(THREE, glbState, state);
             plantFeet(THREE, glbState, state);
             seatWeapon(THREE, glbState, rig, state);
