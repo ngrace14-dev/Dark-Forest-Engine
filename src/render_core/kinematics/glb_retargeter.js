@@ -2821,6 +2821,73 @@ function reachTo(THREE, glbState, S, goal, elbowOut, axis, weight) {
     }
 }
 
+// The body throws the blade: weight goes back and the hips wind away, then they drive forward and round ahead of
+// the shoulders. Each key is [u, hip turn, shoulder turn on top, lean, hip drop, weight forward]; + turns to the left.
+const SWING_BODY = {
+    heavy_overhead_cleave: [[0, 0, 0, 0, 0, 0], [0.22, -0.34, -0.16, -0.26, -0.02, -0.09], [0.32, -0.08, -0.08, -0.06, 0.03, 0.03],
+        [0.42, 0.20, -0.20, 0.48, 0.17, 0.22], [0.60, 0.22, -0.18, 0.54, 0.19, 0.23], [0.78, 0.10, -0.08, 0.28, 0.09, 0.12], [1, 0, 0, 0, 0, 0]],
+    heavy_horizontal_sweep: [[0, 0, 0, 0, 0, 0], [0.24, -0.52, -0.38, 0.02, 0.06, -0.09], [0.34, -0.04, -0.34, 0.14, 0.12, 0.06],
+        [0.45, 0.40, 0.10, 0.22, 0.15, 0.17], [0.62, 0.48, 0.34, 0.20, 0.13, 0.15], [0.80, 0.24, 0.18, 0.10, 0.06, 0.07], [1, 0, 0, 0, 0, 0]]
+};
+
+function swingBody(THREE, glbState, state) {
+    const b = glbState.bones, aa = state.actionAttack, keys = aa?.active && SWING_BODY[aa.moveId];
+    const dt = glbState.dt || 1 / 60;
+    let want = [0, 0, 0, 0, 0];
+    if (keys) {
+        const u = aa.u || 0, n = Math.max(1, keys.findIndex((k) => k[0] >= u)), a = keys[n - 1], c = keys[n];
+        const t = THREE.MathUtils.smoothstep(u, a[0], c[0]);
+        want = want.map((_, i) => a[i + 1] + (c[i + 1] - a[i + 1]) * t);
+    }
+    const now = glbState.swingBody || (glbState.swingBody = [0, 0, 0, 0, 0, 0]);
+    for (let i = 0; i < 5; i++) now[i] += (want[i] - now[i]) * (1 - Math.exp(-24 * dt));
+    // how much of the body this owns: all of it while cutting, handed back smoothly after
+    const w = now[5] = THREE.MathUtils.clamp(now[5] + (keys ? dt * 9 : -dt * 5), 0, 1);
+    if (w <= 0 || !b.hips || !b.lUpLeg || !b.rUpLeg) return;
+    const [hipTurn, chestExtra, leanKey, drop, shift] = now, lean = leanKey * 1.35;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), wp = (n) => n.getWorldPosition(V());
+    const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = V(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    const turnOf = (l, r) => { const v = wp(l).sub(wp(r)); return Math.atan2(-v.dot(fwd), v.dot(left)); };
+    glbState.root.updateMatrixWorld(true);
+    const legs = ['l', 'r'].map((S) => {
+        const hip = b[S + 'UpLeg'], knee = b[S + 'Leg'], foot = b[S + 'Foot'];
+        const h = wp(hip), k = wp(knee), f = wp(foot);
+        return { hip, knee, foot, at: f, turn: foot.getWorldQuaternion(new THREE.Quaternion()), a1: h.distanceTo(k), a2: k.distanceTo(f),
+            pole: k.sub(h.add(f).multiplyScalar(0.5)).addScaledVector(fwd, 0.12) };
+    });
+    // hips: turn to the wanted angle from wherever the pose left them, then carry the weight
+    rotateWorld(THREE, b.hips, new THREE.Quaternion().setFromAxisAngle(up, (hipTurn - turnOf(b.lUpLeg, b.rUpLeg)) * w));
+    const moved = wp(b.hips).addScaledVector(fwd, shift * w).addScaledVector(up, -drop * w);
+    b.hips.position.copy(b.hips.parent.worldToLocal(moved));
+    b.hips.updateWorldMatrix(true, true);
+    const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
+    if (spine.length && b.lUpperArm && b.rUpperArm) {
+        const twist = (hipTurn + chestExtra - turnOf(b.lUpperArm, b.rUpperArm)) * w / spine.length;
+        spine.forEach((bone) => {
+            rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(up, twist));
+            rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, lean * w / spine.length));
+        });
+        // the eyes stay on the target while the body turns under them
+        if (b.neck) {
+            rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(left, -lean * w * 0.6));
+            rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(up, -(hipTurn + chestExtra) * w * 0.75));
+        }
+    }
+    // feet stay where they were; the knees take up the movement
+    legs.forEach((leg) => {
+        const root = wp(leg.hip), to = leg.at.clone().sub(root);
+        const len = THREE.MathUtils.clamp(to.length(), Math.abs(leg.a1 - leg.a2) + 0.02, (leg.a1 + leg.a2) * 0.999);
+        to.normalize();
+        const bend = leg.pole.addScaledVector(to, -leg.pole.dot(to)).normalize();
+        const k = THREE.MathUtils.clamp((leg.a1 * leg.a1 + len * len - leg.a2 * leg.a2) / (2 * leg.a1 * len), -1, 1);
+        aimBone(THREE, leg.hip, leg.knee, leg.hip.quaternion.clone(), to.clone().multiplyScalar(k).addScaledVector(bend, Math.sqrt(1 - k * k)));
+        aimBone(THREE, leg.knee, leg.foot, leg.knee.quaternion.clone(), root.addScaledVector(to, len).sub(wp(leg.knee)).normalize());
+        const parent = leg.foot.parent.getWorldQuaternion(new THREE.Quaternion());
+        leg.foot.quaternion.copy(parent.invert().multiply(leg.turn));
+        leg.foot.updateWorldMatrix(false, true);
+    });
+}
+
 // The weapon is put in the fist early on, and the passes after that move the arms. Once the pose is final, turn the
 // edge into the cut, bring the weapon back to the fist, and for two hands put the left on the lower grip.
 function seatWeapon(THREE, glbState, rig, state) {
@@ -2842,9 +2909,13 @@ function seatWeapon(THREE, glbState, rig, state) {
         const centre = wp(b.lUpperArm).add(wp(b.rUpperArm)).multiplyScalar(0.5), grip = gripPoint(THREE, glbState, 'r');
         grip.addScaledVector(left, -grip.clone().sub(centre).dot(left) * mid);
         // one unbroken path for the fist: the passes above can throw it out and back within two frames
-        const now = grip.clone().sub(centre), prev = glbState.fist;
+        let now = grip.clone().sub(centre); const prev = glbState.fist;
         if (prev && prev.distanceTo(now) < 0.9) now.lerpVectors(prev, now, 1 - Math.exp(-28 * (glbState.dt || 1 / 60)));
         glbState.fist = now.clone();
+        // the arms straighten out through the cut instead of staying folded on the chest
+        const u = state.actionAttack.u || 0, out = THREE.MathUtils.smoothstep(u, 0.28, 0.40) * (1 - THREE.MathUtils.smoothstep(u, 0.62, 0.85));
+        const arm = wp(b.rUpperArm).distanceTo(wp(b.rForeArm)) + wp(b.rForeArm).distanceTo(wp(b.rHand)), reach = now.length();
+        if (reach > 0.05) now = now.clone().multiplyScalar(1 + out * Math.max(0, arm * 0.92 - reach) / reach);
         reachTo(THREE, glbState, 'r', now.add(centre), left.clone().multiplyScalar(-1).addScaledVector(up, -0.6).addScaledVector(fwd, 0.3).normalize(), axis, 1);
     } else { glbState.fist = null; wrapHilt(THREE, glbState, 'r', axis); }
     held.position.copy(gripPoint(THREE, glbState, 'r'));
@@ -2898,6 +2969,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (!opts.draft) {
             hingeLegs(THREE, glbState, state);
             limitAnkles(THREE, glbState, state);
+            swingBody(THREE, glbState, state);
             seatWeapon(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);
