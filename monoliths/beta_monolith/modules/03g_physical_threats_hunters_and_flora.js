@@ -235,6 +235,8 @@ const HostileThreatsSystem = {
                 t.x += (dx / dist) * Math.min(dist, spd * dt);
                 t.z += (dz / dist) * Math.min(dist, spd * dt);
             }
+            // the Terminus holds them in the mountains: nothing born up there comes south through the pass
+            if (t.kind === 'WENDIGO' && t.homeZ < -WORLD_SCALE.FOREST_RADIUS) t.z = Math.min(t.z, -(WORLD_SCALE.FOREST_RADIUS + 40));
             if (typeof ActorCategorySystem !== 'undefined' && typeof CHAINED_SETTLEMENTS_20 !== 'undefined') {
                 const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
                 const excl = ActorCategorySystem.enforceBarrierExclusion(t, t.x, t.z, Fuel.standing(), layoutCfgs);

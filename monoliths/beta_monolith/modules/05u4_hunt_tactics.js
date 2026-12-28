@@ -34,10 +34,11 @@ const HuntTactics = {
         if (out.mode === 'relief' || out.mode === 'feed') { s.stage = null; return null; }
 
         // it will not come into firelight: it walks the edge of it and waits
-        if (prey.fire && (s.stage || d < 30) && (mind.aware >= 0.55 || s.stage)) {
-            if (s.stage !== 'ring') this.to(s, 'ring');
+        const keep = HuntTricks.fireKeep();
+        if (prey.fire && keep && (s.stage || d < 30) && (mind.aware >= 0.55 || s.stage)) {
+            if (s.stage !== 'ring') { this.to(s, 'ring'); HuntTricks.fire(prey.fire); }
             const a = Math.atan2(body.x - prey.fire.x, body.z - prey.fire.z) + 0.35 * s.side;
-            return move(prey.fire.x + Math.sin(a) * 12.5, prey.fire.z + Math.cos(a) * 12.5, pace * 0.6, 'ring');
+            return move(prey.fire.x + Math.sin(a) * keep, prey.fire.z + Math.cos(a) * keep, pace * 0.6, 'ring');
         }
         if (s.stage === 'ring') { this.to(s, 'watch'); s.wait = 2; }
         // with a friend at your side, or a torch in your hand, it holds off unless you run or are badly hurt
