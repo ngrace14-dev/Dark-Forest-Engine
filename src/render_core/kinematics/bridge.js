@@ -1736,7 +1736,15 @@ export function createKinematicsController(THREE, opts = {}) {
             aa.time += clampedDt;
             const aaDur = Math.max(0.25, aa.duration || 1.0);
             const uAA = kClamp(aa.time / aaDur, 0, 1);
-            const aPose = evalActionAttackPose(aa.moveId, uAA);
+            // heavy cuts: gather slowly, cut in an instant, hold on the follow-through, then recover. Impact stays at 0.40.
+            let poseU = uAA;
+            if (/^heavy_(overhead|horizontal)/.test(aa.moveId)) {
+                const keys = [[0, 0], [0.30, 0.23], [0.40, 0.41], [0.46, 0.53], [0.64, 0.61], [1, 1]];
+                const n = Math.max(1, keys.findIndex((k) => k[0] >= uAA)), a = keys[n - 1], c = keys[n] || keys[keys.length - 1];
+                poseU = a[1] + (c[1] - a[1]) * Math.min(1, (uAA - a[0]) / Math.max(1e-6, c[0] - a[0]));
+            }
+            aa.poseU = poseU;
+            const aPose = evalActionAttackPose(aa.moveId, poseU);
             aa.pose = aPose;
             aa.u = uAA;
             if (aPose.eventTag && !aa.firedEvents[aPose.eventTag]) {

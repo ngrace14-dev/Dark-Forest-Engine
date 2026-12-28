@@ -2824,10 +2824,10 @@ function reachTo(THREE, glbState, S, goal, elbowOut, axis, weight) {
 // The body throws the blade: weight goes back and the hips wind away, then they drive forward and round ahead of
 // the shoulders. Each key is [u, hip turn, shoulder turn on top, lean, hip drop, weight forward]; + turns to the left.
 const SWING_BODY = {
-    heavy_overhead_cleave: [[0, 0, 0, 0, 0, 0], [0.24, -0.42, -0.34, -0.30, -0.02, -0.14], [0.33, -0.10, -0.14, -0.08, 0.03, 0.02],
-        [0.42, 0.20, -0.20, 0.60, 0.17, 0.22], [0.60, 0.22, -0.18, 0.66, 0.19, 0.23], [0.78, 0.10, -0.08, 0.28, 0.09, 0.12], [1, 0, 0, 0, 0, 0]],
-    heavy_horizontal_sweep: [[0, 0, 0, 0, 0, 0], [0.26, -0.58, -0.48, -0.04, 0.06, -0.10], [0.34, -0.04, -0.34, 0.14, 0.12, 0.06],
-        [0.45, 0.40, 0.10, 0.22, 0.15, 0.17], [0.62, 0.62, 0.44, 0.22, 0.13, 0.18], [0.80, 0.24, 0.18, 0.10, 0.06, 0.07], [1, 0, 0, 0, 0, 0]]
+    heavy_overhead_cleave: [[0, 0, 0, 0, 0, 0], [0.24, -0.50, -0.42, -0.36, 0.00, -0.14], [0.33, -0.10, -0.14, -0.08, 0.03, 0.02],
+        [0.42, 0.20, -0.20, 0.74, 0.25, 0.24], [0.60, 0.22, -0.18, 0.80, 0.28, 0.25], [0.78, 0.10, -0.08, 0.28, 0.09, 0.12], [1, 0, 0, 0, 0, 0]],
+    heavy_horizontal_sweep: [[0, 0, 0, 0, 0, 0], [0.26, -0.70, -0.65, -0.04, 0.10, -0.12], [0.34, -0.04, -0.34, 0.14, 0.12, 0.06],
+        [0.45, 0.48, 0.20, 0.30, 0.22, 0.18], [0.62, 0.74, 0.60, 0.30, 0.20, 0.20], [0.80, 0.24, 0.18, 0.10, 0.06, 0.07], [1, 0, 0, 0, 0, 0]]
 };
 
 function swingBody(THREE, glbState, state) {
@@ -2835,12 +2835,12 @@ function swingBody(THREE, glbState, state) {
     const dt = glbState.dt || 1 / 60;
     let want = [0, 0, 0, 0, 0];
     if (keys) {
-        const u = aa.u || 0, n = Math.max(1, keys.findIndex((k) => k[0] >= u)), a = keys[n - 1], c = keys[n];
+        const u = aa.poseU ?? aa.u ?? 0, n = Math.max(1, keys.findIndex((k) => k[0] >= u)), a = keys[n - 1], c = keys[n];
         const t = THREE.MathUtils.smoothstep(u, a[0], c[0]);
         want = want.map((_, i) => a[i + 1] + (c[i + 1] - a[i + 1]) * t);
     }
     const now = glbState.swingBody || (glbState.swingBody = [0, 0, 0, 0, 0, 0]);
-    for (let i = 0; i < 5; i++) now[i] += (want[i] - now[i]) * (1 - Math.exp(-24 * dt));
+    for (let i = 0; i < 5; i++) now[i] += (want[i] - now[i]) * (1 - Math.exp(-34 * dt));
     // how much of the body this owns: all of it while cutting, handed back smoothly after
     const w = now[5] = THREE.MathUtils.clamp(now[5] + (keys ? dt * 9 : -dt * 5), 0, 1);
     if (w <= 0 || !b.hips || !b.lUpLeg || !b.rUpLeg) return;
