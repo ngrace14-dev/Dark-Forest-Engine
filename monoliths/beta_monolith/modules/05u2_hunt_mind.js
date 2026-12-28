@@ -20,13 +20,13 @@
 //   cell: 1.5                                        optional: how finely to search for a way round
 // After a step, mind.event is 'spotted', 'lost' or null.
 // }
-// Call mind.feed(seconds) after a kill, mind.hurt(x, z) when struck from somewhere, mind.learned(tactic) after you give it the slip.
+// Call mind.told(x, z) when a packmate says where the prey is, mind.feed(seconds) after a kill, mind.hurt(x, z) when struck from somewhere, mind.learned(tactic) after you give it the slip.
 const HuntMind = {
     // half angle (radians), share of the creature's sight range, how fast it becomes sure
     CONES: [[0.3, 1, 1.0], [0.75, 0.75, 1.25], [1.75, 0.4, 0.8], [Math.PI, 0.16, 2]],
     KINDS: {
         base: {
-            sight: 18, ear: 1, nose: 3, touch: 1.3,
+            sight: 18, ear: 1, nose: 3, touch: 1.3, smell: 0,
             certainty: 1.1,                 // meter gained per second at full strength
             forget: 0.22,                   // and lost per second with nothing to sense
             earOnly: 0.8,                   // noise alone never makes it sure
@@ -38,7 +38,7 @@ const HuntMind = {
         },
         wendigo: { sight: 15, certainty: 1.0 },
         berserker: { sight: 22, ear: 1.3, pace: { stalk: 2.6, near: 3.6, far: 6, investigate: 4, search: 3.2, chase: 7, lure: 7 }, pressure: null },
-        beast: { sight: 12, ear: 1.5, nose: 7, certainty: 1.6, search: { time: 9, radius: 10, shrink: 0.75, min: 2 } },
+        beast: { sight: 16, ear: 1.5, nose: 7, smell: 7, certainty: 1.6, search: { time: 9, radius: 10, shrink: 0.75, min: 2 } },
         guardian: { sight: 14, ear: 0.8, nose: 0, pace: { stalk: 1.4, near: 1.4, far: 1.4, investigate: 2, search: 1.8, chase: 2.7, lure: 2.7 }, pressure: null }
     },
 
@@ -68,7 +68,8 @@ const HuntMind = {
         const d = Math.hypot(bx - ax, bz - az) || 1, ox = -(bz - az) / d * wide, oz = (bx - ax) / d * wide;
         return !blocked(ax, az, bx, bz) && !blocked(ax + ox, az + oz, bx + ox, bz + oz) && !blocked(ax - ox, az - oz, bx - ox, bz - oz);
     },
-    // grid search (A*) from one point to another; the points to walk through, or null if there is no way.
+    // grid search (A*) from one point to another; the points to walk through. If the point itself cannot be reached (among
+    // roots, behind a sealed wall) the way leads as near to it as it can, and null means no nearer than here.
     // memo: an empty Map kept between calls while the walls stay put, so each step is only tested once
     route(ax, az, bx, bz, blocked, memo = null, cell = 1.5, pad = 24, limit = 6000) {
         // the grid is fixed to the world, so what was learned about it can be used again
@@ -99,15 +100,18 @@ const HuntMind = {
             if (!this.clear(ax, az, px(at), pz(at), blocked)) continue;
             cost.set(at, Math.hypot(px(at) - ax, pz(at) - az)); push([cost.get(at) + h(at), at]);
         }
+        const back = (end, last) => {
+            const way = last ? [last] : [];
+            for (let i = end; i !== undefined; i = from.get(i)) way.unshift({ x: px(i), z: pz(i) });
+            return way;
+        };
+        let near = null, nearH = Math.hypot(ax - bx, az - bz) - cell;
         for (let n = 0; open.length && n < limit; n++) {
             const [, at] = pop();
             if (done.has(at)) continue;
             done.add(at);
-            if (h(at) <= cell * 1.5 && this.clear(px(at), pz(at), bx, bz, blocked)) {
-                const way = [{ x: bx, z: bz }];
-                for (let i = at; i !== undefined; i = from.get(i)) way.unshift({ x: px(i), z: pz(i) });
-                return way;
-            }
+            if (h(at) <= cell * 1.5 && this.clear(px(at), pz(at), bx, bz, blocked)) return back(at, { x: bx, z: bz });
+            if (h(at) < nearH) { near = at; nearH = h(at); }
             const c = at % cols, r = Math.floor(at / cols);
             for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
                 if (c + dc < 0 || c + dc >= cols || r + dr < 0 || r + dr >= rows) continue;
@@ -116,7 +120,7 @@ const HuntMind = {
                 cost.set(to, g); from.set(to, at); push([g + h(to), to]);
             }
         }
-        return null;
+        return near === null ? null : back(near);
     },
 
     Mind: {
@@ -129,6 +133,13 @@ const HuntMind = {
         },
         feed(seconds) { this.fed = seconds; this.aware = 0; this.last = null; this.targetId = null; this.mode = 'feed'; },
         hurt(x, z) { this.aware = 1; this.last = { x, z }; this.quiet = 0; this.fed = 0; this.relief = 0; },
+
+        // word from a packmate
+        told(x, z) {
+            if (this.mode === 'chase') return;
+            this.last = { x, z }; this.aware = Math.max(this.aware, 0.6); this.quiet = 0; this.looking = 0;
+            if (this.mode === 'search') this.mode = 'investigate';
+        },
 
         // what one target gives away this instant: sure: how strongly by eye or touch; heard: by ear
         sense(body, t, blocked) {
@@ -144,6 +155,8 @@ const HuntMind = {
                 if (off <= half && d < far) sure = Math.max(sure, (0.35 + 0.65 * (1 - d / far)) * speed);
             }
             if (!wall && d < c.touch) sure = 4;
+            // a keen nose finds you close by whichever way it is facing, unless you are hidden from the eye altogether
+            if (c.smell && t.visible > 0 && d < c.smell * (0.4 + 0.6 * t.visible)) sure = Math.max(sure, 0.7);
             const carry = reach * (wall ? 0.5 : 1);
             const heard = d < carry ? 0.2 + 0.8 * (1 - d / carry) : 0;
             return { t, d, sure, heard };
@@ -227,7 +240,11 @@ const HuntMind = {
                 this.looking = (this.looking || 0) + dt;
                 // it stops to look before it walks over
                 if (this.aware < 0.55) return this.stand(Math.atan2(this.last.x - body.x, this.last.z - body.z));
-                if (this.looking < 14 && Math.hypot(this.last.x - body.x, this.last.z - body.z) > 1.2) return this.go(dt, body, this.last, c.pace.investigate, blocked, prey);
+                if (this.looking < 14 && Math.hypot(this.last.x - body.x, this.last.z - body.z) > 1.2) {
+                    const step = this.go(dt, body, this.last, c.pace.investigate, blocked, prey);
+                    // as near as it can get: close enough
+                    if (step.speed > 0 || this.looking < 0.5) return step;
+                }
                 this.startSearch();
             }
             if (this.mode === 'search') {
@@ -305,7 +322,8 @@ const HuntMind = {
                     this.routeAge = 0; this.routeTo = { x: goal.x, z: goal.z };
                 }
                 const way = this.route;
-                if (!way) { this.spot = null; return this.stand(Math.atan2(goal.x - body.x, goal.z - body.z)); }
+                const end = way && way[way.length - 1];
+                if (!way || (end !== goal && way.length < 2 && Math.hypot(end.x - body.x, end.z - body.z) < 0.5)) { this.spot = null; return this.stand(Math.atan2(goal.x - body.x, goal.z - body.z)); }
                 while (way.length > 1 && (Math.hypot(way[0].x - body.x, way[0].z - body.z) < 0.3 || HuntMind.clear(body.x, body.z, way[1].x, way[1].z, blocked))) way.shift();
                 next = way[0];
             } else { this.route = null; this.routeTo = null; }

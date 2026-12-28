@@ -42,6 +42,24 @@ const Hunters = {
         }
         return false;
     },
+    walk(ax, az, bx, bz) { return this.trunk(ax, az, bx, bz, 1); },
+    see(ax, az, bx, bz) { return this.trunk(ax, az, bx, bz, 0.6) || (typeof Stealth !== 'undefined' && Stealth.blocked(ax, az, bx, bz)); },
+    // nothing walks through a trunk: ease whatever has stepped into the roots back out
+    shove(o) {
+        const i = Math.floor(o.x / this.CELL), j = Math.floor(o.z / this.CELL);
+        for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const t of this.trees.get(`${a},${b}`) || []) {
+            const dx = o.x - t.x, dz = o.z - t.z, d = Math.hypot(dx, dz), r = t.r * 0.85;
+            if (d < r && d > 0.01) { o.x = t.x + dx / d * r; o.z = t.z + dz / d * r; }
+        }
+    },
+    // the scent: picked up where it passes near the nose, then followed on
+    sniff(h, x, z, reach) {
+        const fresh = this.marks.filter((m) => m.seq > h.sniffed);
+        if (!fresh.length) return;
+        const i = h.trail.length ? 0 : fresh.findIndex((m) => Math.hypot(m.x - x, m.z - z) < reach);
+        if (i < 0) return;
+        h.trail.push(...fresh.slice(i).map((m) => ({ x: m.x, z: m.z }))); h.sniffed = this.seq;
+    },
     // the far side of the trunks round a spot, seen from the hunter
     cover(body, spot) {
         const out = [];
@@ -86,12 +104,7 @@ const Hunters = {
         const targets = [me];
         if (Coop.hosting()) for (const p of Coop.peers()) if (p.hp > 0) targets.push({ id: `peer:${p.peerId}`, x: p.x, z: p.z, noise: 8, visible: 1, peer: p });
 
-        // the scent: picked up where it passes near the nose, then followed on
-        const fresh = this.marks.filter((m) => m.seq > h.sniffed);
-        if (!h.trail.length) {
-            const i = fresh.findIndex((m) => Math.hypot(m.x - t.x, m.z - t.z) < 15);
-            if (i >= 0) { h.trail = fresh.slice(i).map((m) => ({ x: m.x, z: m.z })); h.sniffed = this.seq; }
-        } else if (fresh.length) { h.trail.push(...fresh.map((m) => ({ x: m.x, z: m.z }))); h.sniffed = this.seq; }
+        this.sniff(h, t.x, t.z, 15);
 
         // the director: a rough idea of where you are when you are about, and otherwise its own ground
         const close = Math.hypot(px - t.x, pz - t.z) < 90;
@@ -100,8 +113,7 @@ const Hunters = {
             const a = mind.rand() * Math.PI * 2;
             h.area = close ? { x: px + Math.sin(a) * 22, z: pz + Math.cos(a) * 22 } : { x: t.homeX + Math.sin(a) * 14, z: t.homeZ + Math.cos(a) * 14 };
         }
-        const walk = (ax, az, bx, bz) => this.trunk(ax, az, bx, bz, 1);
-        const see = (ax, az, bx, bz) => this.trunk(ax, az, bx, bz, 0.6) || (typeof Stealth !== 'undefined' && Stealth.blocked(ax, az, bx, bz));
+        const walk = (ax, az, bx, bz) => this.walk(ax, az, bx, bz), see = (ax, az, bx, bz) => this.see(ax, az, bx, bz);
         const body = { x: t.x, z: t.z, heading: t.heading || 0 };
         const out = mind.step(dt, body, {
             targets, trail: h.trail, area: h.area, blocked: walk, sight: see, memo: this.memo, cell: 3,
@@ -126,8 +138,13 @@ const Hunters = {
     // the ? and ! over their heads, drawn with everyone else's
     watchers() {
         const STATE = { chase: 'ALERT', search: 'SEARCH', investigate: 'SUSPICIOUS' };
-        return [...this.minds.values()].filter((h) => h.t.active && !h.t.isKO)
+        const out = [...this.minds.values()].filter((h) => h.t.active && !h.t.isKO)
             .map((h) => ({ id: h.t.id, x: h.t.x, z: h.t.z, mind: { aware: h.mind.aware, state: STATE[h.mind.mode] || 'CALM' } }));
+        // wolves show their doubt and their searching; once they are on you there is no need
+        if (typeof Wolves !== 'undefined') Wolves.packs.forEach((p, i) => p.wolves.forEach((w, k) => {
+            if (w.hunt && !w.isKO && p.state !== 'hunt' && STATE[w.hunt.mind.mode]) out.push({ id: `wolf${i}.${k}`, x: w.x, z: w.z, mind: { aware: w.hunt.mind.aware, state: STATE[w.hunt.mind.mode] } });
+        }));
+        return out;
     }
 };
 if (typeof window !== 'undefined') window.Hunters = Hunters;
