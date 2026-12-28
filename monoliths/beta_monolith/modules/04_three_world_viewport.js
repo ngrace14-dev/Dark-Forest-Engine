@@ -1969,11 +1969,34 @@ const World3D = {
         }
     },
 
+    muzzleFlash() {
+        const gun = this.playerKinematics?.rig?.twoHandWeaponRoot;
+        if (!gun || !this.scene) return;
+        if (!this._muzzle) {
+            this._muzzle = new THREE.Mesh(new THREE.OctahedronGeometry(0.07), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+            this._muzzle.scale.set(1, 1, 2.2);
+            this.scene.add(this._muzzle);
+        }
+        gun.updateWorldMatrix(true, false);
+        gun.getWorldPosition(this._muzzle.position);
+        gun.getWorldQuaternion(this._muzzle.quaternion);
+        this._muzzle.position.add(new THREE.Vector3(0, 0.022, 0.82).applyQuaternion(this._muzzle.quaternion));
+        this._muzzle.userData.left = 0.06;
+        this._muzzle.visible = true;
+        this._shakeIntensity = Math.max(this._shakeIntensity || 0, 0.07);
+    },
+
     stepCombatFx(dt) {
         const fx = (typeof GameState !== 'undefined' && GameState.fxSettings) ? GameState.fxSettings : null;
         const active = Boolean(fx && fx.enabled);
         const c = this.playerKinematics?.state?.combo;
 
+        // a shot flashes at the muzzle; the spray of melee sparks belongs to blades
+        if (c?.lastImpactPos && c.kind === 'juicy_firearm') {
+            this.muzzleFlash();
+            c.lastImpactPos = null;
+        }
+        if (this._muzzle?.visible) { this._muzzle.userData.left -= dt; if (this._muzzle.userData.left <= 0) this._muzzle.visible = false; }
         if (c?.lastImpactPos) {
             this.triggerImpactVfx(c.lastImpactPos, c.hitDamage || 48);
             c.lastImpactPos = null;

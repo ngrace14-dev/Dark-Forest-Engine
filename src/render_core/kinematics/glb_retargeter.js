@@ -1818,9 +1818,40 @@ function plantFeet(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
     const free = !state.grounded || state.jumpPhase !== 'NONE' || state.vault?.active || state.parkour?.active || state.dodge?.active
-        || state.wallMove || state.isMounted || state.combo?.active || state.actionAttack?.active;
+        || state.wallMove || state.isMounted;
+    const striking = state.combo?.active || state.actionAttack?.active;
+    const u = state.actionAttack?.active ? state.actionAttack.u || 0 : state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : 0;
     const mem = glbState.plant || (glbState.plant = { l: {}, r: {}, still: 0 });
     if (free) { mem.l = {}; mem.r = {}; return; }
+    if (striking) {
+        // the step of a blow: the rear foot holds the ground while the lead foot picks up and travels
+        const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+        glbState.root.updateWorldMatrix(true, true);
+        const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+        const ahead = (S) => wp(b[S + 'Foot']).dot(fwd);
+        if (!mem.rear || u < mem.u) { mem.rear = ahead('l') < ahead('r') ? 'l' : 'r'; mem.pin = wp(b[mem.rear + 'Foot']); }
+        mem.u = u;
+        const lead = mem.rear === 'l' ? 'r' : 'l', lift = Math.sin(Math.PI * THREE.MathUtils.clamp((u - 0.20) / 0.30, 0, 1)) * 0.10;
+        for (const S of ['l', 'r']) {
+            const ankle = wp(b[S + 'Foot']);
+            if (S === lead) ankle.y += lift;
+            else {
+                const hold = 1 - THREE.MathUtils.smoothstep(u, 0.52, 0.80);
+                const gap = Math.hypot(mem.pin.x - ankle.x, mem.pin.z - ankle.z), most = gap > 0.55 ? 0.55 / gap : 1;
+                ankle.x += (mem.pin.x - ankle.x) * hold * most; ankle.z += (mem.pin.z - ankle.z) * hold * most;
+                mem[S] = { at: { x: ankle.x, z: ankle.z } };
+            }
+            const turn = b[S + 'Foot'].getWorldQuaternion(new THREE.Quaternion());
+            const hip = wp(b[S + 'UpLeg']), now = wp(b[S + 'Foot']);
+            const bend = wp(b[S + 'Leg']).sub(hip.add(now).multiplyScalar(0.5)).addScaledVector(fwd, 0.08);
+            twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], ankle, bend);
+            b[S + 'Foot'].quaternion.copy(b[S + 'Foot'].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn));
+            b[S + 'Foot'].updateWorldMatrix(false, true);
+        }
+        mem[lead] = {};
+        return;
+    }
+    mem.rear = null;
     const speed = Math.hypot(state.vel.x, state.vel.z), floor = (glbState.groundY ?? state.pos.y) + 0.09;
     mem.still = speed < 0.15 ? mem.still + dt : 0;
     const wp = (n) => n.getWorldPosition(new THREE.Vector3());
@@ -2966,7 +2997,7 @@ function clipWanted(glbState, state) {
     }
     const free = state.jumpPhase === 'NONE' && !state.dodge?.active && !state.vault?.active && !state.parkour?.active && !state.isMounted && !state.pickup?.active;
     if (free && state.magic?.active) return { move: 'cast', u: state.magic.u || (state.magic.time / Math.max(0.01, state.magic.duration)) };
-    const guard = free && (state.parry?.active || state.guardHold);
+    const guard = free && (state.parry?.active || state.guardHold) && !/crossbow|rifle/.test(state.weaponType || '');
     glbState.guardT = guard ? Math.min(1, (glbState.guardT || 0) + dt * 6) : 0;
     return guard ? { move: 'block', u: glbState.guardT } : null;
 }
@@ -3166,7 +3197,7 @@ function readyStance(THREE, glbState, state) {
     // the free hand comes up in front, ready
     if (/_2h|spear/.test(state.weaponType) || glbState.offHeld || !b.lUpperArm || !b.lHand) return;
     glbState.root.updateMatrixWorld(true);
-    const goal = wp(b.lUpperArm).addScaledVector(fwd, 0.27).addScaledVector(left, 0.13).addScaledVector(new THREE.Vector3(0, 1, 0), -0.22);
+    const goal = wp(b.lUpperArm).addScaledVector(fwd, 0.17).addScaledVector(left, 0.19).addScaledVector(new THREE.Vector3(0, 1, 0), -0.30);
     const pole = left.clone().multiplyScalar(0.7).add(new THREE.Vector3(0, -1, 0)).normalize();
     twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, wp(b.lHand).lerp(goal, w), pole);
 }
@@ -3186,7 +3217,13 @@ function guardOffHand(THREE, glbState, state) {
     const u = state.actionAttack?.active ? state.actionAttack.u || 0 : state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : 0;
     const pull = block || punch ? 0 : THREE.MathUtils.smoothstep(u, 0.30, 0.55) * (1 - THREE.MathUtils.smoothstep(u, 0.75, 1));
     for (const S of sides) {
-        const sgn = S === 'l' ? 1 : -1, high = block || punch;
+        const sgn = S === 'l' ? 1 : -1, high = punch || (block && weapon === 'unarmed');
+        // blocking with one weapon, the empty hand is drawn back by the ribs, well clear of the steel
+        if (block && !high) {
+            const back = wp(b.lUpperArm).addScaledVector(ahead, 0.04).addScaledVector(across, 0.15).addScaledVector(up, -0.36);
+            twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, wp(b.lHand).lerp(back, w), across.clone().multiplyScalar(0.8).addScaledVector(ahead, -0.6).normalize());
+            continue;
+        }
         const goal = wp(b[S + 'UpperArm'])
             .addScaledVector(ahead, high ? 0.27 : 0.28 - 0.18 * pull)
             .addScaledVector(across, sgn * (high ? (sides.length > 1 ? 0.0 : 0.05) : 0.11 + 0.08 * pull))
@@ -3222,9 +3259,79 @@ function seatClipWeapon(THREE, glbState, rig, state, held) {
         return;
     }
     if (!/_2h/.test(state.weaponType)) return;
-    const hilt = rig.pommelGrip2H ? wp(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15);
+    const hilt = /axe|hammer/.test(state.weaponType) ? held.position.clone().addScaledVector(axis, -0.17)
+        : rig.pommelGrip2H ? wp(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15);
     const out = left.clone().addScaledVector(fwd, 0.45).addScaledVector(up, -0.55).normalize();
     reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(hilt, glbState.clipW), out, axis, glbState.clipW);
+}
+
+// On guard the weapon is held where a fighter holds it. Posed before the clips play, so a cut or a block grows out
+// of this and settles back into it, never through the relaxed carry.
+function readyArms(THREE, glbState, rig, state) {
+    const b = glbState.bones, w = glbState.readyW || 0, type = state.weaponType || '';
+    const held = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible);
+    if (w < 0.01 || !held || state.swordIsSheathed || !glbState.grips || !b.rUpperArm || !b.rHand || !/sword|axe|dagger|hammer|mace|spear/.test(type)) return;
+    glbState.root.updateMatrixWorld(true);
+    const at = (n) => n.getWorldPosition(new THREE.Vector3());
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const spear = type === 'spear', heavy = /_2h/.test(type);
+    const chest = at(b.lUpperArm).add(at(b.rUpperArm)).multiplyScalar(0.5);
+    // [forward, to his left, down] from the right shoulder, or from between the shoulders when both hands are on it
+    const from = heavy ? chest : at(b.rUpperArm);
+    const [f, l, d] = spear ? [0.04, -0.06, 0.40] : heavy ? [0.30, -0.05, 0.34] : [0.30, -0.02, 0.28];
+    const goal = from.clone().addScaledVector(fwd, f).addScaledVector(left, l).addScaledVector(up, -d);
+    const pole = left.clone().multiplyScalar(-0.7).addScaledVector(up, -1).addScaledVector(fwd, spear ? -0.6 : 0).normalize();
+    twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(goal, w), pole);
+    const aim = (spear ? fwd.clone().addScaledVector(up, 0.16).addScaledVector(left, 0.22)
+        : fwd.clone().multiplyScalar(0.7).addScaledVector(up, heavy ? 0.8 : 0.7).addScaledVector(left, heavy ? 0.22 : 0.08)).normalize();
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), w));
+    axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    wrapHilt(THREE, glbState, 'r', axis, w);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+    if (!(spear || heavy) || !b.lHand) return;
+    const second = spear ? held.position.clone().addScaledVector(axis, 0.46)
+        : /axe|hammer/.test(type) ? held.position.clone().addScaledVector(axis, -0.17)
+            : (rig.pommelGrip2H ? at(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15));
+    const elbow = left.clone().addScaledVector(up, -0.8).addScaledVector(fwd, 0.2).normalize();
+    reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(second, w), elbow, axis, w);
+}
+
+// A crossbow or rifle is brought to the shoulder to shoot, and held there while the guard button is down.
+function aimRanged(THREE, glbState, rig, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60, held = rig.twoHandWeaponRoot;
+    const ranged = /crossbow|rifle/.test(state.weaponType || '') && held?.visible && !state.swordIsSheathed;
+    const busy = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active || state.isMounted || state.pickup?.active;
+    const trigger = ranged && !busy && (state.guardHold || state.parry?.active || state.combo?.active);
+    glbState.aimHold = trigger ? 0.7 : Math.max(0, (glbState.aimHold || 0) - dt);
+    const want = ranged && !busy && glbState.aimHold > 0 ? 1 : 0;
+    const w0 = glbState.aimW = ranged ? THREE.MathUtils.clamp((glbState.aimW || 0) + (want ? dt * 7 : -dt * 4), 0, 1) : 0;
+    const w = THREE.MathUtils.smoothstep(w0, 0, 1);
+    if (w < 0.01 || !glbState.grips || !b.rUpperArm || !b.lUpperArm || !b.rHand || !b.lHand) return;
+    glbState.root.updateMatrixWorld(true);
+    const at = (n) => n.getWorldPosition(new THREE.Vector3());
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    // left shoulder to the target, eyes still on it
+    const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
+    spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(up, -0.42 * w / spine.length)));
+    if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(up, 0.36 * w));
+    // the cheek comes down on the stock
+    if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(fwd, 0.16 * w).multiply(new THREE.Quaternion().setFromAxisAngle(left, 0.12 * w)));
+    glbState.root.updateMatrixWorld(true);
+    const kick = state.combo?.active ? Math.exp(-state.combo.time * 14) * Math.min(1, state.combo.time * 60) : 0;
+    const shoulder = at(b.rUpperArm);
+    const grip = shoulder.clone().addScaledVector(fwd, 0.25 - 0.05 * kick).addScaledVector(left, 0.07).addScaledVector(up, -0.01);
+    const aim = fwd.clone().addScaledVector(up, 0.16 * kick).normalize();
+    twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(grip, w), left.clone().multiplyScalar(-0.8).addScaledVector(up, -0.7).normalize());
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), w));
+    axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    wrapHilt(THREE, glbState, 'r', axis);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+    reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(held.position.clone().addScaledVector(axis, 0.30), w),
+        left.clone().multiplyScalar(0.35).addScaledVector(up, -1).normalize(), axis, w);
 }
 
 // Into a swing or a guard, out of it, or between two ways of carrying a weapon, the finished pose used to change in
@@ -3279,26 +3386,8 @@ function seatWeapon(THREE, glbState, rig, state) {
         seatClipWeapon(THREE, glbState, rig, state, held);
         return;
     }
-    // while he is still on guard a one-handed weapon stays up toward the threat instead of dropping to his boot
-    const guard = (glbState.readyW || 0) * (1 - (glbState.clipW || 0));
-    if (guard > 0.01 && held === rig.oneHandWeaponRoot && glbState.grips && !state.swordIsSheathed && b.rUpperArm && b.rHand) {
-        glbState.root.updateMatrixWorld(true);
-        const at = (n) => n.getWorldPosition(new THREE.Vector3());
-        const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
-        const left = new THREE.Vector3(fwd.z, 0, -fwd.x);
-        const goal = at(b.rUpperArm).addScaledVector(fwd, 0.30).addScaledVector(left, 0.04).addScaledVector(up, -0.28);
-        const pole = left.clone().multiplyScalar(-0.7).addScaledVector(up, -1).normalize();
-        twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(goal, guard), pole);
-        const aim = fwd.clone().multiplyScalar(0.7).addScaledVector(up, 0.7).addScaledVector(left, 0.15).normalize();
-        const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
-        held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), guard));
-        axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
-        wrapHilt(THREE, glbState, 'r', axis);
-        held.position.copy(gripPoint(THREE, glbState, 'r'));
-        held.updateMatrixWorld(true);
-    }
     // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
-    if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
+    if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !(glbState.aimW > 0) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
         glbState.root.updateMatrixWorld(true);
         const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
         wrapHilt(THREE, glbState, 'r', axis);
@@ -3390,6 +3479,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             swingBody(THREE, glbState, state);
             const off = rig.offHandRoot?.visible && state.offHandType !== 'scabbard' && bb.lHand ? rig.offHandRoot : null;
             const inHand = off ? (bb.lHand.updateWorldMatrix(true, false), bb.lHand.matrixWorld.clone().invert().multiply((off.updateMatrixWorld(true), off.matrixWorld))) : null;
+            readyArms(THREE, glbState, rig, state);
             if (playClip(THREE, glbState, state) && off) {
                 const at = bb.lHand.matrixWorld.clone().multiply(inHand), scale = new THREE.Vector3();
                 at.decompose(off.position, off.quaternion, scale);
@@ -3402,6 +3492,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             steadyHead(THREE, glbState, state);
             blendStances(THREE, glbState, state);
             plantFeet(THREE, glbState, state);
+            aimRanged(THREE, glbState, rig, state);
             seatWeapon(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);

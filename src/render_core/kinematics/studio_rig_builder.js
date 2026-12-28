@@ -952,7 +952,14 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rfBarrel.rotation.x = Math.PI / 2; rfBarrel.position.set(0, 0.022, 0.52);
     const rfMag = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.055), mats.boot);
     rfMag.position.set(0, -0.07, 0.22);
-    rifle.add(rfBody, rfBarrel, rfMag);
+    const rfStock = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.125, 0.17), mats.wood);
+    rfStock.position.set(0, -0.022, -0.21);
+    const rfFore = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.055, 0.22), mats.wood);
+    rfFore.position.set(0, -0.004, 0.33);
+    const rfSight = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.05), mats.boot);
+    rfSight.position.set(0, 0.055, 0.14);
+    rfBarrel.scale.set(1.5, 1, 1.5);
+    rifle.add(rfBody, rfBarrel, rfMag, rfStock, rfFore, rfSight);
     rig.twoHandWeaponRoot.add(rifle);
     rig.twoHandMeshes.rifle = rifle;
     const sword1h = new THREE.Group();
