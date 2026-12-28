@@ -3058,6 +3058,18 @@ function seatWeapon(THREE, glbState, rig, state) {
         seatClipWeapon(THREE, glbState, rig, state, held);
         return;
     }
+    // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
+    if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
+        glbState.root.updateMatrixWorld(true);
+        const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+        wrapHilt(THREE, glbState, 'r', axis);
+        held.position.copy(gripPoint(THREE, glbState, 'r'));
+        held.updateMatrixWorld(true);
+        const fore = held.position.clone().addScaledVector(axis, 0.24);
+        const up = new THREE.Vector3(0, 1, 0), left = up.clone().cross(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw))).normalize();
+        reachTo(THREE, glbState, 'l', fore, left.addScaledVector(up, -0.7).normalize(), axis, 1);
+        return;
+    }
     if (!held || state.swordIsSheathed || !glbState.grips || !/sword|axe|dagger/.test(state.weaponType)) { glbState.offGrip = glbState.cutW = glbState.midW = 0; glbState.lastTip = null; return; }
     glbState.root.updateMatrixWorld(true);
     const wp = (n) => n.getWorldPosition(new THREE.Vector3());

@@ -50,7 +50,7 @@ const SeeThrough = {
     scan(world) {
         const visit = (node) => {
             // whatever can bite must never thin out: you have to see it coming
-            if (node === world.playerMesh || node === world.seekerRing || node.userData.creature || this.PEOPLE.test(node.name)) return;
+            if (node === world.playerMesh || node === world.seekerRing || node.userData.creature || node.userData.held || this.PEOPLE.test(node.name)) return;
             if (node.isMesh && !node.isSkinnedMesh && node.geometry) {
                 if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
                 const box = node.geometry.boundingBox;

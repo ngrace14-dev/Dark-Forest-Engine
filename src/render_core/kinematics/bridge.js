@@ -408,6 +408,18 @@ export function createKinematicsController(THREE, opts = {}) {
         wp.edgeDir.set(0, 0, 0).addScaledVector(cr, sb.edgeR).addScaledVector(WORLD_UP, sb.edgeU).addScaledVector(cf, sb.edgeF).normalize();
     }
 
+    // walking about with a weapon that is not slung over the shoulder, with no fight going on
+    function isTravelCarry(weaponCfg, mob) {
+        const wp = state.weaponPhysics, type = state.weaponType;
+        if (weaponCfg.isUnarmed || type === 'unarmed' || (weaponCfg.isTwoHand && !/^(spear|crossbow|rifle)$/.test(type))) return false;
+        if (type === 'sword_1h' && state.offHandType === 'scabbard') return false;
+        const style = weaponCfg.isTwoHand ? state.twoHandCarryStyle : state.oneHandCarryStyle;
+        if (style === 'back_stowed' || style === 'stone_stance' || wp?._stanceExplicit || !mob.canUseMainHand) return false;
+        return !state.combo.active && state.combo.stanceBlend < 0.35 && !wp?.active && !wp?.guardActive && (wp?.guardBlend || 0) < 0.25
+            && !state.parry.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active)
+            && (state.autoBlockBlend || 0) < 0.02 && !state.biomech.active && !state.vault.active && !state.isMounted;
+    }
+
     function isWeightedWeaponActive() {
         const wp = state.weaponPhysics;
         if (!wp || !wp.enabled) return false;
@@ -3222,6 +3234,31 @@ export function createKinematicsController(THREE, opts = {}) {
             const outV = new THREE.Vector3(wp2.outerArmSwing[0], wp2.outerArmSwing[1], wp2.outerArmSwing[2]);
             rHandTarget.copy(shRelArm(inIsR ? inV : outV));
             lHandTarget.copy(shRelArm(inIsR ? outV : inV));
+        } else if (isTravelCarry(weaponCfg, mob)) {
+            // Out of a fight the arms swing as they do empty-handed, and the weapon rides in them the way it would be carried.
+            rHandTarget.copy(shRelArm(natArms.rHandRel));
+            lHandTarget.copy(shRelArm(natArms.lHandRel));
+            const dirW = (r, u, f) => new THREE.Vector3().addScaledVector(trueCharRight, r).addScaledVector(WORLD_UP, u).addScaledVector(charFwd, f).normalize();
+            const run = kClamp(runBlend, 0, 1);
+            let root = rig.oneHandWeaponRoot, blade;
+            if (!weaponCfg.isTwoHand) {
+                // point down and forward, clear of the leg; it levels off as he runs
+                rHandTarget.addScaledVector(charFwd, 0.05).addScaledVector(trueCharRight, 0.03);
+                blade = dirW(0.14, -0.62 + 0.40 * run, 0.77);
+            } else if (state.weaponType === 'spear') {
+                // trailed at the side in one hand, the other free to swing
+                root = rig.twoHandWeaponRoot;
+                rHandTarget.addScaledVector(charFwd, 0.04).addScaledVector(trueCharRight, 0.05);
+                blade = dirW(0.06, 0.16 - 0.10 * run, 0.98);
+            } else {
+                // crossbow and rifle at the low ready, both hands on
+                root = rig.twoHandWeaponRoot;
+                rHandTarget = shRelArm(new THREE.Vector3(0.15, -0.40 + Math.sin(animPhase * 2) * 0.012 * moveAmp, 0.20));
+                blade = dirW(-0.40, -0.30, 0.87);
+                lHandTarget = rHandTarget.clone().addScaledVector(blade, 0.24);
+            }
+            if (root.visible) { root.position.copy(rHandTarget); root.quaternion.setFromUnitVectors(LOCAL_FWD, blade); }
+            if (rig.offHandRoot.visible) { rig.offHandRoot.position.copy(lHandTarget); rig.offHandRoot.quaternion.copy(chestWorldQuat); }
         } else if (state.locomotionPostureStyle === 'anime' && speed > (weaponCfg.isTwoHand && isWeightedWeaponActive() ? 5.0 : 0.15) && !combo.active && !state.weaponPhysics?.active && !state.vault.active && !state.parry.active && !state.biomech.active && !state.guardHold && !state.autoBlockGuard.active && !(state.autoBlockEnabled && state.autoBlockThreat?.active) && (state.autoBlockBlend || 0) < 0.02) {
             const an = evalAnimeLocomotionPosture(state.weaponType, state.offHandType, runBlend, speed, animPhase);
             const shRatio = (kmArm.SHOULDER_HALF_WIDTH ?? 0.215) / 0.215;
