@@ -115,7 +115,7 @@ const Resources = {
         const skill = SkillEngine.getSkill(k.skill)?.points || 0;
         j.t += dt * (1 + skill / 120);
         j.swing -= dt;
-        if (j.swing <= 0 && j.n.kind !== 'herb') { j.swing = 1.5; World3D.playerKinematics?.triggerAction?.(); BetaSFX.carve(); World3D.triggerImpactVfx?.({ x: j.n.x, y: 0.8, z: j.n.z }, 6); }
+        if (j.swing <= 0 && j.n.kind !== 'herb') { j.swing = 1.5; World3D.playerKinematics?.triggerAction?.(); BetaSFX.carve(); Hunters.noise(j.n.x, j.n.z, 35); World3D.triggerImpactVfx?.({ x: j.n.x, y: 0.8, z: j.n.z }, 6); }
         if (j.t >= k.secs) {
             j.t = 0;
             const took = GameState.harvest[j.n.id] || (GameState.harvest[j.n.id] = { n: 0, day: GameState.day });

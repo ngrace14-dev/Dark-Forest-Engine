@@ -265,11 +265,16 @@ const CapitalRise = {
         const G = this.GRID, f = this.heights(), pos = new Float32Array(G.nx * G.nz * 3), road = new Float32Array(G.nx * G.nz), index = [];
         for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
             const k = j * G.nx + i, x = G.x0 + i * G.step, z = G.z0 + j * G.step;
-            pos.set([x, f[k] > 0.02 ? f[k] : -0.15, z], k * 3);
             road[k] = Math.min(12, this.nearRoad(x, z).d);
+            // and carries straight on out of the rock at its foot, the way carts have worn it
+            const [a, b] = [this.road()[0], this.road()[3]], len = Math.hypot(a.x - b.x, a.z - b.z) || 1, ox = (a.x - b.x) / len, oz = (a.z - b.z) / len;
+            const out = Math.max(0, Math.min(7, (x - a.x) * ox + (z - a.z) * oz));
+            road[k] = Math.min(road[k], Math.hypot(x - a.x - ox * out, z - a.z - oz * out));
+            // the track runs right down into the square, lying just proud of the paving
+            pos.set([x, f[k] > 0.02 ? Math.max(f[k], 0.06) : (road[k] < this.HALF + 0.8 ? 0.06 : -0.15), z], k * 3);
             if (i && j) {
                 const a = k - G.nx - 1, b = k - G.nx, c = k - 1;
-                if (Math.max(f[a], f[b], f[c], f[k]) > 0.02) index.push(a, c, b, b, c, k);
+                if (Math.max(f[a], f[b], f[c], f[k]) > 0.02 || Math.min(road[a], road[b], road[c], road[k]) < this.HALF) index.push(a, c, b, b, c, k);
             }
         }
         const geo = new THREE.BufferGeometry();
@@ -309,8 +314,10 @@ const CapitalRise = {
                         vec3 earth = hillLaid(uTrack, n, 7.0);
                         earth = mix(earth, vec3(dot(earth, vec3(0.3, 0.6, 0.1))), 0.55) * vec3(1.55, 1.34, 1.05);   // worn, dusty brown
                         earth *= 1.0 - 0.42 * (1.0 - smoothstep(0.18, 0.5, abs(vTrack - 1.15)));   // wheel ruts
-                        ground = mix(ground, earth, (1.0 - smoothstep(2.5, 3.9, edge)) * smoothstep(0.55, 0.8, n.y));
-                        ground = mix(vec3(dot(crag, vec3(0.33))) * 0.55, ground, smoothstep(0.05, 0.9, vHill.y));   // grimed stone where it meets the paving
+                        float onTrack = (1.0 - smoothstep(2.5, 3.9, edge)) * smoothstep(0.55, 0.8, n.y);
+                        ground = mix(ground, earth, onTrack);
+                        // grimed stone where the hill meets the paving, but not across the mouth of the track
+                        ground = mix(vec3(dot(crag, vec3(0.33))) * 0.55, ground, max(onTrack, smoothstep(0.05, 0.9, vHill.y)));
                         diffuseColor.rgb = ground;
                     }`);
         };

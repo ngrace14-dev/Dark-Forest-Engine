@@ -696,7 +696,8 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.victims = [];
         const w = this.wendigo, p = this.at(777);
         w.x = p.x; w.z = p.z; w.mesh.visible = true; w.leap = null; w.y = 0; w.spot = 0; w.feed = 0;
-        w.trail = [];
+        w.trail = []; w.mind = null; w.printed = w.bled = null;
+        this.paths = new Map();
         // two guests freeze beside the way; the rest scatter into the grounds
         const alive = this.guests.filter((g) => !g.down);
         this.runner = null;
@@ -712,48 +713,48 @@ body.df-in-opening #hud-root{visibility:hidden}
         });
     },
 
-    // it stalks the way you came, slowly, and stops to kill whoever it finds
-    STALK: 1.5,
+    // it stalks the way you came, slowly, and has to find you for itself (05u2_hunt_mind.js)
     stepHunt(dt) {
         const w = this.wendigo;
-        const trail = w.trail || (w.trail = []), last = trail[trail.length - 1];
-        if (!last || Math.hypot(GameState.x - last.x, GameState.z - last.z) > 1.2) trail.push({ x: GameState.x, z: GameState.z });
+        const mind = w.mind || (w.mind = HuntMind.create('wendigo'));
+        const trail = w.trail || (w.trail = []);
+        // your footprints and your companion's blood are what it has to go on
+        const mark = (x, z, key) => { const last = w[key]; if (!last || Math.hypot(x - last.x, z - last.z) > 1.2) trail.push(w[key] = { x, z }); };
+        mark(GameState.x, GameState.z, 'printed');
+        if (this.bleeding && this.companion && Math.hypot(this.companion.actor.x - GameState.x, this.companion.actor.z - GameState.z) < 7) mark(this.companion.actor.x, this.companion.actor.z, 'bled');
         this.grace = Math.max(0, (this.grace || 0) - dt);
         this.stepRunner();
         const d = Math.hypot(GameState.x - w.x, GameState.z - w.z);
-        if (w.feed > 0) {
-            w.feed -= dt;
-            w.spot = 0;
-            if (d < 2.5) this.caught();
-            return;
+        if (w.feed > 0) w.feed -= dt;
+        const targets = [];
+        if (this.grace <= 0) {
+            targets.push(HuntMind.playerTarget());
+            // someone else, close and in the open, is easier meat than you
+            this.prey.forEach((f, i) => { if (!f.down) targets.push({ id: `guest${i}`, x: f.actor.x, z: f.actor.z, noise: 0, visible: 0, lure: f === this.runner ? 18 : 7, ref: f }); });
         }
-        // someone else, close and in the open, is easier meat than you
-        const near = (f) => Math.hypot(f.actor.x - w.x, f.actor.z - w.z);
-        const meat = this.prey.find((f) => !f.down && near(f) < (f === this.runner ? 18 : 7));
-        if (meat && this.grace <= 0) {
-            w.spot = 0;
-            this.moveWendigo(meat.actor.x, meat.actor.z, 4.5, dt);
-            if (near(meat) < 1.6) this.kill(meat);
-            return;
+        const walls = (ax, az, bx, bz) => this.hidden(ax, az, bx, bz);
+        const was = mind.mode;
+        const out = mind.step(dt, w, { targets, trail: this.grace > 0 ? null : trail, blocked: walls, memo: this.paths });
+        if (out.speed > 0) this.moveWendigo(out.x, out.z, out.speed, dt);
+        else w.heading += Math.atan2(Math.sin(out.face - w.heading), Math.cos(out.face - w.heading)) * Math.min(1, dt * 6);
+        // for the look of it: how sure it is
+        w.spot = out.mode === 'chase' ? 2 : 0;
+        if (out.mode !== was) {
+            if (out.mode === 'chase') { this.say('Companion', '"It sees you. Get behind a hedge!"', 2); this.sound('scream'); }
+            else if (out.mode === 'investigate') this.say('Companion', '"Hold still. It heard something."', 2);
+            else if (out.mode === 'search' && was === 'chase') this.say('Companion', '"It lost you. Stay low and move."', 2.5);
         }
-        const sight = this.grace > 0 ? 0 : (GameState._crouched ? 6 : 15);
-        if (d < sight && !this.hidden(w.x, w.z, GameState.x, GameState.z)) {
-            if (!w.spot) { this.say('Companion', '"It sees you. Get behind a hedge!"', 2); this.sound('scream'); }
-            w.spot += dt;
-            w.heading = Math.atan2(GameState.x - w.x, GameState.z - w.z);
-            if (w.spot > 1.6) { this.moveWendigo(GameState.x, GameState.z, 4.5, dt); if (d < 2) this.caught(); }
-        } else {
-            w.spot = 0;
-            // it stops now and then to search
-            if (this.grace > 0 || (this.t % 9) > 7) w.heading += Math.cos(this.t * 2.2) * 1.4 * dt;
-            else if (trail.length && this.moveWendigo(trail[0].x, trail[0].z, d > 20 ? 4 : d > 11 ? 2.4 : this.STALK, dt) < 0.3) trail.shift();
-        }
+        if (out.mode === 'lure') {
+            const meat = out.target.ref;
+            if (Math.hypot(meat.actor.x - w.x, meat.actor.z - w.z) < 1.6) this.kill(meat);
+        } else if ((out.mode === 'chase' && d < 2) || (out.mode === 'feed' && d < 2.5)) this.caught();
     },
 
     kill(f) {
         const w = this.wendigo;
         f.down = true; f.goal = null;
         w.feed = 7;
+        w.mind?.feed(7);
         this.sound('scream'); this.after(0.4, () => this.sound('thump'));
         // the first time, you cannot help looking: the view swings to it and back
         if (!this.said.has('look')) {
@@ -992,7 +993,8 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.phase = 'fight';
         w.hp ??= 100;
         this.wounds ??= 0;
-        w.swipe = 0; w.recover = 0.6; w.stun = 0; w.leap = null; w.y = 0; w.spot = 0;
+        w.swipe = 0; w.recover = 0.6; w.stun = 0; w.leap = null; w.y = 0; w.spot = 0; w.feed = 0;
+        w.mind?.hurt(GameState.x, GameState.z);
         this.companion.goal = null;
         this.sound('scream');
         this.goal('Cut it down to half its strength, or run');

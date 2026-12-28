@@ -168,6 +168,7 @@ function dodgeNow(buffered = false) {
     if (!kind) { if (!buffered) GameState._dodgeBuffer = 0.3; return false; }
     if (wish !== null) GameState.heading = wish;
     GameState._dodgeBuffer = 0;
+    if (typeof Combat !== 'undefined') Combat.dodged();
     spendStamina(18, 0.60);
     BetaSFX.playSwing?.(1.35, true);
     return true;
@@ -279,12 +280,17 @@ function castPlayerSpell(spellId = null) {
     if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
     const targetId = spellId || ld.activeSpellId || 'stroke';
     const check = ItemAndMagicCatalog.canCastSpell(ld, targetId);
-    if (!check.ok) { BetaUI.toast(check.reason); return check; }
+    if (typeof Combat !== 'undefined' && Combat.holdSpell(targetId, check)) return { ok: true, buffered: true };
+    if (!check.ok) {
+        if (check.spell && check.cooldown === undefined && typeof HudJuice !== 'undefined') HudJuice.refused();
+        BetaUI.toast(check.reason); return check;
+    }
     const sp = check.spell;
     if (sp.id === 'weave_blue' || sp.id === 'weave_purple') {
         const res = typeof World3D !== 'undefined' ? World3D.spawnWeavePortal?.(sp.id === 'weave_blue' ? 'BLUE_TAVERN' : 'PURPLE_POCKET') : null;
         if (!res?.ok) { BetaUI.toast(res?.reason || 'Weave Portal locked.'); return { ok: false, reason: res?.reason }; }
         ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, { x: GameState.x, z: GameState.z });
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         BetaSFX?.playSpellCast?.(sp.school);
         BetaUI.toast(`${sp.icon} Cast ${sp.name}! Press [E] to interact.`);
@@ -293,6 +299,7 @@ function castPlayerSpell(spellId = null) {
     }
     const spent = ItemAndMagicCatalog.consumeSpellCast(ld, sp.id);
     if (!spent.ok) { BetaUI.toast(spent.reason); return spent; }
+    const from = { x: GameState.x, z: GameState.z };
     if (sp.id === 'shadow_blink') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         GameState.x = Math.max(-WORLD_SCALE.WORLD_ROAM_LIMIT, Math.min(WORLD_SCALE.WORLD_ROAM_LIMIT, GameState.x + (Math.sin(GameState.heading) * 12) / TileGrid5x5.roadStretch(GameState.x, GameState.z)));
@@ -303,13 +310,16 @@ function castPlayerSpell(spellId = null) {
             GameState.x = bPos.x; GameState.z = bPos.z;
         }
         BetaSFX?.blink?.();
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, from);
         BetaUI.toast(`${sp.icon} ${sp.name} executed!`);
     } else if (sp.id === 'sensory_void') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id, { loop: false });
         toggleSensoryVoid();
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, from);
     } else if (sp.id === 'illumination') {
         World3D?.playerKinematics?.triggerMagicCast?.(sp.id);
         BetaSFX?.playSpellCast?.(sp.school);
+        if (typeof FXDirector !== 'undefined') FXDirector.flourish?.(sp.id, from);
         BetaUI.toast(ld.illuminationActive ? '💡 Runic Illumination Aura: ACTIVE (Dagaz Wisp Lit)' : '💡 Runic Illumination Aura: DISMISSED');
     } else {
         const castRes = World3D?.castMagicSpell?.(sp) || { ok: true, hits: 0 };
@@ -346,11 +356,17 @@ function toggleMasterMenu(section = null) {
 
 function executeBetaStrikeHit(comboStep = 1) {
     if (typeof Stealth !== 'undefined' && Stealth.takedown()) return true;
+    if (typeof Leafborn !== 'undefined') {
+        const ld1 = ensurePlayerLoadout();
+        const hit = typeof ItemAndMagicCatalog !== 'undefined' && ld1 ? ItemAndMagicCatalog.computeWeaponDamage(ld1, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
+        if (Leafborn.strike(GameState.x, GameState.z, GameState.heading, Math.round(hit * Leafborn.power() * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+    }
     if (typeof Wolves !== 'undefined') {
         const ld0 = ensurePlayerLoadout();
         const wd = typeof ItemAndMagicCatalog !== 'undefined' && ld0 ? ItemAndMagicCatalog.computeWeaponDamage(ld0, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
-        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
+        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
         if (w) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+        if (typeof Bears !== 'undefined' && Bears.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
         const sn = typeof Snakes !== 'undefined' ? Snakes.strike(GameState.x, GameState.z, GameState.heading, wd) : null;
         if (sn) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1); return true; }
     }
@@ -430,6 +446,19 @@ function handleBetaStrike() {
     const swing = pk?.getSwing?.();
     // a press in the last part of a swing is remembered and thrown as soon as she is free
     if (swing && !combo?.active && swing.duration - swing.time < 0.45) GameState._bufferedStrike = 0.5;
+    // a press once the cut has landed carries straight into the next one; the third is the finisher
+    const aa = pk?.state?.actionAttack;
+    if (aa?.active && !combo?.active && pk.state.weaponType === 'sword_2h' && /heavy_(overhead|horizontal)/.test(aa.moveId) && aa.u >= 0.44) {
+        const next = (pk.state.chainCuts || 1) + 1, chainCost = getSwingStaminaCost(next);
+        if (!canSpendStamina(chainCost)) { BetaUI.toast('Out of Stamina — cannot chain strike!'); return false; }
+        const chained = World3D.triggerPlayerAttack();
+        if (!chained) return false;
+        spendStamina(chainCost, 0.60);
+        const swingNow = pk.getSwing?.();
+        GameState._attackLockTimer = (swingNow?.duration || 1) + 0.14; GameState._bufferedStrike = 0;
+        GameState._lastComboStep = swingNow?.step || 1; GameState._pendingStrikeHit = { step: next, fired: false };
+        return true;
+    }
     if ((GameState._attackLockTimer || 0) > 0 || combo?.active) {
         if (combo?.active && combo.step < 3 && !combo.queuedNext) {
             const nextCost = getSwingStaminaCost(combo.step + 1);
@@ -470,6 +499,7 @@ function handleBetaInteract() {
     if (Opening.active) return Opening.interact();
     if (Vitals.out()) return;
     if (Feral.eat()) return;
+    if (Woods.interact()) return;
     if (typeof Resources !== 'undefined' && Resources.start()) return;
     const cart = Fuel.cartAt(GameState.x, GameState.z);
     if (cart && Raid.open({ cart })) return;
@@ -760,6 +790,8 @@ function stepGroundMotion(tvx, tvz, dt) {
 function stepSimulation(dt) {
     if (Raid.held() && !Opening.active) return;   // nothing moves for a prisoner but the days
     Raid.observe(dt);
+    // spell effects run on through a hit-stop, slowed almost to a halt, which is what gives a blow its weight
+    if (typeof SpellFX !== 'undefined') SpellFX.step(World3D?._hitStopTimer > 0 ? dt * 0.15 : dt);
     if (typeof World3D !== 'undefined' && World3D._hitStopTimer > 0) {
         World3D._hitStopTimer = Math.max(0, World3D._hitStopTimer - dt);
         return;
@@ -773,6 +805,18 @@ function stepSimulation(dt) {
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
+    if (typeof Combat !== 'undefined') Combat.step(dt);
+    if (typeof HudJuice !== 'undefined') HudJuice.step();
+    if (typeof HuntTricks !== 'undefined') HuntTricks.step(dt);
+    if (typeof HuntHide !== 'undefined') HuntHide.step(dt);
+    if (typeof HuntSound !== 'undefined') HuntSound.step(dt);
+    if (typeof HuntCharm !== 'undefined') HuntCharm.step(dt);
+    if (typeof HuntDirector !== 'undefined') HuntDirector.step(dt);
+    if (typeof HuntControl !== 'undefined') HuntControl.step(dt);
+    if (typeof Leafborn !== 'undefined') Leafborn.step(dt, GameState.x, GameState.z);
+    if (typeof Bears !== 'undefined') Bears.step(dt);
+    if (typeof HuntNeeds !== 'undefined') HuntNeeds.step(GameState.x, GameState.z);
+    if (typeof WendigoLore !== 'undefined') WendigoLore.step(dt);
     if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
     if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
 
@@ -821,9 +865,12 @@ function stepSimulation(dt) {
         if (keys['KeyS'] || keys['ArrowDown']) fwdIn -= 1;
         if (keys['KeyD'] || keys['ArrowRight']) rightIn += 1;
         if (keys['KeyA'] || keys['ArrowLeft']) rightIn -= 1;
+        // a stick pushed part way walks; keys and a full push run
+        let paceMult = 1;
         if (fwdIn === 0 && rightIn === 0 && (betaGamepadState.x !== 0 || betaGamepadState.z !== 0)) {
             rightIn = betaGamepadState.x;
             fwdIn = -betaGamepadState.z;
+            paceMult = Math.max(0.42, Math.min(1, (Math.hypot(rightIn, fwdIn) - 0.2) / 0.65));
         }
         const basis = (typeof World3D !== 'undefined' && World3D.getCameraMoveBasis)
             ? World3D.getCameraMoveBasis()
@@ -858,7 +905,7 @@ function stepSimulation(dt) {
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
             // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
-            const spd = (sprint > 1 ? 6.6 : 3.6) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (GameState._crouched && !canSprint ? 0.55 : 1);
+            const spd = (sprint > 1 ? 6.6 : 3.6 * paceMult) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (GameState._crouched && !canSprint ? 0.55 : 1);
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;
@@ -869,8 +916,11 @@ function stepSimulation(dt) {
             if (GameState.onGround) {
                 stepGroundMotion((ix / mag) * spd, (iz / mag) * spd, dt);
             } else {
-                GameState.vx += (ix / mag) * 18 * dt;
-                GameState.vz += (iz / mag) * 18 * dt;
+                const top = Math.max(spd, Math.hypot(GameState.vx || 0, GameState.vz || 0));
+                GameState.vx = (GameState.vx || 0) + (ix / mag) * 18 * dt;
+                GameState.vz = (GameState.vz || 0) + (iz / mag) * 18 * dt;
+                const now = Math.hypot(GameState.vx, GameState.vz);
+                if (now > top) { GameState.vx *= top / now; GameState.vz *= top / now; }
             }
             SkillEngine.evolveInField('SURVIVAL', 0.08 * dt);
             const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
@@ -899,6 +949,7 @@ function stepSimulation(dt) {
             GameState.vz = Math.cos(GameState.heading) * dashSpd;
         }
         if (mag === 0 && GameState.onGround && !(GameState._dashTimer > 0)) stepGroundMotion(0, 0, dt);
+        if (typeof Combat !== 'undefined') Combat.lunge(dt);
         if (typeof World3D !== 'undefined' && World3D.resolveSolidCollisions) {
             const gPos = { x: GameState.x, y: prevWorldY, z: GameState.z };
             const gVel = { x: GameState.vx || 0, z: GameState.vz || 0 };
@@ -911,9 +962,18 @@ function stepSimulation(dt) {
         const dFloorInit = curFloorY - prevFloorY;
         if (GameState.onGround) {
             if (dFloorInit > 0.55) {
-                GameState.x = prevX; GameState.z = prevZ;
-                GameState.vx = 0; GameState.vz = 0;
-                curFloorY = prevFloorY;
+                // too high to step: keep whichever part of the move runs along the face of it
+                const toX = GameState.x, toZ = GameState.z;
+                const along = [[toX, prevZ], [prevX, toZ]].find(([ax, az]) => Math.hypot(ax - prevX, az - prevZ) > 0.001 && stepSampleY(ax, az, prevWorldY) - prevFloorY <= 0.55);
+                if (along) {
+                    [GameState.x, GameState.z] = along;
+                    if (along[0] === prevX) GameState.vx = 0; else GameState.vz = 0;
+                    curFloorY = stepSampleY(GameState.x, GameState.z, prevWorldY);
+                } else {
+                    GameState.x = prevX; GameState.z = prevZ;
+                    GameState.vx = 0; GameState.vz = 0;
+                    curFloorY = prevFloorY;
+                }
             } else if (dFloorInit > 0.04) {
                 GameState._stepVisualOffset = (GameState._stepVisualOffset || 0) - dFloorInit;
             } else if (dFloorInit < -0.14) {
@@ -945,11 +1005,11 @@ function stepSimulation(dt) {
             const velObj = { x: GameState.vx || 0, y: GameState.vy || 0, z: GameState.vz || 0 };
             if (GameState.onWall) {
                 WallRunEngine.applyWallRunVelocity(velObj, GameState.wallNormal, dt);
-                GameState.wallTilt += (GameState.wallSide * 0.22 - (GameState.wallTilt || 0)) * Math.min(1, 10 * dt);
+                GameState.wallTilt += (GameState.wallSide * 0.22 - (GameState.wallTilt || 0)) * (1 - Math.exp(-10 * dt));
             } else if (!GameState.onGround) {
-                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 8 * dt);
+                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * (1 - Math.exp(-8 * dt));
             } else {
-                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * Math.min(1, 12 * dt);
+                GameState.wallTilt += (0 - (GameState.wallTilt || 0)) * (1 - Math.exp(-12 * dt));
             }
 
             let wallJumped = false;
@@ -1001,7 +1061,7 @@ function stepSimulation(dt) {
                 for (const je of jOut.events) {
                     if (je.kind === 'jump') { spendStamina(10, 0.50); BetaSFX.playSwing?.(1.25, true); if (typeof World3D !== 'undefined') World3D.playerKinematics?.triggerJump?.(); }
                     else if (je.kind === 'doubleJump') { spendStamina(10, 0.50); BetaSFX.playDoubleJump?.(); if (typeof World3D !== 'undefined') { World3D.playerKinematics?.triggerJump?.(); World3D.spawnJumpPuffRing?.(); } }
-                    else if (je.kind === 'land') { if (je.impact > 0.5) landingRoll(); BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
+                    else if (je.kind === 'land') { if (typeof Combat !== 'undefined') Combat.landed(je.impact * 1.6); if (je.impact > 0.5) landingRoll(); BetaSFX.playLandImpact?.(je.impact); if (typeof World3D !== 'undefined' && fx.shakeEnabled) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, je.impact * 0.14); }
                 }
             } else {
                 if (!GameState.onGround && !GameState.onWall) velObj.y -= WallRunEngine.DEFAULTS.gravity * dt;

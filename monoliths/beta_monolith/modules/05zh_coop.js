@@ -41,7 +41,7 @@ const Coop = {
         const r = (v) => Math.round(v * 100) / 100;
         return {
             clock: GameState.clock, day: GameState.day,
-            packs: Wolves.packs.map((p) => ({ state: p.state, howl: r(p.howl || 0), wolves: p.wolves.map((w) => [r(w.x), r(w.z), r(w.heading), r(w.speed), r(w.hp), w.isKO ? 1 : 0, w.lunge ? r(w.lunge.t) : -1, w.alpha ? 1 : 0, w.maxHp, r(w.scale)]) })),
+            packs: Wolves.packs.map((p) => ({ state: p.state, stage: p.stage, howl: r(p.howl || 0), wolves: p.wolves.map((w) => [r(w.x), r(w.z), r(w.heading), r(w.speed), r(w.hp), w.isKO ? 1 : 0, w.lunge ? r(w.lunge.t) : -1, w.alpha ? 1 : 0, w.maxHp, r(w.scale)]) })),
             snakes: Snakes.list.map((s) => ({ kind: s.kind, name: s.name, x: r(s.x), z: r(s.z), heading: r(s.heading), hp: r(s.hp), isKO: s.isKO, state: s.state, coil: r(s.coil), lift: r(s.lift || 0), t: r(s.t) })),
             threats: HostileThreatsSystem.threats.filter((t) => t.kind === 'WENDIGO').map((t) => ({ id: t.id, x: r(t.x), z: r(t.z), hp: r(t.hp), isKO: t.isKO, active: t.active }))
         };
@@ -52,10 +52,10 @@ const Coop = {
         while (Wolves.packs.length > w.packs.length) for (const o of Wolves.packs.pop().wolves) if (o.rig) World3D.scene.remove(o.rig.root);
         w.packs.forEach((from, i) => {
             const pack = Wolves.packs[i] || (Wolves.packs[i] = { wolves: [], den: { x: 0, z: 0 }, goal: { x: 0, z: 0 } });
-            pack.state = from.state; pack.howl = from.howl;
+            pack.state = from.state; pack.stage = from.stage; pack.howl = from.howl;
             from.wolves.forEach(([x, z, heading, speed, hp, ko, lunge, alpha, maxHp, scale], k) => {
                 let o = pack.wolves[k];
-                if (!o) o = pack.wolves[k] = { pack, x, z, heading, gait: k * 0.21, down: 0, rest: 0, rig: null, name: alpha ? 'Dire Wolf Pack-Leader' : 'Dire Wolf' };
+                if (!o) o = pack.wolves[k] = { pack, x, z, heading, gait: k * 0.21, down: 0, rest: 0, rig: null, name: alpha ? 'Dire Wolf Father' : k === 1 ? 'Dire Wolf Mother' : 'Dire Wolf', parent: k < 2 };
                 Object.assign(o, { to: [x, z, heading], speed, hp, isKO: Boolean(ko), alpha: Boolean(alpha), maxHp, scale, lunge: lunge < 0 ? null : { t: lunge } });
             });
         });
@@ -89,7 +89,8 @@ const Coop = {
     blow(kind, id, dmg) { this.send('HIT', { kind, id, dmg }); },
 
     receive(from, kind, m) {
-        if (kind === 'WORLD' && this.guest()) {
+        if (kind === 'CAST') { if (typeof FXDirector !== 'undefined') FXDirector.remote(m); }
+        else if (kind === 'WORLD' && this.guest()) {
             if (!this.hostId) { this.hostId = from; BetaUI.toast('Joined the host\'s world.'); }
             if (from === this.hostId) { this.seenHost = Date.now(); this.apply(m); }
         } else if (kind === 'HIT' && this.hosting()) this.struck(from, m);
@@ -104,6 +105,7 @@ const Coop = {
                 const bag = GameState.materials || (GameState.materials = {});
                 bag.pelt = (bag.pelt || 0) + m.pelt; bag.meat = (bag.meat || 0) + m.meat;
                 BetaUI.toast(`${m.name} falls.`);
+                if (m.type !== 'threat') Woods.slain(m.type, m.which);
             }
         }
     },
@@ -118,7 +120,7 @@ const Coop = {
             foe.hp = Math.max(0, foe.hp - dmg);
             if (foe.hp <= 0) { foe.isKO = true; foe.active = false; Chronicle.note('slain', { name: foe.name }); }
         }
-        if (foe.isKO) this.send('REWARD', { to: from, name: foe.name, tallies: kind === 'threat' ? 22 : foe.alpha ? 9 : 3, pelt: kind === 'wolf' ? 1 : 0, meat: kind === 'wolf' ? 2 : 0 });
+        if (foe.isKO) this.send('REWARD', { to: from, name: foe.name, type: kind, which: kind === 'wolf' ? id[0] : foe.kind, tallies: kind === 'threat' ? 22 : foe.alpha ? 9 : 3, pelt: kind === 'wolf' ? 1 : 0, meat: kind === 'wolf' ? 2 : 0 });
     },
 
     step(dt) {

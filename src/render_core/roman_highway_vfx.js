@@ -134,13 +134,13 @@ export function buildRunicTextureMapsFromImage(THREE, img, opts = {}) {
                 bd[i] = bd[i + 1] = bd[i + 2] = relief;
                 bd[i + 3] = 255;
 
-                // Isolate cyan glowing runic conduits without lighting up neutral stone or gold eagles
-                const cyanDelta = Math.min(g, b) - r * 1.15;
-                if (b > 95 && cyanDelta > 18) {
-                    const glow = Math.min(1.0, (cyanDelta - 18) / 75);
-                    ed[i]     = Math.round(r * 0.25 * glow);
-                    ed[i + 1] = Math.round(Math.min(255, g * 1.05 * glow));
-                    ed[i + 2] = Math.round(Math.min(255, b * 1.10 * glow));
+                // Isolate the ember-lit runic conduits without lighting up neutral stone
+                const warmDelta = r - b * 1.6;
+                if (r > 120 && warmDelta > 40) {
+                    const glow = Math.min(1.0, (warmDelta - 40) / 90);
+                    ed[i]     = Math.round(Math.min(255, r * 1.05 * glow));
+                    ed[i + 1] = Math.round(g * 0.85 * glow);
+                    ed[i + 2] = Math.round(b * 0.25 * glow);
                 } else {
                     ed[i] = ed[i + 1] = ed[i + 2] = 0;
                 }
@@ -655,7 +655,7 @@ export function applyRunicSurfaceMaps(THREE, matsBundle, state) {
         matsBundle.summaCrusta.map = active?.diffTex || null;
         matsBundle.summaCrusta.bumpMap = active?.bumpTex || active?.diffTex || null;
         matsBundle.summaCrusta.bumpScale = 0.055;
-        matsBundle.summaCrusta.emissive.setHex(0x0ea5e9);
+        matsBundle.summaCrusta.emissive.setHex(0xff9a4a);
         matsBundle.summaCrusta.emissiveMap = active?.emissiveTex || null;
         matsBundle.summaCrusta.emissiveIntensity = (active?.diffTex && !active?.emissiveTex) ? 0.14 : 1.15;
     } else {
@@ -685,7 +685,7 @@ export function createRomanHighwayMaterialBundle(THREE, state, onAsyncTextureRea
         map: activeTex?.diffTex || null,
         bumpMap: activeTex?.bumpTex || null,
         bumpScale: isRunic ? 0.055 : 0.065,
-        emissive: isRunic ? new THREE.Color(0x0ea5e9) : new THREE.Color(0x000000),
+        emissive: isRunic ? new THREE.Color(0xff9a4a) : new THREE.Color(0x000000),
         emissiveMap: stripTex?.emissiveTex || null,
         emissiveIntensity: isRunic ? 1.15 : 0.0,
         color: activeTex?.diffTex ? 0xffffff : 0x3f434a,

@@ -283,11 +283,11 @@ export function createMapleAutumnSystem(THREE, scene, opts = {}) {
 
         const embers = [];
         const embMat = new THREE.MeshBasicMaterial({ color: MAPLE_AUTUMN_PALETTE.gold, transparent: true, opacity: 0.9, blending: addBlend, side: THREE.DoubleSide, depthWrite: false });
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < 120; i++) {
             const m = new THREE.Mesh(leafGeo, embMat);
             m.scale.setScalar(1.1);
             grp.add(m);
-            embers.push({ m, ang: (i / 30) * Math.PI * 2 * 3, h: (i / 30) * 3.4, rad: 0.45 + (i / 30) * 1.45 });
+            embers.push({ m, ang: (i / 120) * Math.PI * 2 * 7, h: (i / 120) * 3.4, rad: 0.45 + (i / 120) * 1.45 });
         }
         grp.add(floorRing, pillar, vortexBowl, rimSmoke);
 
@@ -299,13 +299,13 @@ export function createMapleAutumnSystem(THREE, scene, opts = {}) {
                 floorRing.scale.setScalar((0.5 + grow * 1.2) * beat);
                 floorMat.opacity = grow * 0.85;
                 pillar.scale.set(grow * 0.9, grow, grow * 0.9);
-                pillarMat.opacity = u < 0.35 ? 0.88 * (1 - u / 0.35) : 0;
+                pillarMat.opacity = u < 0.35 ? 0.3 * (1 - u / 0.35) : 0;
                 vortexBowl.rotation.y += dt * 4.8;
                 vortexBowl.scale.setScalar(0.35 + grow * 0.72);
-                bowlMat.opacity = grow * 0.58;
+                bowlMat.opacity = grow * 0.08;
                 rimSmoke.rotation.z -= dt * 2.6;
                 rimSmoke.scale.setScalar(0.4 + grow * 0.65);
-                rimSmokeMat.opacity = grow * 0.42;
+                rimSmokeMat.opacity = grow * 0.1;
                 embMat.opacity = grow * 0.92;
                 for (let i = 0; i < embers.length; i++) {
                     const e = embers[i];

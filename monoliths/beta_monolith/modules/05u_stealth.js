@@ -134,7 +134,7 @@ const Stealth = {
         const cam = World3D?.camera, el = World3D?.renderer?.domElement;
         const live = new Set();
         let watched = false;
-        for (const a of WorldNodesSystem.actors) {
+        for (const a of [...WorldNodesSystem.actors, ...(typeof Hunters !== 'undefined' ? Hunters.watchers() : [])]) {
             const m = a.mind;
             if (!m || a.isKO || Math.hypot(a.x - px, a.z - pz) > 40) continue;
             if (this.crouched() && Math.hypot(a.x - px, a.z - pz) < 14 && m.aware < 0.3) watched = true;

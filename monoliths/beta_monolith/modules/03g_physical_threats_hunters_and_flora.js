@@ -65,13 +65,19 @@ const HostileThreatsSystem = {
             }
         }
         t.hp = Math.max(0, t.hp - effDmg);
+        Hunters.hurt(t.id, x, z);
+        Hunters.noise(x, z, 30);
+        if (t.kind === 'WENDIGO') HuntControl.brain(t.id, 'The Wendigo').struck(t);
         SkillEngine.evolveInField('MELEE_ATT', 1.5);
         if (t.hp <= 0) {
             t.isKO = true;
             t.active = false;
-            Chronicle.note('slain', { name: t.name });
-            GameState.tallies += 22;
-            GameState.storyDensity += 5;
+            // one that has got up again earns nothing the second time
+            if (!t.risen) {
+                Chronicle.note('slain', { name: t.name });
+                GameState.tallies += 22;
+                GameState.storyDensity += 5;
+            }
             if (t.kind === 'CONTRACT_HUNTER' && ContractHunterSystem.activeContract) {
                 ContractHunterSystem.activeContract.hunterStatus = 'AMBUSH_READY';
                 ContractHunterSystem.resolveAmbush(true);
@@ -97,8 +103,9 @@ const HostileThreatsSystem = {
             if (t.kind === 'WENDIGO') t.active = !t.isKO && (inMountains || isEndGame);
         });
 
+        Hunters.step(dt);
         for (const t of this.threats) {
-            if (!t.active || t.isKO) continue;
+            if (!t.active || t.isKO) { Hunters.drop(t.id); continue; }
             // the living leave a fallen traveller be; a wendigo does not, and the Huntsman comes to claim
             if (GameState.down && t.kind !== 'WENDIGO' && t.kind !== 'HUNTSMAN') continue;
             t._combatTicked = true;
@@ -108,21 +115,16 @@ const HostileThreatsSystem = {
                 if (t.blockDecayTimer <= 0) t.recentBlocks = 0;
             }
             if (t.atkCooldown > 0) t.atkCooldown = Math.max(0, t.atkCooldown - dt);
-            // a wendigo turns on whichever of the party is nearest; the hunters' business stays with the host
-            const them = t.kind === 'WENDIGO' ? Coop.nearest(t.x, t.z) : null;
-            if (them) {
-                const d = Math.hypot(them.x - t.x, them.z - t.z);
-                if (d < 28) {
-                    if (d < 3.4 && t.atkCooldown <= 0) { t.atkCooldown = 2.4; Coop.hurt(them, 14, t.name); }
-                    if (d > 2) { t.x += (them.x - t.x) / d * Math.min(d, t.speed * dt); t.z += (them.z - t.z) / d * Math.min(d, t.speed * dt); }
-                    continue;
-                }
-            }
+            // a wendigo has to find its prey (05u3_hunt_wild.js); the hunters' business stays with the host
+            const hunt = t.kind === 'WENDIGO' ? Hunters.run(t, dt, px, pz) : null;
+            if (hunt?.peer && t.atkCooldown <= 0 && Math.hypot(hunt.peer.x - t.x, hunt.peer.z - t.z) < 3.4) { t.atkCooldown = 2.4; Coop.hurt(hunt.peer, 14, t.name); }
             const dPlayer = Math.hypot(px - t.x, pz - t.z);
             let tx = t.homeX, tz = t.homeZ, spd = t.speed;
             const canAutoBlk = !GameState.down && Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
 
-            if (t.kind === 'CONTRACT_HUNTER') {
+            if (t.kind !== 'WENDIGO' && HuntMind.nerve(t, t.hp, t.maxHp, dt, dPlayer, 0.3)) {
+                tx = t.x + (t.x - px) / (dPlayer || 1) * 12; tz = t.z + (t.z - pz) / (dPlayer || 1) * 12; spd = dPlayer > 45 ? 0 : 3.8;
+            } else if (t.kind === 'CONTRACT_HUNTER') {
                 if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
                     tx = px; tz = pz; spd = 3.6;
                     if (dPlayer < 2.2 && t.atkCooldown <= 0) {
@@ -170,14 +172,28 @@ const HostileThreatsSystem = {
                     events.push({ kind: 'HUNTSMAN_SCORN', threat: t, scorn });
                 }
             } else {
-                if (dPlayer < 28 && !GameState.sensoryVoid) {
-                    tx = px; tz = pz;
-                    if (dPlayer < 3.4 && t.atkCooldown <= 0) {
-                        t.atkCooldown = 2.4;
-                        if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
+                tx = hunt.tx; tz = hunt.tz; spd = hunt.spd;
+                const learned = HuntControl.brain(t.id, 'The Wendigo');
+                learned.think(t, dt, hunt.after === 'player');
+                if (hunt.after === 'player') {
+                    const way = learned.steer(t, px, pz);
+                    if (way) { tx = way.x; tz = way.z; spd = Math.max(spd, t.speed) * way.mul; }
+                    if (dPlayer < 3.4 && t.atkCooldown <= 0 && t.plan === 'feint' && !t.cocked) {
+                        t.cocked = true; t.atkCooldown = 0.8; learned.tell('feint');
+                    } else if (dPlayer < 3.4 && t.atkCooldown <= 0) {
+                        t.atkCooldown = 2.4; t.cocked = false;
+                        if (t.plan === 'break' && canAutoBlk) {
+                            // straight through the guard it has learned
+                            learned.tell('break'); learned.observe('guard');
+                            const dmg = Math.round(14 * HuntControl.BREAKS);
+                            Vitals.hurt(dmg, true, t.name); learned.landed('break', 'hit');
+                            events.push({ kind: 'THREAT_STRIKE', threat: t, dmg, guardBroken: true });
+                        } else if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
+                            learned.landed(t.plan, 'dodge');
                             events.push({ kind: 'THREAT_DODGED', threat: t, dmg: 0 });
                         } else if (canAutoBlk && typeof SkillEngine !== 'undefined' && SkillEngine.evaluatePlayerKenshiBlock) {
                             const blk = SkillEngine.evaluatePlayerKenshiBlock(t, 14, { attackKind: t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash' });
+                            learned.landed(t.plan, blk.outcome === 'BLOCKED' ? 'guard' : 'hit');
                             if (blk.outcome === 'BLOCKED') {
                                 if (typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.(t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash', 1.15);
@@ -196,6 +212,7 @@ const HostileThreatsSystem = {
                                 events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: blk.damage, hitLimbId: hitZ, partial: blk.partial, guardBroken: blk.guardBroken, caughtMidSwing: blk.caughtMidSwing });
                             }
                         } else if (canAutoBlk) {
+                            learned.landed(t.plan, 'guard');
                             if (typeof World3D !== 'undefined') {
                                 World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                 World3D.triggerParryFeedback?.('perfect');
@@ -204,14 +221,12 @@ const HostileThreatsSystem = {
                             events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0 });
                         } else {
                             Vitals.hurt(14, t.kind === 'WENDIGO', t.name);
+                            learned.landed(t.plan, 'hit');
                             const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
                             if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 14);
                             events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14, hitLimbId: hitZ });
                         }
                     }
-                } else {
-                    const pAng = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2);
-                    tx = t.homeX + Math.cos(pAng) * 14; tz = t.homeZ + Math.sin(pAng) * 14;
                 }
             }
 
@@ -220,6 +235,8 @@ const HostileThreatsSystem = {
                 t.x += (dx / dist) * Math.min(dist, spd * dt);
                 t.z += (dz / dist) * Math.min(dist, spd * dt);
             }
+            // the Terminus holds them in the mountains: nothing born up there comes south through the pass
+            if (t.kind === 'WENDIGO' && t.homeZ < -WORLD_SCALE.FOREST_RADIUS) t.z = Math.min(t.z, -(WORLD_SCALE.FOREST_RADIUS + 40));
             if (typeof ActorCategorySystem !== 'undefined' && typeof CHAINED_SETTLEMENTS_20 !== 'undefined') {
                 const layoutCfgs = (typeof EMBEDDED_SETTLEMENT_LAYOUTS !== 'undefined') ? (EMBEDDED_SETTLEMENT_LAYOUTS.settlements || {}) : null;
                 const excl = ActorCategorySystem.enforceBarrierExclusion(t, t.x, t.z, Fuel.standing(), layoutCfgs);

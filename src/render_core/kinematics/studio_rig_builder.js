@@ -876,6 +876,7 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     const mats = rig.materials || buildStudioMaterials(THREE);
     const parent = mountParent || rig.root;
     parent.add(rig.twoHandWeaponRoot, rig.oneHandWeaponRoot, rig.offHandRoot);
+    [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot, rig.offHandRoot].forEach((r) => { r.userData.held = true; });   // never faded as scenery
 
     const sword2h = new THREE.Group();
     const s2Hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.020, 0.34, 8), mats.wood);
@@ -906,8 +907,9 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.oneHandWeaponRoot.add(pommelGrip1H);
     rig.pommelGrip1H = pommelGrip1H;
 
+    const haftMat = new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.7 });
     const axe2h = new THREE.Group();
-    const a2Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.019, 1.15, 8), mats.wood);
+    const a2Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.025, 1.15, 8), haftMat);
     a2Haft.rotation.x = Math.PI / 2; a2Haft.position.z = 0.24;
     const a2Head = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.26, 0.18), mats.steel);
     a2Head.position.set(0, -0.05, 0.72);
@@ -931,7 +933,7 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.twoHandMeshes.crossbow = xbow;
 
     const spear = new THREE.Group();
-    const spShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.72, 10), mats.wood);
+    const spShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 1.72, 8), haftMat);
     spShaft.rotation.x = Math.PI / 2; spShaft.position.z = 0.30;
     const spButt = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.08, 8), mats.boot);
     spButt.rotation.x = Math.PI / 2; spButt.position.z = -0.54;
@@ -984,7 +986,7 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.oneHandMeshes.dagger_1h = dagger1h;
 
     const axe1h = new THREE.Group();
-    const a1Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.016, 0.62, 8), mats.wood);
+    const a1Haft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.023, 0.62, 8), haftMat);
     a1Haft.rotation.x = Math.PI / 2; a1Haft.position.z = 0.18;
     const a1Head = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.18, 0.13), mats.steel);
     a1Head.position.set(0, -0.04, 0.44);
@@ -993,7 +995,7 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.oneHandMeshes.axe_1h = axe1h;
 
     const mace1h = new THREE.Group();
-    const m1Shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.62, 8), mats.leather);
+    const m1Shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.62, 8), haftMat);
     m1Shaft.rotation.x = Math.PI / 2; m1Shaft.position.z = 0.20;
     const m1Head = new THREE.Mesh(new THREE.DodecahedronGeometry(0.072, 0), mats.steel);
     m1Head.position.z = 0.50;
@@ -1002,7 +1004,7 @@ export function buildStudioArsenal(THREE, rig, mountParent = null) {
     rig.oneHandMeshes.mace_1h = mace1h;
 
     const warhammer2h = new THREE.Group();
-    const whHaft = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.022, 1.32, 8), mats.leather);
+    const whHaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.027, 1.32, 8), haftMat);
     whHaft.rotation.x = Math.PI / 2; whHaft.position.z = 0.42;
     const whHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.16), mats.steel);
     whHead.position.z = 1.02;

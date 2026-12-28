@@ -1,6 +1,6 @@
 {
   "id": "beta_monolith",
-  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition \u2014 Phase 2.6)",
+  "title": "DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.6)",
   "shortTitle": "BETA MONOLITH (PHASE 2.6)",
   "genre": "3D & Isometric Dark Fantasy Simulation (Master Codex Beta)",
   "version": "2.6.0-beta",
@@ -144,12 +144,132 @@
       "summary": "Stealth: sight cones, hearing, darkness, walls, suspicion meter, search, alarm and takedowns"
     },
     {
+      "file": "05u2_hunt_mind.js",
+      "summary": "Shared monster hunting brain: senses, memory, search, routing and pacing"
+    },
+    {
+      "file": "05u3_hunt_wild.js",
+      "summary": "Trunk cover, blood trail, noise and lessons for monsters in the world"
+    },
+    {
+      "file": "05u4_hunt_tactics.js",
+      "summary": "Wolf, bear and python tactics on top of the hunt brain"
+    },
+    {
+      "file": "05u5_wendigo_lore.js",
+      "summary": "Lore traits: fire, night senses, stench, feeding growth, the ice heart"
+    },
+    {
+      "file": "05u6_hunt_needs.js",
+      "summary": "Territory, hunger, thirst and sleep"
+    },
+    {
+      "file": "05u7_hunt_control.js",
+      "summary": "Control room of the monster brain: shared, fading memory of how the player fights"
+    },
+    {
+      "file": "05u8_hunt_director.js",
+      "summary": "Director over all monsters: menace gauge, one attacking group at a time, relief"
+    },
+    {
+      "file": "05u9_hunt_hide.js",
+      "summary": "Hollow redwoods to hide in, holding your breath, and hunters that learn to check"
+    },
+    {
+      "file": "05ua_hunt_tools.js",
+      "summary": "Decoy stone, and tricks (stone, fire) that wear off with use"
+    },
+    {
+      "file": "05ub_hunt_sound.js",
+      "summary": "Positional footsteps, breathing, twigs; birds go quiet"
+    },
+    {
+      "file": "05uc_hunt_charm.js",
+      "summary": "Rune charm motion tracker with a cost"
+    },
+    {
+      "file": "05ud_fx_core.js",
+      "summary": "Spell effects kit: clock, noise, premultiplied blend, palettes"
+    },
+    {
+      "file": "05ue_fx_particles.js",
+      "summary": "Pooled two-cloud particle system"
+    },
+    {
+      "file": "05uf_fx_ribbons.js",
+      "summary": "Pooled ribbons: lightning, trails, void, blood"
+    },
+    {
+      "file": "05ug_fx_ground.js",
+      "summary": "Ground marks: sigil, ring, scorch, frost, blood, rune, stain"
+    },
+    {
+      "file": "05uh_fx_stage.js",
+      "summary": "Pooled spell lights, shell meshes, flash and camera kick"
+    },
+    {
+      "file": "05ui_fx_director.js",
+      "summary": "Five-stage spell director and hit response for every foe"
+    },
+    {
+      "file": "05uj_school_fire.js",
+      "summary": "Fire school"
+    },
+    {
+      "file": "05uk_school_storm.js",
+      "summary": "Lightning school"
+    },
+    {
+      "file": "05ul_school_frost.js",
+      "summary": "Frost school and solid debris"
+    },
+    {
+      "file": "05um_school_void.js",
+      "summary": "Void school"
+    },
+    {
+      "file": "05un_school_arcane.js",
+      "summary": "Arcane school"
+    },
+    {
+      "file": "05uo_school_blood.js",
+      "summary": "Blood school"
+    },
+    {
+      "file": "05up_school_earth.js",
+      "summary": "Molten fissure"
+    },
+    {
+      "file": "05uq_combat_feel.js",
+      "summary": "Swing phases, spell buffer, lunge, lean and landing weight"
+    },
+    {
+      "file": "05ur_telegraphs.js",
+      "summary": "Enemy attack warnings drawn over every effect"
+    },
+    {
+      "file": "05us_hud_juice.js",
+      "summary": "HUD feedback: ready pop, refused shake, sized damage numbers"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
     {
+      "file": "05ut_school_rune.js",
+      "summary": "Runecraft effects redrawn with the spell kit"
+    },
+    {
+      "file": "05uv_ref_clips.js",
+      "summary": "CC0 reference animation clips"
+    },
+    {
       "file": "05w_wolves.js",
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits"
+    },
+    {
+      "file": "05w2_bears.js",
+      "summary": "Brown bear hunting behaviour; appears once a bear model exists"
     },
     {
       "file": "05x_armory.js",
@@ -198,6 +318,18 @@
     {
       "file": "05zh_coop.js",
       "summary": "Co-op host authority"
+    },
+    {
+      "file": "05zi_woods.js",
+      "summary": "Woods contracts from the living world"
+    },
+    {
+      "file": "05zj_leafborn.js",
+      "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form"
+    },
+    {
+      "file": "05zj2_leaf_mimic.js",
+      "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes"
     },
     {
       "file": "06_gameplay_loop_and_boot.js",

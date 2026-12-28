@@ -623,6 +623,8 @@ const World3D = {
                 wallBoxes = (layout.spatialIndex?.boxes || []).filter(b => b.tag === 'perimeter_wall' || b.tag === 'parcel' || b.tag === 'industry_anchor' || b.tag === 'capital_slot');
                 solidBoxes = layout.solidColliders || VillageLayoutEngine.extractSolidColliders?.(layout) || [];
                 if (isCap) { CapitalRise.carve(layout); solidBoxes = layout.solidColliders.concat(CapitalRise.colliders(), Market.colliders()); }
+                // the chitin growths read as red slabs stood in the street: the capital's blight keeps to the walls
+                if (isCap) layout.corruptionOverlays = layout.corruptionOverlays.filter((o) => o.assetId !== 'chitinous_door_overgrowth');
                 const instCity = VillageLayoutEngine.instantiateScene(layout, this.procLoader, {
                     lod: isCap ? 'TACTICAL' : 'LOW',
                     protoCache: sharedLayoutProtoCache,
@@ -728,6 +730,22 @@ const World3D = {
         wt.position.set(SANCTUARIES.world_tree.x, 0, SANCTUARIES.world_tree.z);
         this.scene.add(wt);
         this.worldTreeMesh = wt;
+        // the drawn shapes stand in only until the great redwood is unpacked
+        OldGrowth.mesh(OldGrowth.IDS[0]).then((tree) => {
+            if (!tree) return;
+            OldGrowth.hero.value ||= new THREE.Vector3();
+            // weathered and dimmer than the forest's own, so it belongs to the lamplit streets
+            const bark = tree.material.clone();
+            bark.color.multiply(new THREE.Color(0x8c7f78));
+            bark.onBeforeCompile = tree.material.onBeforeCompile; bark.customProgramCacheKey = tree.material.customProgramCacheKey;
+            const great = new THREE.InstancedMesh(tree.geometry, bark, 1);
+            great.setMatrixAt(0, new THREE.Matrix4().makeScale(46, 52, 46).setPosition(0, -0.6, 0));
+            great.frustumCulled = false; great.castShadow = great.receiveShadow = true;
+            // the trunk and boughs thin away where they would hide the player
+            great.onBeforeRender = () => OldGrowth.hero.value.set(GameState.x, (this.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + 1.2, GameState.z);
+            wt.remove(trunk, crown);
+            wt.add(great);
+        });
 
         this.shiftGroup = new THREE.Group();
         this.scene.add(this.shiftGroup);
@@ -1043,7 +1061,7 @@ const World3D = {
                 }
                 m.visible = th.active;
                 this.scene.add(m);
-                this.threatMeshes[th.id] = m;
+                m.userData.creature = true; this.threatMeshes[th.id] = m;
             });
         }
         this.floraMeshes = {};
@@ -1399,6 +1417,11 @@ const World3D = {
         }
         const kind = spellDef.vfxKind || spellDef.id;
         this.playerKinematics?.triggerMagicCast?.(spellDef.id);
+        // the effects engine times the spell and strikes when it lands; what follows is only for when it cannot start
+        if (typeof FXDirector !== 'undefined' && FXDirector.has(kind)) {
+            FXDirector.begin(spellDef, { origin, target: spellDef.range > 0 ? targetPt : origin, yaw });
+            return { ok: true, hits: 0, pending: true, targetPt };
+        }
         if (kind === 'stroke') this._smallMagic?.castStroke(origin, targetPt, lockedTarget ? { crawlBody: targetPt } : {});
         else if (kind === 'blast') { this._smallMagic?.castBlast(targetPt, 0.58); this._mapleAutumnVfx?.trigger?.('maple_beam', { origin, yaw }); }
         else if (kind === 'singularity') this._smallMagic?.castSingularity(targetPt);
@@ -1736,7 +1759,7 @@ const World3D = {
         this._fxSparkTimer = 0;
         this._hitStopTimer = 0;
         this._shakeIntensity = 0;
-        const sGeo = new THREE.BoxGeometry(0.055, 0.055, 0.055);
+        const sGeo = new THREE.BoxGeometry(0.012, 0.012, 0.15); // a thin streak, laid along its flight
         this._fxSparkMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
         for (let i = 0; i < 14; i++) {
             const m = new THREE.Mesh(sGeo, this._fxSparkMat);
@@ -1794,6 +1817,7 @@ const World3D = {
         el.style.color = isCrit ? '#fb7185' : '#fde047';
         el.style.fontSize = isCrit ? '20px' : '14px';
         el.textContent = isCrit ? `CRIT ${Math.round(dmg)}` : `${Math.round(dmg)}`;
+        if (typeof HudJuice !== 'undefined') HudJuice.number(el, dmg, isCrit);
         container.appendChild(el);
         setTimeout(() => el.remove?.(), 720);
     },
@@ -1923,7 +1947,8 @@ const World3D = {
         if (!fx || !fx.enabled) return;
         const gScale = Math.max(0.2, fx.effectScale ?? 1.0);
         if (fx.hitStopEnabled && (fx.hitStopMs ?? 55) > 0) {
-            this._hitStopTimer = Math.max(this._hitStopTimer || 0, (fx.hitStopMs || 55) / 1000);
+            const ms = Math.min(65, 25 + Math.max(0, dmg - 20) * 0.55) * ((fx.hitStopMs || 55) / 55);
+            this._hitStopTimer = Math.max(this._hitStopTimer || 0, ms / 1000);
         }
         if (fx.shakeEnabled && (fx.shakeScale ?? 1.0) > 0) {
             this._shakeIntensity = Math.min(0.45, (0.11 + Math.min(0.14, dmg * 0.0012)) * (fx.shakeScale ?? 1.0) * gScale);
@@ -1939,6 +1964,7 @@ const World3D = {
                 sp.mesh.scale.setScalar(gScale);
                 sp.mesh.visible = true;
                 sp.vel.set(Math.cos(ang) * spd, (2.2 + Math.random() * 2.4) * spdScale, Math.sin(ang) * spd);
+                sp.mesh.lookAt(sp.mesh.position.x + sp.vel.x, sp.mesh.position.y + sp.vel.y, sp.mesh.position.z + sp.vel.z);
             }
         }
     },
@@ -1959,7 +1985,7 @@ const World3D = {
             wp.hitStopDurPending = 0;
         }
         const slashEv = this.playerKinematics?.consumeSlashEvent?.();
-        if (slashEv && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
+        if (slashEv && !(typeof Leafborn !== 'undefined' && Leafborn.left > 0) && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
             this._fxTrailHistory = [];
             CombatVfxEngine.triggerSwipe(this._swipeRig, {
@@ -1975,7 +2001,8 @@ const World3D = {
                 isCrit: Boolean(slashEv.isCrit)
             });
         }
-        const useSwipeOverlay = Boolean(active && fx.swipeEnabled !== false && this._swipeRig);
+        const crowBlade = typeof Leafborn !== 'undefined' && Leafborn.left > 0;      // the feather sword draws its own cut
+        const useSwipeOverlay = Boolean(!crowBlade && active && fx.swipeEnabled !== false && this._swipeRig);
         if (this._fxTrailMesh && this._fxTrailGeo) {
             if (active && fx.trailsEnabled && !useSwipeOverlay && c?.trailActive && this.playerKinematics?.rig) {
                 if (wp && wp.baseWorld && wp.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.playerKinematics.state.weaponType)) {
@@ -1995,7 +2022,7 @@ const World3D = {
                 this._fxTrailHistory.pop();
             }
             const segs = Math.max(0, (this._fxTrailHistory?.length || 0) - 1);
-            this._fxTrailMesh.visible = active && fx.trailsEnabled && !useSwipeOverlay && segs > 0;
+            this._fxTrailMesh.visible = !crowBlade && active && fx.trailsEnabled && !useSwipeOverlay && segs > 0;
             if (this._fxTrailMesh.visible) {
                 const tInt = Math.min(2.0, (fx.trailIntensity ?? 1.0) * (fx.effectScale ?? 1.0));
                 this._fxTrailMat.opacity = Math.min(1.0, 0.72 * tInt);
@@ -2186,7 +2213,7 @@ const World3D = {
             }
         }
         if (typeof SANCTUARIES !== 'undefined') {
-            if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 3.4, topY: 24.0, tag: 'world_tree' });
+            if (SANCTUARIES.world_tree) obs.push({ kind: 'circle', x: SANCTUARIES.world_tree.x, z: SANCTUARIES.world_tree.z, r: 6, topY: 40.0, tag: 'world_tree' });
             if (SANCTUARIES.epitaph && GameState.epitaphFound) obs.push({ kind: 'circle', x: SANCTUARIES.epitaph.x, z: SANCTUARIES.epitaph.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.aegis_rest) obs.push({ kind: 'circle', x: SANCTUARIES.aegis_rest.x, z: SANCTUARIES.aegis_rest.z, r: 2.6, topY: 9.0, tag: 'sanctuary' });
             if (SANCTUARIES.beacon_city) obs.push({ kind: 'circle', x: SANCTUARIES.beacon_city.x, z: SANCTUARIES.beacon_city.z, r: 2.6, topY: 10.0, tag: 'sanctuary' });
@@ -2277,6 +2304,7 @@ const World3D = {
             const wasDodging = Boolean(this.playerKinematics.state?.dodge?.active);
             const ks = this.playerKinematics.state;
             const wasClearing = Boolean(ks?.vault?.active || ks?.parkour?.active);
+            if (!wasClearing) this._entrySpeed = Math.min(6.6, Math.hypot(GameState.vx || 0, GameState.vz || 0));
             const isCarryingBody = typeof WorldNodesSystem !== 'undefined' && Boolean(WorldNodesSystem.carriedActorId);
             const isCarryingObj = typeof HeraldSeedLifecycle !== 'undefined' && Boolean(HeraldSeedLifecycle.carryingSeed);
             if (typeof DuelRing !== 'undefined') DuelRing.pre(dt);
@@ -2296,13 +2324,15 @@ const World3D = {
                 isDown: (typeof Vitals !== 'undefined' && Vitals.out()) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'down')
             });
             if (typeof DuelRing !== 'undefined') DuelRing.post(dt);
+            if (typeof Combat !== 'undefined') Combat.pose();
             // a vault or climb carries the player; the game follows it, through the obstacle
             if (wasClearing) {
                 const done = !(ks.vault.active || ks.parkour.active);
                 GameState.x = ks.pos.x; GameState.z = ks.pos.z; GameState.heading = ks.yaw;
                 GameState.y = 0; GameState.vy = 0; GameState.onGround = true; GameState.onWall = false;
                 GameState._lastWorldY = ks.posY;
-                GameState.vx = done ? ks.vel.x : 0; GameState.vz = done ? ks.vel.z : 0;
+                const kept = done ? Math.max(Math.hypot(ks.vel.x, ks.vel.z), GameState._moving ? (this._entrySpeed || 0) * 0.85 : 0) : 0;
+                GameState.vx = Math.sin(ks.yaw) * kept; GameState.vz = Math.cos(ks.yaw) * kept;
                 this.playerMesh.position.set(GameState.x, ks.posY, GameState.z);
             }
             if (wasDodging && this.playerKinematics.state?.pos) {

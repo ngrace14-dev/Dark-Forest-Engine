@@ -1230,8 +1230,9 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
                     const across = rel.dot(side), ahead = rel.dot(fwd);
                     want.addScaledVector(side, (THREE.MathUtils.clamp(across, -0.08, 0.03) - across) * high);
                     want.addScaledVector(fwd, Math.max(0, 0.2 - ahead) * high);
-                    // and lift it clear of the face
-                    want.addScaledVector(up, 0.1 * high);
+                    // and lift it clear of the face; in a swing, high enough that he can see under his own arms
+                    const swingLift = glbState.swingLift = (glbState.swingLift || 0) + THREE.MathUtils.clamp((state.combo?.active || state.actionAttack?.active ? 1 : 0) - (glbState.swingLift || 0), -(glbState.dt || 1 / 60) * 6, (glbState.dt || 1 / 60) * 6);
+                    want.addScaledVector(up, (0.1 + 0.09 * swingLift) * high);
                 }
                 // One hand cutting across the body passes in front of the chest, not along it.
                 if (S === 'r' && held && !bothHands && b.lUpperArm) {
@@ -2755,6 +2756,355 @@ function posePivot(THREE, glbState, rig, state) {
     }, weight);
 }
 
+// Which way a blade's edge faces in the weapon's own space: across the wider side of whatever blade is showing.
+function edgeAxisOf(THREE, held) {
+    const key = [];
+    held.traverseVisible((m) => { if (m.isMesh) key.push(m.uuid); });
+    const id = key.join();
+    if (held.userData.edgeKey === id) return held.userData.edge;
+    held.updateMatrixWorld(true);
+    const inv = held.matrixWorld.clone().invert(), box = new THREE.Box3(), v = new THREE.Vector3();
+    held.traverseVisible((m) => {
+        const p = m.isMesh && m.geometry.attributes.position;
+        if (!p) return;
+        const to = inv.clone().multiply(m.matrixWorld);
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(to); if (v.z > 0.3) box.expandByPoint(v); }
+    });
+    held.userData.edgeKey = id;
+    // the studio's single edge is on -y; forged blades are double edged, so either side of the wide axis will do
+    held.userData.edge = !box.isEmpty() && box.max.x - box.min.x > box.max.y - box.min.y ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, -1, 0);
+    return held.userData.edge;
+}
+
+// A cut leads with the edge. The two heavy swings have a known plane (overhead: straight up and down; sweep: level),
+// so the edge faces along the cut from the start of the windup. Other swings turn the edge the way the tip is going.
+function edgeToCut(THREE, glbState, held, state, left) {
+    const aa = !glbState.clipBlade && state.actionAttack?.active ? state.actionAttack.moveId : null;
+    const swinging = Boolean(glbState.clipBlade && (state.actionAttack?.active || state.combo?.active) || aa || (state.combo?.active && !state.weaponPhysics?.active));
+    const step = (glbState.dt || 1 / 60) * 10;
+    const w = glbState.cutW = (glbState.cutW || 0) + THREE.MathUtils.clamp((swinging ? 1 : 0) - (glbState.cutW || 0), -step, step);
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    const tip = held.position.clone().addScaledVector(axis, 1).sub(state.pos), moved = glbState.lastTip ? tip.clone().sub(glbState.lastTip) : null;
+    glbState.lastTip = tip;
+    if (aa === 'heavy_overhead_cleave') glbState.cut = left.clone().cross(axis);
+    else if (aa === 'heavy_horizontal_sweep') glbState.cut = new THREE.Vector3(0, 1, 0).cross(axis);
+    else if (moved && moved.addScaledVector(axis, -moved.dot(axis)).length() > 2 * (glbState.dt || 1 / 60)) {
+        glbState.cut = moved.normalize().multiplyScalar(glbState.cut && moved.dot(glbState.cut) < -0.5 ? -1 : 1);
+    }
+    if (w < 0.01 || !glbState.cut) return;
+    const edge = glbState.cut.clone().addScaledVector(axis, -glbState.cut.dot(axis));
+    if (edge.lengthSq() < 1e-4) return;
+    edge.normalize();
+    const local = edgeAxisOf(THREE, held);
+    const now = local.clone().applyQuaternion(held.quaternion);
+    now.addScaledVector(axis, -now.dot(axis)).normalize();
+    const roll = Math.atan2(now.clone().cross(edge).dot(axis), now.dot(edge));
+    held.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, roll * w));
+    held.updateMatrixWorld(true);
+}
+
+// Move one fist onto a point, elbow toward the given side.
+function reachTo(THREE, glbState, S, goal, elbowOut, axis, weight) {
+    const b = glbState.bones, up = b[S + 'UpperArm'], fore = b[S + 'ForeArm'], hand = b[S + 'Hand'];
+    if (!up || !fore || !hand) return;
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const sh = wp(up), a1 = sh.distanceTo(wp(fore)), a2 = wp(fore).distanceTo(wp(hand));
+    for (let pass = 0; pass < 3; pass++) {
+        wrapHilt(THREE, glbState, S, axis, weight);
+        const to = wp(hand).add(goal.clone().sub(gripPoint(THREE, glbState, S))).sub(sh);
+        const len = THREE.MathUtils.clamp(to.length(), Math.abs(a1 - a2) + 0.02, (a1 + a2) * 0.999);
+        to.normalize();
+        const bend = elbowOut.clone().addScaledVector(to, -elbowOut.dot(to)).normalize();
+        const k = THREE.MathUtils.clamp((a1 * a1 + len * len - a2 * a2) / (2 * a1 * len), -1, 1);
+        aimBone(THREE, up, fore, up.quaternion.clone(), to.clone().multiplyScalar(k).addScaledVector(bend, Math.sqrt(1 - k * k)));
+        aimBone(THREE, fore, hand, fore.quaternion.clone(), sh.clone().addScaledVector(to, len).sub(wp(fore)).normalize());
+    }
+}
+
+// The body throws the blade: weight goes back and the hips wind away, then they drive forward and round ahead of
+// the shoulders. Each key is [u, hip turn, shoulder turn on top, lean, hip drop, weight forward]; + turns to the left.
+const SWING_BODY = {
+    heavy_overhead_cleave: [[0, 0, 0, 0, 0, 0], [0.24, -0.50, -0.42, -0.36, 0.00, -0.14], [0.33, -0.10, -0.14, -0.08, 0.03, 0.02],
+        [0.42, 0.20, -0.20, 0.74, 0.25, 0.24], [0.60, 0.22, -0.18, 0.80, 0.28, 0.25], [0.78, 0.10, -0.08, 0.28, 0.09, 0.12], [1, 0, 0, 0, 0, 0]],
+    heavy_horizontal_sweep: [[0, 0, 0, 0, 0, 0], [0.26, -0.70, -0.65, -0.04, 0.10, -0.12], [0.34, -0.04, -0.34, 0.14, 0.12, 0.06],
+        [0.45, 0.48, 0.20, 0.30, 0.22, 0.18], [0.62, 0.74, 0.60, 0.30, 0.20, 0.20], [0.80, 0.24, 0.18, 0.10, 0.06, 0.07], [1, 0, 0, 0, 0, 0]]
+};
+
+function swingBody(THREE, glbState, state) {
+    const b = glbState.bones, aa = state.actionAttack, keys = aa?.active && SWING_BODY[aa.moveId];
+    const dt = glbState.dt || 1 / 60;
+    let want = [0, 0, 0, 0, 0];
+    if (keys) {
+        const u = aa.poseU ?? aa.u ?? 0, n = Math.max(1, keys.findIndex((k) => k[0] >= u)), a = keys[n - 1], c = keys[n];
+        const t = THREE.MathUtils.smoothstep(u, a[0], c[0]);
+        want = want.map((_, i) => a[i + 1] + (c[i + 1] - a[i + 1]) * t);
+    }
+    const now = glbState.swingBody || (glbState.swingBody = [0, 0, 0, 0, 0, 0]);
+    for (let i = 0; i < 5; i++) now[i] += (want[i] - now[i]) * (1 - Math.exp(-34 * dt));
+    // how much of the body this owns: all of it while cutting, handed back smoothly after
+    const w = now[5] = THREE.MathUtils.clamp(now[5] + (keys ? dt * 9 : -dt * 5), 0, 1);
+    if (w <= 0 || !b.hips || !b.lUpLeg || !b.rUpLeg) return;
+    const [hipTurn, chestExtra, leanKey, drop, shift] = now, lean = leanKey * 1.35;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), wp = (n) => n.getWorldPosition(V());
+    const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = V(Math.cos(state.yaw), 0, -Math.sin(state.yaw));
+    const turnOf = (l, r) => { const v = wp(l).sub(wp(r)); return Math.atan2(-v.dot(fwd), v.dot(left)); };
+    glbState.root.updateMatrixWorld(true);
+    const legs = ['l', 'r'].map((S) => {
+        const hip = b[S + 'UpLeg'], knee = b[S + 'Leg'], foot = b[S + 'Foot'];
+        const h = wp(hip), k = wp(knee), f = wp(foot);
+        return { hip, knee, foot, at: f, turn: foot.getWorldQuaternion(new THREE.Quaternion()), a1: h.distanceTo(k), a2: k.distanceTo(f),
+            pole: k.sub(h.add(f).multiplyScalar(0.5)).addScaledVector(fwd, 0.12) };
+    });
+    // hips: turn to the wanted angle from wherever the pose left them, then carry the weight
+    rotateWorld(THREE, b.hips, new THREE.Quaternion().setFromAxisAngle(up, (hipTurn - turnOf(b.lUpLeg, b.rUpLeg)) * w));
+    const moved = wp(b.hips).addScaledVector(fwd, shift * w).addScaledVector(up, -drop * w);
+    b.hips.position.copy(b.hips.parent.worldToLocal(moved));
+    b.hips.updateWorldMatrix(true, true);
+    const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
+    if (spine.length && b.lUpperArm && b.rUpperArm) {
+        const twist = (hipTurn + chestExtra - turnOf(b.lUpperArm, b.rUpperArm)) * w / spine.length;
+        spine.forEach((bone, i) => {
+            rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(up, twist));
+            // bend mostly low in the back: a bend high up barely moves the shoulders
+            rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, lean * w * (spine.length < 2 ? 1 : i === 0 ? 0.75 : 0.25 / (spine.length - 1))));
+        });
+        // the eyes stay on the target while the body turns under them
+        if (b.neck) {
+            rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(left, -lean * w * 0.6));
+            rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(up, -(hipTurn + chestExtra) * w * 0.75));
+        }
+    }
+    // feet stay where they were; the knees take up the movement
+    legs.forEach((leg) => {
+        const root = wp(leg.hip), to = leg.at.clone().sub(root);
+        const len = THREE.MathUtils.clamp(to.length(), Math.abs(leg.a1 - leg.a2) + 0.02, (leg.a1 + leg.a2) * 0.999);
+        to.normalize();
+        const bend = leg.pole.addScaledVector(to, -leg.pole.dot(to)).normalize();
+        const k = THREE.MathUtils.clamp((leg.a1 * leg.a1 + len * len - leg.a2 * leg.a2) / (2 * leg.a1 * len), -1, 1);
+        aimBone(THREE, leg.hip, leg.knee, leg.hip.quaternion.clone(), to.clone().multiplyScalar(k).addScaledVector(bend, Math.sqrt(1 - k * k)));
+        aimBone(THREE, leg.knee, leg.foot, leg.knee.quaternion.clone(), root.addScaledVector(to, len).sub(wp(leg.knee)).normalize());
+        const parent = leg.foot.parent.getWorldQuaternion(new THREE.Quaternion());
+        leg.foot.quaternion.copy(parent.invert().multiply(leg.turn));
+        leg.foot.updateWorldMatrix(false, true);
+    });
+}
+
+// ---- Reference clips -------------------------------------------------------------------------------------------
+// Attacks, blocks and casts are played from CC0 animation clips (see DF_CLIPS) fitted to this skeleton: each bone takes
+// the clip's change of orientation from its rest pose, the feet are put back on the ground, and the weapon points
+// where the reference holds it. The keys map our progress to the clip's, so the clip's impact lands on ours.
+const CLIP_MOVES = {
+    spear_piston_thrust: ['kk', 'stab2', [[0, 0], [0.25, 0.15], [0.35, 0.27], [0.60, 0.50], [1, 1]]],
+    dual_daggers_cross: ['ual', 'cutA', [[0, 0], [0.33, 0.60], [1, 1]]],
+    shield_bash_riposte: ['kk', 'bash', [[0, 0], [0.25, 0.33], [1, 1]]],
+    cut1: ['ual', 'cutA', [[0, 0], [0.42, 0.60], [1, 1]]],
+    cut2: ['ual', 'cutB', [[0, 0], [0.42, 0.50], [1, 1]]],
+    cut3: ['ual', 'cutC', [[0, 0], [0.42, 0.33], [1, 0.62]]],
+    thrust: ['kk', 'stab2', [[0, 0], [0.42, 0.27], [1, 1]]],
+    smash: ['kk', 'chop2', [[0, 0], [0.42, 0.47], [1, 1]]],
+    punch1: ['ual', 'hook', [[0, 0], [0.42, 0.55], [1, 1]]],
+    punch3: ['ual', 'hook', [[0, 0], [0.42, 0.55], [1, 1]]],
+    block: ['ual', 'block', [[0, 0], [1, 0.30]]]
+};
+
+function clipWanted(glbState, state) {
+    const aa = state.actionAttack, c = state.combo, dt = glbState.dt || 1 / 60;
+    if (aa?.active) return CLIP_MOVES[aa.moveId] ? { move: aa.moveId, u: aa.u || 0 } : null;
+    if (c?.active) {
+        const u = c.time / Math.max(0.01, c.duration), step = Math.min(3, c.step || 1), kind = c.kind || '';
+        if (/unarmed/.test(kind)) return CLIP_MOVES['punch' + step] ? { move: 'punch' + step, u } : null;
+        if (/spear/.test(kind)) return { move: 'thrust', u };
+        if (/hammer/.test(kind)) return { move: 'smash', u };
+        if (/katana|juicy_sword|sword_chain|dagger/.test(kind)) return { move: 'cut' + step, u };
+        return null;   // the two-handed slam finisher keeps its own pose
+    }
+    const free = state.jumpPhase === 'NONE' && !state.dodge?.active && !state.vault?.active && !state.parkour?.active && !state.isMounted && !state.pickup?.active;
+    if (free && state.magic?.active) return { move: 'cast', u: state.magic.u || (state.magic.time / Math.max(0.01, state.magic.duration)) };
+    const guard = free && (state.parry?.active || state.guardHold);
+    glbState.guardT = guard ? Math.min(1, (glbState.guardT || 0) + dt * 6) : 0;
+    return guard ? { move: 'block', u: glbState.guardT } : null;
+}
+
+function clipFrame(THREE, move, u) {
+    const [set, name, keys] = CLIP_MOVES[move], pack = globalThis.DF_CLIPS?.[set], clip = pack?.clips[name];
+    if (!clip) return null;
+    const slots = globalThis.DF_CLIP_SLOTS, width = slots.length * 4 + 6;
+    if (!clip.values) { const raw = atob(clip.data); const bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i); clip.values = new Int16Array(bytes.buffer); }
+    const n = Math.max(1, keys.findIndex((k) => k[0] >= u)), a = keys[n - 1], c = keys[n] || keys[keys.length - 1];
+    const at = THREE.MathUtils.clamp(a[1] + (c[1] - a[1]) * (u - a[0]) / Math.max(1e-6, c[0] - a[0]), 0, 1) * (clip.n - 1);
+    const i = Math.min(clip.n - 2, Math.floor(at)), t = at - i, v = (frame, j) => clip.values[frame * width + j] / 32767;
+    const mix = (j) => v(i, j) + (v(i + 1, j) - v(i, j)) * t;
+    const turn = {};
+    slots.forEach((slot, s) => { turn[slot] = new THREE.Quaternion(mix(s * 4), mix(s * 4 + 1), mix(s * 4 + 2), mix(s * 4 + 3)).normalize(); });
+    const base = slots.length * 4;
+    const hips = new THREE.Vector3(mix(base), mix(base + 1), mix(base + 2)).multiplyScalar(4), blade = new THREE.Vector3(mix(base + 3), mix(base + 4), mix(base + 5)).normalize();
+    // the reference spins right round on some cuts; here the chest stays turned toward the foe, within about 50 degrees
+    if (!clip.yaw) {
+        const c = slots.indexOf('chest') * 4;
+        let last = 0;
+        clip.yaw = Array.from({ length: clip.n }, (_, f) => {
+            const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(new THREE.Quaternion(v(f, c), v(f, c + 1), v(f, c + 2), v(f, c + 3)).normalize());
+            let y = Math.atan2(fwd.x, fwd.z);
+            y += Math.round((last - y) / (Math.PI * 2)) * Math.PI * 2;
+            return (last = y);
+        });
+    }
+    const yaw = clip.yaw[i] + (clip.yaw[i + 1] - clip.yaw[i]) * t, limit = 0.9;
+    const back = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), limit * Math.tanh(yaw / limit) - yaw);
+    Object.values(turn).forEach((q) => q.premultiply(back));
+    // the hook is a haymaker that folds the man in half: keep more of his back and his eyes up
+    if (name === 'hook') for (const [slot, keep] of [['spine', 0.6], ['chest', 0.55], ['neck', 0.35], ['head', 0.3]]) turn[slot].slerp(new THREE.Quaternion(), 1 - keep);
+    return { turn, dirs: pack.dirs, hips: hips.applyQuaternion(back), blade: blade.applyQuaternion(back) };
+}
+
+// How this character stands at rest, measured once: each bone's orientation and limb direction, facing +z.
+function clipBind(THREE, glbState) {
+    if (glbState.clipRest) return glbState.clipRest;
+    const b = glbState.bones, bp = glbState.bindPose, root = glbState.root;
+    const all = Object.entries(bp).filter(([k]) => b[k]);
+    const saved = all.map(([k]) => [b[k], b[k].quaternion.clone(), b[k].position.clone()]);
+    const rq = root.quaternion.clone();
+    all.forEach(([k, p]) => { b[k].quaternion.copy(p.quat); b[k].position.copy(p.pos); });
+    root.quaternion.identity(); root.updateWorldMatrix(true, true);
+    const inv = root.getWorldQuaternion(new THREE.Quaternion()).invert(), wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const rest = { q: {}, dir: {}, leg: wp(b.lUpLeg).y - wp(b.lFoot).y, hipUp: wp(b.hips).y - Math.min(wp(b.lFoot).y, wp(b.rFoot).y) };
+    globalThis.DF_CLIP_SLOTS.forEach((slot) => { if (b[slot]) rest.q[slot] = inv.clone().multiply(b[slot].getWorldQuaternion(new THREE.Quaternion())); });
+    for (const S of ['l', 'r']) {
+        const pairs = { Shoulder: 'UpperArm', UpperArm: 'ForeArm', ForeArm: 'Hand', UpLeg: 'Leg', Leg: 'Foot', Foot: 'ToeBase' };
+        for (const [from, to] of Object.entries(pairs)) {
+            const a = b[S + from], end = b[S + to] || (from === 'Foot' && a?.children.find((c) => c.isBone));
+            if (a && end) rest.dir[S + from] = wp(end).sub(wp(a)).applyQuaternion(inv).normalize();
+        }
+    }
+    saved.forEach(([bone, q, p]) => { bone.quaternion.copy(q); bone.position.copy(p); });
+    root.quaternion.copy(rq); root.updateWorldMatrix(true, true);
+    return (glbState.clipRest = rest);
+}
+
+function playClip(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    if (!globalThis.DF_CLIPS || !glbState.bindPose) return false;
+    const asked = clipWanted(glbState, state), want = asked && CLIP_MOVES[asked.move] ? asked : null;
+    if (want) glbState.clip = want;
+    const w = glbState.clipW = THREE.MathUtils.clamp((glbState.clipW || 0) + (want ? dt * 12 : -dt * 6), 0, 1);
+    glbState.clipBlade = null;
+    if (w <= 0 || !glbState.clip || !b.hips || !b.lUpLeg || !b.lFoot) return false;
+    const rest = clipBind(THREE, glbState), frame = clipFrame(THREE, glbState.clip.move, glbState.clip.u);
+    if (!frame) return false;
+    const up = new THREE.Vector3(0, 1, 0), face = new THREE.Quaternion().setFromAxisAngle(up, state.yaw);
+    // on the move the legs keep walking and only the body above them plays the clip
+    const speed = Math.hypot(state.vel.x, state.vel.z);
+    const legs = /^block$/.test(glbState.clip.move) ? 1 - THREE.MathUtils.smoothstep(speed, 0.3, 1.2) : 1;
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    glbState.root.updateMatrixWorld(true);
+    // bones the clips know nothing of go back to rest, so no earlier pass bends them underneath
+    Object.entries(glbState.bindPose).forEach(([k, p]) => { if (b[k] && !rest.q[k] && /spine/i.test(k)) b[k].quaternion.slerp(p.quat, w); });
+    const floor = (glbState.groundY ?? state.pos.y) + 0.09;
+    const hipsAt = new THREE.Vector3(THREE.MathUtils.clamp(frame.hips.x * rest.leg, -0.35, 0.35), 0, THREE.MathUtils.clamp(frame.hips.z * rest.leg, -0.35, 0.35))
+        .applyQuaternion(face).add(new THREE.Vector3(state.pos.x, floor + rest.hipUp + frame.hips.y * rest.leg, state.pos.z));
+    if (legs > 0) {
+        b.hips.position.copy(b.hips.parent.worldToLocal(wp(b.hips).lerp(hipsAt, w * legs)));
+        b.hips.updateWorldMatrix(true, true);
+    }
+    for (const slot of globalThis.DF_CLIP_SLOTS) {
+        const bone = b[slot], isLeg = /UpLeg|Leg$|Foot|hips/.test(slot), k = w * (isLeg ? legs : 1);
+        if (!bone || !rest.q[slot] || k <= 0) continue;
+        const q = face.clone().multiply(frame.turn[slot]);
+        // line this skeleton's limb up with the reference's before applying its motion (hands follow the forearm)
+        const like = /Hand$/.test(slot) ? slot[0] + 'ForeArm' : slot;
+        if (rest.dir[like] && frame.dirs[like]) q.multiply(new THREE.Quaternion().setFromUnitVectors(rest.dir[like], new THREE.Vector3(...frame.dirs[like])));
+        q.multiply(rest.q[slot]);
+        const local = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q);
+        bone.quaternion.slerp(local, k);
+        bone.updateWorldMatrix(false, true);
+    }
+    // whatever the clip's proportions, the lower foot stands on the ground
+    if (legs > 0 && state.grounded !== false) {
+        const sink = Math.min(wp(b.lFoot).y, wp(b.rFoot).y) - floor;
+        b.hips.position.copy(b.hips.parent.worldToLocal(wp(b.hips).addScaledVector(up, -sink * w * legs)));
+        b.hips.updateWorldMatrix(true, true);
+    }
+    glbState.clipBlade = frame.blade.applyQuaternion(face);
+    return true;
+}
+
+// The weapon of a clip: in the right fist, pointing as the reference holds it, edge leading; both hands on a long grip.
+function seatClipWeapon(THREE, glbState, rig, state, held) {
+    const b = glbState.bones, wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    glbState.root.updateMatrixWorld(true);
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    const to = new THREE.Quaternion().setFromUnitVectors(axis, glbState.clipBlade);
+    held.quaternion.premultiply(new THREE.Quaternion().slerp(to, glbState.clipW));
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
+    edgeToCut(THREE, glbState, held, state, left);
+    axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    wrapHilt(THREE, glbState, 'r', axis, glbState.clipW);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+    glbState.fist = null;
+    if (held !== rig.twoHandWeaponRoot || !b.lHand || !/_2h/.test(state.weaponType)) return;
+    const hilt = rig.pommelGrip2H ? wp(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15);
+    const out = left.clone().addScaledVector(fwd, 0.45).addScaledVector(up, -0.55).normalize();
+    reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(hilt, glbState.clipW), out, axis, glbState.clipW);
+}
+
+// The weapon is put in the fist early on, and the passes after that move the arms. Once the pose is final, turn the
+// edge into the cut, bring the weapon back to the fist, and for two hands put the left on the lower grip.
+function seatWeapon(THREE, glbState, rig, state) {
+    const held = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible);
+    const b = glbState.bones;
+    const clipped = glbState.clipBlade && !glbState.clip?.move.startsWith('punch');
+    if (held && clipped && !state.swordIsSheathed && glbState.grips) {
+        seatClipWeapon(THREE, glbState, rig, state, held);
+        return;
+    }
+    // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
+    if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
+        glbState.root.updateMatrixWorld(true);
+        const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+        wrapHilt(THREE, glbState, 'r', axis);
+        held.position.copy(gripPoint(THREE, glbState, 'r'));
+        held.updateMatrixWorld(true);
+        const fore = held.position.clone().addScaledVector(axis, 0.24);
+        const up = new THREE.Vector3(0, 1, 0), left = up.clone().cross(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw))).normalize();
+        reachTo(THREE, glbState, 'l', fore, left.addScaledVector(up, -0.7).normalize(), axis, 1);
+        return;
+    }
+    if (!held || state.swordIsSheathed || !glbState.grips || !/sword|axe|dagger/.test(state.weaponType)) { glbState.offGrip = glbState.cutW = glbState.midW = 0; glbState.lastTip = null; return; }
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+    const left = up.clone().cross(fwd).normalize();
+    edgeToCut(THREE, glbState, held, state, left);
+    if (held !== rig.twoHandWeaponRoot) return;
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    const rate = (glbState.dt || 1 / 60) * 9;
+    const ease = (key, on) => (glbState[key] = (glbState[key] || 0) + THREE.MathUtils.clamp((on ? 1 : 0) - (glbState[key] || 0), -rate, rate));
+    // an overhead cut comes down the middle of the body, not off the sword-arm side
+    const mid = ease('midW', state.actionAttack?.active && state.actionAttack.moveId === 'heavy_overhead_cleave');
+    if (state.actionAttack?.active && b.lUpperArm && b.rUpperArm) {
+        const centre = wp(b.lUpperArm).add(wp(b.rUpperArm)).multiplyScalar(0.5), grip = gripPoint(THREE, glbState, 'r');
+        grip.addScaledVector(left, -grip.clone().sub(centre).dot(left) * mid);
+        // one unbroken path for the fist: the passes above can throw it out and back within two frames
+        let now = grip.clone().sub(centre); const prev = glbState.fist;
+        if (prev && prev.distanceTo(now) < 0.9) now.lerpVectors(prev, now, 1 - Math.exp(-28 * (glbState.dt || 1 / 60)));
+        glbState.fist = now.clone();
+        // the arms straighten out through the cut instead of staying folded on the chest
+        const u = state.actionAttack.u || 0, out = THREE.MathUtils.smoothstep(u, 0.28, 0.40) * (1 - THREE.MathUtils.smoothstep(u, 0.62, 0.85));
+        const arm = wp(b.rUpperArm).distanceTo(wp(b.rForeArm)) + wp(b.rForeArm).distanceTo(wp(b.rHand)), reach = now.length();
+        if (reach > 0.05) now = now.clone().multiplyScalar(1 + out * Math.max(0, arm * 0.92 - reach) / reach);
+        reachTo(THREE, glbState, 'r', now.add(centre), left.clone().multiplyScalar(-1).addScaledVector(up, -0.6).addScaledVector(fwd, 0.3).normalize(), axis, 1);
+    } else { glbState.fist = null; wrapHilt(THREE, glbState, 'r', axis); }
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+    const swinging = Boolean(state.combo?.active || state.actionAttack?.active);
+    const w = ease('offGrip', swinging || (rig.leftArm.hand && wp(rig.leftArm.hand).distanceTo(wp(rig.rightArm.hand)) < 0.34));
+    if (w < 0.01 || !b.lHand) return;
+    const hilt = rig.pommelGrip2H ? wp(rig.pommelGrip2H) : held.position.clone().addScaledVector(axis, -0.15);
+    const out = left.clone().addScaledVector(fwd, 0.45).addScaledVector(up, -0.55).normalize(); // elbow to his left, forward and low
+    reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(hilt, w), out, axis, w);
+}
+
 export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
     if (!THREE || !glbState?.active || !glbState.model) return null;
     if (glbState.biped && glbState.bones && !glbState.isQuadruped && !glbState.hasEmbeddedAnim && rig.lHip && rig.leftArm) {
@@ -2796,6 +3146,15 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (!opts.draft) {
             hingeLegs(THREE, glbState, state);
             limitAnkles(THREE, glbState, state);
+            swingBody(THREE, glbState, state);
+            const off = rig.offHandRoot?.visible && state.offHandType !== 'scabbard' && bb.lHand ? rig.offHandRoot : null;
+            const inHand = off ? (bb.lHand.updateWorldMatrix(true, false), bb.lHand.matrixWorld.clone().invert().multiply((off.updateMatrixWorld(true), off.matrixWorld))) : null;
+            if (playClip(THREE, glbState, state) && off) {
+                const at = bb.lHand.matrixWorld.clone().multiply(inHand), scale = new THREE.Vector3();
+                at.decompose(off.position, off.quaternion, scale);
+                off.updateMatrixWorld(true);
+            }
+            seatWeapon(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });

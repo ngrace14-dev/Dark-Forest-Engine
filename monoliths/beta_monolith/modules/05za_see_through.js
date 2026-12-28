@@ -49,7 +49,8 @@ const SeeThrough = {
     // new scenery arrives as the world loads, so the scene is looked over again now and then
     scan(world) {
         const visit = (node) => {
-            if (node === world.playerMesh || node === world.seekerRing || this.PEOPLE.test(node.name)) return;
+            // whatever can bite must never thin out: you have to see it coming
+            if (node === world.playerMesh || node === world.seekerRing || node.userData.creature || node.userData.held || this.PEOPLE.test(node.name)) return;
             if (node.isMesh && !node.isSkinnedMesh && node.geometry) {
                 if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
                 const box = node.geometry.boundingBox;

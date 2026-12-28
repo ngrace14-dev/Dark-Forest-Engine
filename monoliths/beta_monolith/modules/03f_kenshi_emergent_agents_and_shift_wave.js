@@ -297,7 +297,7 @@ const NavigationAgendaSystem = {
                     tx = watch.tx; tz = watch.tz; spd = (a.speed || 3.2) * (watch.chase ? 1 : watch.spd);
                     if (watch.face !== undefined) a.faceTo = watch.face;
                     a.currentTask = watch.chase ? 'Ambushing Traveler' : a.currentTask;
-                    if (watch.sees && dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                    if (watch.sees && !a.routed && dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
@@ -338,7 +338,7 @@ const NavigationAgendaSystem = {
                     tx = watch.tx; tz = watch.tz; spd = watch.chase ? 3.4 : 2.8 * watch.spd;
                     if (watch.face !== undefined) a.faceTo = watch.face;
                     if (watch.chase) a.currentTask = 'Pursuing Criminal';
-                    if (watch.sees && dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                    if (watch.sees && !a.routed && dPlayer < 2.2 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
@@ -408,6 +408,11 @@ const NavigationAgendaSystem = {
                 }
             }
 
+            // self-preservation (05u2): anyone badly hurt gets away from whoever they are facing
+            const gapMe = Math.hypot(GameState.x - a.x, GameState.z - a.z) || 1;
+            if (typeof HuntMind !== 'undefined' && HuntMind.nerve(a, a.hp, a.maxHp || 100, dt, gapMe, 0.35)) {
+                tx = a.x + (a.x - GameState.x) / gapMe * 12; tz = a.z + (a.z - GameState.z) / gapMe * 12; spd = gapMe > 45 ? 0 : 3.6; a.currentTask = 'Fleeing to safety';
+            }
             if (a.spooked > 0 && a.fleeTo) { a.spooked -= dt; tx = a.fleeTo.x; tz = a.fleeTo.z; spd = 3.8; a.currentTask = 'Fleeing the runes'; }
             if (a.chill > 0) spd *= 0.35;
             if (typeof Runecraft !== 'undefined' && Runecraft.still > 0) { a.isMoving = false; a.tradeCooldown = Math.max(a.tradeCooldown, 0.5); continue; }
