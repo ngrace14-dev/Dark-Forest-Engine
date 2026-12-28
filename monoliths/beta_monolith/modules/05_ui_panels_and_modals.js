@@ -2127,8 +2127,8 @@ const BetaUI = {
     },
 
     renderQuestBoardModal(titleEl, subEl, bodyEl) {
-        titleEl.textContent = `QUEST & CAREERS BOARD // GUILD RANK: ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}`;
-        subEl.textContent = 'Simulation-Backed Contracts (Careers, Anime Tropes & Fractal Cascade Recoveries)';
+        titleEl.textContent = `QUEST & CAREERS BOARD •  ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}`;
+        subEl.textContent = 'Work posted by the guild. New sheets go up each day.';
         const avail = [...SKILL_MATRIX_56, VOID_NAVIGATOR_CAREER].filter(s => SkillEngine.canSeeCareerOnBoard(s, GameState.day, GameState.houseFavor));
         const top = document.createElement('div');
         top.className = 'grid-2';
@@ -2143,14 +2143,8 @@ const BetaUI = {
         });
         const tCard = document.createElement('div');
         tCard.className = 'sub-card';
-        tCard.innerHTML = `<div style="color:#fbbf24; font-weight:700; margin-bottom:6px;">GUILD ANIME TROPES & CASCADE BOUNTIES</div>`;
-        GuildAndPoliticsSystem.animeTropes.forEach(tr => {
-            const b = document.createElement('button'); b.className = 'btn-ui'; b.style.margin = '2px 4px 2px 0';
-            b.textContent = tr.name;
-            b.onclick = () => { const r = GuildAndPoliticsSystem.completeAnimeTrope(tr.id); this.toast(`${r.rank} • Completed ${tr.name} (+30T)`); this.renderModal(); };
-            tCard.appendChild(b);
-        });
-        top.append(cCard, tCard);
+        Woods.board(tCard);
+        top.append(tCard, cCard);
         bodyEl.appendChild(top);
 
         if (typeof GraphEngine !== 'undefined' && typeof CaravanLogisticsEngine !== 'undefined') {

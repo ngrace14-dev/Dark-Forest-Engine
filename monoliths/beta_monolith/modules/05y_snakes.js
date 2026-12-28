@@ -202,6 +202,7 @@ const Snakes = {
             const m = GameState.materials || (GameState.materials = {});
             m.hide = (m.hide || 0) + (s.kind === 'python' ? 4 : 1);
             Chronicle.note('slain', { name: s.name });
+            Woods.slain('snake', s.kind);
             BetaUI.toast(`${s.name} is dead. +${s.kind === 'python' ? 4 : 1} scaled hide.`);
         }
     },

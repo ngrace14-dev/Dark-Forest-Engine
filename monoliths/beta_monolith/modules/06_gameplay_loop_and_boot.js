@@ -470,6 +470,7 @@ function handleBetaInteract() {
     if (Opening.active) return Opening.interact();
     if (Vitals.out()) return;
     if (Feral.eat()) return;
+    if (Woods.interact()) return;
     if (typeof Resources !== 'undefined' && Resources.start()) return;
     const cart = Fuel.cartAt(GameState.x, GameState.z);
     if (cart && Raid.open({ cart })) return;

@@ -104,6 +104,7 @@ const Coop = {
                 const bag = GameState.materials || (GameState.materials = {});
                 bag.pelt = (bag.pelt || 0) + m.pelt; bag.meat = (bag.meat || 0) + m.meat;
                 BetaUI.toast(`${m.name} falls.`);
+                if (m.type !== 'threat') Woods.slain(m.type, m.which);
             }
         }
     },
@@ -118,7 +119,7 @@ const Coop = {
             foe.hp = Math.max(0, foe.hp - dmg);
             if (foe.hp <= 0) { foe.isKO = true; foe.active = false; Chronicle.note('slain', { name: foe.name }); }
         }
-        if (foe.isKO) this.send('REWARD', { to: from, name: foe.name, tallies: kind === 'threat' ? 22 : foe.alpha ? 9 : 3, pelt: kind === 'wolf' ? 1 : 0, meat: kind === 'wolf' ? 2 : 0 });
+        if (foe.isKO) this.send('REWARD', { to: from, name: foe.name, type: kind, which: kind === 'wolf' ? id[0] : foe.kind, tallies: kind === 'threat' ? 22 : foe.alpha ? 9 : 3, pelt: kind === 'wolf' ? 1 : 0, meat: kind === 'wolf' ? 2 : 0 });
     },
 
     step(dt) {
