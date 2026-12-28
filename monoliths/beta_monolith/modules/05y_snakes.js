@@ -84,7 +84,7 @@ const Snakes = {
 
     // The constrictor does not come looking. It takes a trunk beside ground you walk, hangs motionless, feels your warmth
     // whether you crouch or not, strikes once from close, and winds round what it catches. Hurt it or struggle to get loose.
-    HANG: 3.1,                      // how high the head waits
+    HANG: 2.5,                      // how high the head waits
     perch(s) {
         const near = typeof HuntTactics !== 'undefined' ? HuntTactics.corridor(s.homeX, s.homeZ, GameState.trodden, 80) : null;
         const at = near || { x: s.homeX, z: s.homeZ };
@@ -92,7 +92,8 @@ const Snakes = {
         for (const list of Hunters.trees.values()) for (const t of list) { const g = Math.hypot(t.x - at.x, t.z - at.z); if (g < gap) { best = t; gap = g; } }
         if (!best) return null;
         const a = Math.atan2(at.x - best.x, at.z - best.z);
-        return { tree: { x: best.x, z: best.z, r: best.r * 0.62 }, a, x: best.x + Math.sin(a) * (best.r * 0.62 + 1.1), z: best.z + Math.cos(a) * (best.r * 0.62 + 1.1) };
+        // wound on the bark, the head reaching out past the roots, where something can walk under it
+        return { tree: { x: best.x, z: best.z, r: best.r * 0.88 }, a, x: best.x + Math.sin(a) * (best.r + 1.4), z: best.z + Math.cos(a) * (best.r + 1.4) };
     },
     release(s, why) {
         if (GameState.grip !== s) return;
@@ -157,7 +158,7 @@ const Snakes = {
     },
     // hung about a trunk: wound down round the bark, the front of the body reaching out and down toward the path
     hanging(s) {
-        const k = this.KINDS[s.kind], n = this.SEGMENTS, l = s.lair, pts = [], reach = 0.3;
+        const k = this.KINDS[s.kind], n = this.SEGMENTS, l = s.lair, pts = [], reach = 0.42;
         const t = l.tree, grip = t.r + k.girth, neckZ = t.x + Math.sin(l.a) * grip, neckW = t.z + Math.cos(l.a) * grip;
         for (let i = 0; i < n; i++) {
             const u = i / (n - 1);
@@ -166,7 +167,8 @@ const Snakes = {
                 pts.push([s.x + (neckZ - s.x) * v + sway, s.hang + Math.sin(v * Math.PI) * 0.5 + v * 0.7, s.z + (neckW - s.z) * v]);
             } else {
                 const along = (u - reach) * k.length, a = l.a + along / Math.max(0.5, grip);
-                pts.push([t.x + Math.sin(a) * grip, this.HANG + 0.7 + along * 0.35, t.z + Math.cos(a) * grip]);
+                const rise = along * 0.35, r = grip * (1 - rise * 0.05);          // the trunk narrows as it goes up
+                pts.push([t.x + Math.sin(a) * r, this.HANG + 0.7 + rise, t.z + Math.cos(a) * r]);
             }
         }
         return pts;
