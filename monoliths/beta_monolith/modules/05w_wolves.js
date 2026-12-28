@@ -1,8 +1,10 @@
-// Dire wolves. The pack hunts by two rules (Muro et al. 2011): close to a safe distance; once there, move away from
+// Dire wolves. A hunt goes by stages, after real packs (MacNulty and others): search, a silent approach from downwind,
+// a crouched watch, short testing rushes, then a chase if you run, harassment if you stand, or the kill if you are hurt.
+// Stand firm and hit back while healthy and they may think better of it. The ring follows two rules (Muro et al. 2011): close to a safe distance; once there, move away from
 // packmates. Encirclement comes out of that with no orders given. On top: a howl, one wolf lunging at a time (from
 // behind if it can), and nerve that breaks when the leader falls. They cannot cross the Capital's barrier.
 const Wolves = {
-    SAFE: 5.5, BARRIER: 365, packs: [], source: null, loading: null, seeded: false,
+    SAFE: 5.5, CHASE: 9.2, BARRIER: 365, packs: [], source: null, loading: null, seeded: false,
 
     fetch() {
         if (!this.loading) {
@@ -200,7 +202,7 @@ const Wolves = {
             if ((taught.running || 0) >= 3) mind.skills.add('sharpEars');
             Hunters.sniff(h, w.x, w.z, 20);
             w.out = mind.step(dt, w, {
-                targets: [prey], trail: h.trail, blocked: walk, sight: see, memo: Hunters.memo, cell: 3,
+                targets: [prey], trail: h.trail, blocked: walk, sight: see, memo: Hunters.memo, cell: 3, wind: Hunters.wind(),
                 sounds: Hunters.sounds.filter((s) => s.from !== `wolves${pack.id}`),
                 cover: mind.has('checkCover') && mind.last ? Hunters.cover(w, mind.last) : null
             });
@@ -213,8 +215,73 @@ const Wolves = {
     howl(pack) {
         BetaSFX.howl?.();
         Hunters.noise(pack.wolves[0].x, pack.wolves[0].z, 60, `wolves${pack.id}`);
-        BetaUI.toast('A howl goes up. The pack has your scent.');
         pack.howl = 1.6;
+    },
+
+    // moving the hunt on to its next stage
+    enter(pack, stage) {
+        pack.stage = stage; pack.st = 0; pack.rush = null;
+        if (stage === 'watch') { pack.watchFor = 3 + Math.random() * 3; BetaUI.toast('Eyes among the trees. Something is sizing you up.'); }
+        else if (stage === 'test') { pack.tests = 0; pack.stood = 0; }
+        else if (stage === 'chase') BetaUI.toast('You run, and the pack runs you down.');
+        else if (stage === 'capture') BetaUI.toast('They can tell you are hurt. They are coming in for the kill.');
+    },
+    breakOff(pack) {
+        pack.state = 'flee'; pack.t = 7; pack.sated = 60; this.forget(pack);
+        BetaUI.toast('Too much trouble. The pack thinks better of it.');
+    },
+    // how the prey is taking it: running, standing its ground, or weak
+    advance(pack, dt, alive, px, pz) {
+        const them = Coop.target;
+        const health = them ? them.hp / (them.maxHp || 100) : GameState.hp / (GameState.maxHp || 100);
+        const cx = alive.reduce((n, w) => n + w.x, 0) / alive.length, cz = alive.reduce((n, w) => n + w.z, 0) / alive.length;
+        const last = pack.lastPrey || { x: px, z: pz };
+        const away = ((px - last.x) * (px - cx) + (pz - last.z) * (pz - cz)) / (Math.hypot(px - cx, pz - cz) || 1) / Math.max(dt, 1e-3);
+        pack.lastPrey = { x: px, z: pz };
+        pack.flight = away > 3 && away < 40 ? Math.min(1.5, (pack.flight || 0) + dt) : Math.max(0, (pack.flight || 0) - dt * 1.5);
+        const running = pack.flight > 0.7;
+        const near = Math.min(...alive.map((w) => Math.hypot(px - w.x, pz - w.z)));
+        pack.st += dt;
+        if (pack.stage !== 'capture' && health < 0.35) return this.enter(pack, 'capture');
+        if (pack.stage === 'capture') { if (health > 0.5) this.enter(pack, 'harass'); return; }
+        if (running && pack.stage !== 'chase') return this.enter(pack, 'chase');
+        if (pack.stage === 'chase') { if (!running && pack.flight <= 0 && near < this.SAFE * 2) this.enter(pack, 'harass'); }
+        else if (pack.stage === 'approach') { if (near < 13 || pack.st > 25) this.enter(pack, 'watch'); }
+        else if (pack.stage === 'watch') { if (near < 4) this.enter(pack, 'harass'); else if (pack.st > pack.watchFor) this.enter(pack, 'test'); }
+        else if (pack.stage === 'test') {
+            const R = pack.rush;
+            if (R && (R.wolf.isKO || R.done || pack.st - R.at > 4)) { pack.rush = null; pack.tests++; pack.gap = pack.st + 1.2; }
+            else if (!R && pack.tests >= 2) {
+                // they stood, fought back and are in good shape: not worth a wolf
+                if (pack.stood > 0 && health > 0.7) this.breakOff(pack); else this.enter(pack, 'harass');
+            } else if (!R && pack.st > (pack.gap || 0.5)) {
+                const pick = alive.filter((w) => !w.alpha);
+                const wolf = (pick.length ? pick : alive)[Math.floor(Math.random() * (pick.length || alive.length))];
+                pack.rush = { wolf, at: pack.st, back: false, done: false };
+            }
+        }
+    },
+    // where this wolf wants to be: a place on a ring round the prey, counted from one bearing
+    post(px, pz, bearing, slot, radius, spread) {
+        const a = bearing + spread[slot % spread.length];
+        return { x: px + Math.sin(a) * radius, z: pz + Math.cos(a) * radius };
+    },
+    // one that got away may find the pack lying up on its way home
+    layAmbush(pack) {
+        const at = pack.at;
+        if (!at || Math.random() > 0.5) return false;
+        const r = Math.hypot(at.x, at.z), back = Math.max(this.BARRIER + 15, r - 45), wind = Hunters.wind();
+        if (r - back < 10) return false;
+        pack.state = 'ambush'; pack.t = 90; pack.stage = 'ambush';
+        pack.lair = { x: at.x * back / r + wind.x * 7, z: at.z * back / r + wind.z * 7 };
+        return true;
+    },
+    // a roaming howl now and then, so you know they are out there
+    call(pack, dt, px, pz) {
+        pack.song = (pack.song ?? 20 + Math.random() * 40) - dt;
+        if (pack.song > 0) return;
+        pack.song = 40 + Math.random() * 50;
+        if (Math.hypot(pack.wolves[0].x - px, pack.wolves[0].z - pz) < 120) this.howl(pack);
     },
 
     strike(x, z, heading, dmg) {
@@ -228,7 +295,9 @@ const Wolves = {
     hurt(w, dmg) {
         if (Coop.guest()) { const i = this.packs.indexOf(w.pack); Coop.blow('wolf', [i, w.pack.wolves.indexOf(w)], dmg); w.flinch = 0.25; return; }
         w.hp = Math.max(0, w.hp - dmg); w.flinch = 0.25; w.hunt?.mind.hurt(GameState.x, GameState.z); w.lunge = null; w.rest = Math.max(w.rest, 1.2);
-        if (w.pack.state !== 'hunt') { w.pack.state = 'hunt'; w.pack.nerve = 0; w.pack.unseen = 0; w.pack.at = { x: GameState.x, z: GameState.z }; }
+        if (w.pack.state !== 'hunt') { w.pack.state = 'hunt'; w.pack.nerve = 0; w.pack.unseen = 0; w.pack.sated = 0; w.pack.at = { x: GameState.x, z: GameState.z }; this.enter(w.pack, 'harass'); }
+        else if (w.pack.stage === 'test') w.pack.stood++;                     // hit back
+        else if (w.pack.stage === 'approach' || w.pack.stage === 'watch') this.enter(w.pack, 'harass');
         if (w.hp <= 0 && !w.isKO) this.fall(w);
     },
     fall(w) {
@@ -263,12 +332,17 @@ const Wolves = {
         pack.unseen = (pack.unseen ?? 99) + dt;
         if (sheltered || pack.state === 'flee') this.forget(pack);
         const { spotter, prey } = sheltered || pack.state === 'flee' ? {} : this.sense(pack, alive, dt, px, pz);
-        if (spotter) {
+        pack.sated = Math.max(0, (pack.sated || 0) - dt);
+        const sprung = pack.state !== 'ambush' || (spotter && near < 16);
+        if (spotter && sprung && !pack.sated) {
             pack.unseen = 0; pack.at = { x: px, z: pz }; pack.quiet = prey.noise <= 3;
-            if (pack.state !== 'hunt') { pack.state = 'hunt'; this.howl(pack); }
+            if (pack.state === 'ambush') { pack.state = 'hunt'; this.enter(pack, 'harass'); BetaUI.toast('They were waiting for you.'); }
+            else if (pack.state !== 'hunt') { pack.state = 'hunt'; this.enter(pack, 'approach'); }
             for (const w of alive) if (w !== spotter && Math.hypot(w.x - spotter.x, w.z - spotter.z) < 90) w.hunt.mind.told(px, pz);
         }
-        if (pack.state === 'roam') {
+        if (pack.state === 'ambush') { if ((pack.t -= dt) <= 0 || sheltered) pack.state = 'roam'; }
+        else if (pack.state === 'roam') {
+            if (!sheltered) this.call(pack, dt, px, pz);
             if (Math.hypot(alive[0].x - pack.goal.x, alive[0].z - pack.goal.z) < 3) {
                 const a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 60;
                 pack.goal = { x: pack.den.x + Math.cos(a) * r, z: pack.den.z + Math.sin(a) * r };
@@ -285,6 +359,7 @@ const Wolves = {
                     BetaUI.toast('The pack has lost you.');
                 }
                 this.forget(pack);
+                if (!sheltered) this.layAmbush(pack);
             }
         } else if ((pack.t -= dt) <= 0) pack.state = 'roam';
 
@@ -292,6 +367,10 @@ const Wolves = {
         const leader = alive[0];
         // while any of them had you a moment ago, the pack closes as one
         const closing = pack.state === 'hunt' && pack.unseen < 1.5;
+        if (closing) this.advance(pack, dt, alive, px, pz);
+        const stage = pack.state === 'hunt' ? pack.stage : null;
+        const attacking = stage === 'chase' || stage === 'harass' || stage === 'capture';
+        const wind = Hunters.wind();
         for (const w of alive) {
             const dx = px - w.x, dz = pz - w.z, d = Math.hypot(dx, dz) || 1;
             let vx = 0, vz = 0, pace = 0, face = null;
@@ -309,6 +388,33 @@ const Wolves = {
                 } else { w.lunge = null; w.rest = 2.2 + Math.random() * 1.8; }
             } else if (pack.state === 'flee') {
                 vx = -dx / d; vz = -dz / d; pace = 8.5;
+            } else if (pack.state === 'ambush') {
+                // lie up, spread a little, and make no sound
+                const slot = alive.indexOf(w), g = this.post(pack.lair.x, pack.lair.z, wind.a, slot, 3 + slot * 0.6, [0, 1.6, -1.6, 2.8, -2.8]);
+                const ox = g.x - w.x, oz = g.z - w.z, od = Math.hypot(ox, oz);
+                if (od > 1) { vx = ox / od; vz = oz / od; pace = od > 10 ? 6 : 2.5; } else face = Math.atan2(px - w.x, pz - w.z);
+            } else if (closing && pack.state === 'hunt' && !attacking) {
+                const slot = alive.indexOf(w), R = pack.rush;
+                if (stage === 'test' && R && R.wolf === w) {
+                    // in hard, pull up short, and out again
+                    if (!R.back && d < 2.8) R.back = true;
+                    if (R.back && d > 8) R.done = true;
+                    const s = R.back ? -1 : 1;
+                    vx = dx / d * s; vz = dz / d * s; pace = 8;
+                } else {
+                    // creeping up from downwind, then spreading round to watch
+                    const g = stage === 'approach' ? this.post(px, pz, wind.a, slot, 11, [0, 0.6, -0.6, 1.2, -1.2])
+                        : this.post(px, pz, wind.a, slot, 10, [0, 1.3, -1.3, 2.4, -2.4]);
+                    const ox = g.x - w.x, oz = g.z - w.z, od = Math.hypot(ox, oz);
+                    if (od > 1.2) { vx = ox / od; vz = oz / od; pace = d > 30 ? 5 : (stage === 'approach' ? 3 : 2.2); }
+                    face = d < 16 ? Math.atan2(dx, dz) : null;
+                }
+            } else if (closing && stage === 'chase') {
+                // run them down: straight after, the flankers a little to each side, and leap without stopping
+                const slot = alive.indexOf(w), side = [0, 2.5, -2.5, 3.5, -3.5][slot % 5] * Math.min(1, d / 12);
+                const ox = px - dz / d * side - w.x, oz = pz + dx / d * side - w.z, od = Math.hypot(ox, oz) || 1;
+                vx = ox / od; vz = oz / od; pace = d > 2.2 ? this.CHASE : 4;
+                if (w.rest <= 0 && d < 4.5 && lunging < 2) w.lunge = { t: 0.4 };
             } else if (closing) {
                 if (d > this.SAFE * 1.6) {
                     // the leader comes straight on; the rest swing wide to get round the sides and behind
@@ -338,7 +444,8 @@ const Wolves = {
                     pace = Math.min(4.5, Math.hypot(vx, vz) * 4);
                     face = Math.atan2(dx, dz);
                     const behind = Math.cos(Math.atan2(w.x - px, w.z - pz) - GameState.heading) < -0.2;
-                    if (w.rest <= 0 && d < this.SAFE * 1.4 && lunging < (alive.length >= 5 ? 2 : 1) && (behind || w.rest < -3)) { w.lunge = { t: 0 }; }
+                    const most = stage === 'capture' ? 3 : (alive.length >= 5 ? 2 : 1);
+                    if (w.rest <= 0 && d < this.SAFE * 1.4 && lunging < most && (behind || stage === 'capture' || w.rest < -3)) { w.lunge = { t: 0 }; }
                 }
             } else if (w.out && ['chase', 'search', 'investigate', 'trail'].includes(w.out.mode)) {
                 // on its own nose, ears and eyes
@@ -409,6 +516,12 @@ const Wolves = {
         const hunting = w.pack.state === 'hunt';
         b.neck.rotation.x = (hunting ? 0.30 : 0.05) - 0.1 * gallop; b.head.rotation.x = hunting ? -0.22 : 0.02;
         b.tail1.rotation.set(-0.25 * gallop + 0.1, Math.sin(t * 2.2) * (hunting ? 0.08 : 0.2), 0); b.tail2.rotation.y = Math.sin(t * 2.2 - 0.7) * 0.2;
+        const low = w.pack.state === 'ambush' || (w.pack.state === 'hunt' && (w.pack.stage === 'approach' || w.pack.stage === 'watch'));
+        if (low && !w.lunge) {
+            body.position.y -= 0.11 * w.scale; b.neck.rotation.x = 0.55; b.head.rotation.x = -0.45;
+            for (const k of ['fl', 'fr']) { b[k].rotation.x -= 0.35; b[k + 'k'].rotation.x += 0.5; }
+            for (const k of ['bl', 'br']) { b[k].rotation.x -= 0.3; b[k + 'k'].rotation.x += 0.55; }
+        }
         if (w.pack.howl > 0 && w.alpha) { b.neck.rotation.x = -0.75; b.head.rotation.x = -0.6; }
         if (w.lunge) {
             const L = w.lunge.t;
@@ -459,10 +572,10 @@ const Wolves = {
                 S.next = (S.next + 1) % S.puffs.length;
             }
         }
-        const { position, size, alpha } = S.points.geometry.attributes;
+        const { position, size, alpha } = S.points.geometry.attributes, wind = Hunters.wind();
         S.puffs.forEach((q, i) => {
             if (q.age >= q.life) { alpha.array[i] = 0; size.array[i] = 0; return; }
-            q.age += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+            q.age += dt; q.x += (q.vx + wind.x * 0.9) * dt; q.y += q.vy * dt; q.z += (q.vz + wind.z * 0.9) * dt;
             const u = Math.min(1, q.age / q.life);
             position.array.set([q.x, q.y, q.z], i * 3);
             size.array[i] = q.size * (0.7 + u * 1.6);
@@ -471,13 +584,24 @@ const Wolves = {
         position.needsUpdate = size.needsUpdate = alpha.needsUpdate = true;
     },
 
+    // whom a pack singles out in company: close counts, being hurt or off on your own counts more
+    choose(lead) {
+        const nearest = Coop.nearest(lead.x, lead.z);
+        if (!Coop.hosting()) return nearest;
+        const party = [{ peer: null, x: GameState.x, z: GameState.z, hurt: GameState.hp / (GameState.maxHp || 100) < 0.45, out: GameState.down || GameState.dead },
+            ...Coop.peers().map((p) => ({ peer: p, x: p.x, z: p.z, hurt: p.hp < 45, out: p.hp <= 0 }))].filter((m) => !m.out);
+        if (party.length < 2) return nearest;
+        const worth = (m) => Math.hypot(m.x - lead.x, m.z - lead.z) - (m.hurt ? 25 : 0) - (party.every((o) => o === m || Math.hypot(o.x - m.x, o.z - m.z) > 14) ? 12 : 0);
+        return party.sort((a, b) => worth(a) - worth(b))[0].peer;
+    },
+
     step(dt, px, pz) {
         if (typeof Opening !== 'undefined' && Opening.active) return;
         if (!Coop.guest()) this.seed();
         this.fetch();
         for (const pack of this.packs) {
             // each pack goes after whoever is nearest it
-            Coop.target = Coop.nearest(pack.wolves[0].x, pack.wolves[0].z);
+            Coop.target = this.choose(pack.wolves[0]);
             const tx = Coop.target ? Coop.target.x : px, tz = Coop.target ? Coop.target.z : pz;
             // far-off packs stay where they are until someone comes near
             if (Math.hypot(pack.wolves[0].x - tx, pack.wolves[0].z - tz) > 220 && Math.hypot(pack.wolves[0].x - px, pack.wolves[0].z - pz) > 220) { for (const w of pack.wolves) if (w.rig) { World3D.scene.remove(w.rig.root); w.rig = null; } continue; }

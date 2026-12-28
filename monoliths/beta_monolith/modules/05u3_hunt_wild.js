@@ -5,6 +5,9 @@ const Hunters = {
     minds: new Map(),           // kept off the threat records, which are saved as plain data
     sounds: [], marks: [], n: 0, seq: 0, time: 0, origin: null, trees: new Map(), memo: new Map(),
 
+    // which way the air is moving: it wanders round through the day
+    wind() { const a = (GameState.day || 0) * 2.39 + (GameState.clock || 0) * 0.25; return { x: Math.sin(a), z: Math.cos(a), a }; },
+
     noise(x, z, loud, from = null) { this.sounds.push({ id: ++this.n, x, z, loud, from, at: this.time }); },
 
     step(dt) {

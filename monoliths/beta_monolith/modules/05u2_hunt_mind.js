@@ -18,6 +18,7 @@
 //   sight(ax, az, bx, bz)                            optional: what blocks the eye, if not the same as blocks the feet
 //   sounds: [{ id, x, z, loud }]                     optional: noises; loud is the metres they carry
 //   cell: 1.5                                        optional: how finely to search for a way round
+//   wind: { x, z }                                   optional: which way the air moves; a nose works best downwind
 // After a step, mind.event is 'spotted', 'lost' or null.
 // }
 // Call mind.told(x, z) when a packmate says where the prey is, mind.feed(seconds) after a kill, mind.hurt(x, z) when struck from somewhere, mind.learned(tactic) after you give it the slip.
@@ -142,7 +143,7 @@ const HuntMind = {
         },
 
         // what one target gives away this instant: sure: how strongly by eye or touch; heard: by ear
-        sense(body, t, blocked) {
+        sense(body, t, blocked, wind = null) {
             const c = this.cfg, dx = t.x - body.x, dz = t.z - body.z, d = Math.hypot(dx, dz);
             const off = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - body.heading), Math.cos(Math.atan2(dx, dz) - body.heading)));
             const reach = (t.noise || 0) * c.ear * (this.has('sharpEars') ? 1.35 : 1);
@@ -156,7 +157,8 @@ const HuntMind = {
             }
             if (!wall && d < c.touch) sure = 4;
             // a keen nose finds you close by whichever way it is facing, unless you are hidden from the eye altogether
-            if (c.smell && t.visible > 0 && d < c.smell * (0.4 + 0.6 * t.visible)) sure = Math.max(sure, 0.7);
+            const air = wind && d > 0 ? 1 - 0.7 * (dx * wind.x + dz * wind.z) / d : 1;        // downwind of them it carries further
+            if (c.smell && t.visible > 0 && d < c.smell * air * (0.4 + 0.6 * t.visible)) sure = Math.max(sure, 0.7);
             const carry = reach * (wall ? 0.5 : 1);
             const heard = d < carry ? 0.2 + 0.8 * (1 - d / carry) : 0;
             return { t, d, sure, heard };
@@ -172,7 +174,7 @@ const HuntMind = {
             // ---- senses ----
             let best = null;
             for (const t of world.targets) {
-                const s = this.sense(body, t, sight);
+                const s = this.sense(body, t, sight, world.wind);
                 s.score = s.sure * 2 + s.heard + (t.id === this.targetId && s.sure + s.heard > 0 ? 0.3 : 0);
                 if (s.score > 0 && (!best || s.score > best.score)) best = s;
             }
