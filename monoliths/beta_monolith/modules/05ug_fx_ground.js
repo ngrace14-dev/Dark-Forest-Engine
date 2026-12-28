@@ -28,17 +28,17 @@ const FXGround = {
                             float glyph2 = step(0.5, fxHash(vec2(floor(s2 * 2.55), floor(r * 18.0) + 3.0))) * band(r, 0.55, 0.07);
                             float lines = band(r, 0.95, 0.018) + band(r, 0.70, 0.012) + band(r, 0.42, 0.012) + band(abs(sin(s2 * 3.0)), 0.0, 0.05) * step(r, 0.42) * step(0.2, r);
                             m = clamp(glyph1 + glyph2 + lines, 0.0, 1.0) * smoothstep(0.0, 0.4, age) * (1.0 - smoothstep(0.85, 1.0, age));
-                            col = mix(body, core, lines * 0.5);
+                            col = min(mix(body, core, lines * 0.35), vec3(1.7)) * 0.62; m *= 0.8;
                         } else if (kind < 1.5) {
                             float at = 1.0 - pow(1.0 - age, 3.0);
-                            m = band(r + (n - 0.5) * 0.06, at * 0.95, 0.13 * (1.0 - age) + 0.02) * (1.0 - age);
-                            col = mix(body, core, 1.0 - age);
+                            m = band(r + (n - 0.5) * 0.06, at * 0.95, 0.07 * (1.0 - age) + 0.015) * (1.0 - age) * 0.8;
+                            col = mix(body, min(core, vec3(2.2)) * 0.6, (1.0 - age) * (1.0 - age));
                         } else if (kind < 2.5) {
                             vec2 w = fxWorley(vUv * 3.4 + seed);
                             float blot = smoothstep(1.0, 0.45, r + (n - 0.5) * 0.7);
                             float crack = smoothstep(0.14, 0.02, w.y) * blot;
                             float heat = max(0.0, 1.0 - age * 3.2);
-                            col = mix(vec3(0.012, 0.009, 0.008), core * 0.55, crack * heat) + body * crack * heat * heat;
+                            col = mix(vec3(0.012, 0.009, 0.008), min(body, vec3(1.3)), crack * heat) + min(core, vec3(1.6)) * crack * heat * heat * 0.45;
                             m = blot * (1.0 - smoothstep(0.65, 1.0, age + n * 0.25 - 0.1));
                             occ = 0.82;
                         } else if (kind < 3.5) {

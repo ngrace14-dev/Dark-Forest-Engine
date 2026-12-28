@@ -22,7 +22,7 @@ FXDirector.school('shrine', {
         for (let w = 0; w < WAVES; w++) ctx.after(0.1 + w * 0.3, () => {
             const foes = FXDirector.foes(o.x, o.z, ctx.spell.radius);
             for (let i = 0; i < count; i++) {
-                const f = foes[i % Math.max(1, foes.length)], a = Math.random() * 6.28, r = 1.8 + Math.random() * (R - 2.2);
+                const f = i < Math.min(3, foes.length * 2) ? foes[i % foes.length] : null, a = Math.random() * 6.28, r = 1.8 + Math.random() * (R - 2.2);
                 arc(f ? f.e.x : o.x + Math.cos(a) * r, f ? f.e.z : o.z + Math.sin(a) * r, i * 0.035);
             }
             for (const f of foes) FXGround.spawn({ kind: 'blood', x: f.e.x + (Math.random() - 0.5), z: f.e.z + (Math.random() - 0.5), radius: 0.8 + Math.random() * 0.5, life: 11, palette: 'blood' });

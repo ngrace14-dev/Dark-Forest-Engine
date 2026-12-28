@@ -22,14 +22,14 @@ FXDirector.school('blast', {
     },
     detonate(ctx, [x, y, z]) {
         const pal = SpellFX.PALETTE.fire, R = ctx.spell.radius * 0.45, g = SpellFX.ground(x, z);
-        FXStage.shell(x, g + 0.7, z, { kind: 'fire', palette: 'fire', from: 0.4, to: R, life: 0.6 });
+        FXStage.shell(x, g + 0.7, z, { kind: 'fire', palette: 'fire', from: 0.4, to: R * 0.85, life: 0.55 });
         FXStage.light(x, g + 1.6, z, pal.light, 90, 1.25, 'flicker', 18);
         FXStage.flash('rgba(255,190,90,1)', 0.38 * FXStage.near(x, z), 0.12);
         FXStage.kick(x, z, 0.42);
         FXStage.ripple?.(x, g + 0.8, z, R * 2.2, 0.4);
         FXGround.spawn({ kind: 'ring', x, z, radius: ctx.spell.radius * 0.9, life: 0.45, palette: 'fire' });
         FXGround.spawn({ kind: 'scorch', x, z, radius: R * 1.25, life: 9, palette: 'fire' });
-        FXParticles.burst(46, x, y, z, { kind: 'flame', color: pal.core, body: pal.body, speed: 7, drag: 4, up: 0.45, size: 0.55, grow: 1.9, life: 0.55, turb: 5 });
+        FXParticles.burst(34, x, y, z, { kind: 'flame', color: [3.2, 2.0, 0.7], body: pal.body, speed: 7, drag: 4, up: 0.45, size: 0.55, grow: 1.9, life: 0.55, turb: 5 });
         FXParticles.burst(70, x, y, z, { kind: 'ember', color: pal.core, body: pal.body, speed: 10, drag: 1.4, up: 0.8, gravity: 9, bounce: 0.4, size: 0.055, life: 1.1, turb: 4 });
         FXParticles.burst(24, x, y + 0.3, z, { kind: 'smoke', color: pal.dark, occ: 0.85, speed: 3.6, drag: 2.2, up: 0.5, gravity: -1.2, size: 0.6, grow: 2.4, life: 1.5, radius: R * 0.5, delay: 0.1 });
         ctx.hit(x, z, ctx.spell.radius, { knock: 1.7, weight: 1, palette: 'fire', burn: 2 });

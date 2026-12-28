@@ -48,7 +48,7 @@ const FXStage = {
                             float contact = smoothstep(0.16, 0.0, vP.y);
                             float n = fxFbm(vUv * vec2(28.0, 9.0) + vec2(time * 0.5, -time * 1.4));
                             float th = smoothstep(0.7, 1.0, age);
-                            col = body * (rim * 0.9 + contact * 2.0 + smoothstep(0.62, 0.8, n) * 0.35) + core * contact * n;
+                            col = body * (rim * 1.1 + contact * 1.1 + smoothstep(0.62, 0.8, n) * 0.5) + core * contact * n * 0.4;
                             occ = 0.12 * rim;
                             m = step(th, n + 0.1) * step(-0.02, vP.y);
                         }
@@ -90,6 +90,40 @@ const FXStage = {
         return s;
     },
 
+    // the air bends outward round a heavy impact. It has to copy the frame, so only High graphics does it
+    ripple(x, y, z, radius, life) {
+        if (!SpellFX.ready || !SpellFX.budget().ripple || !World3D.renderer?.copyFramebufferToTexture) return false;
+        if (!this.lens) {
+            const size = World3D.renderer.getDrawingBufferSize(new THREE.Vector2());
+            const tex = new THREE.FramebufferTexture(size.x, size.y);
+            const mat = new THREE.ShaderMaterial({
+                transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+                uniforms: { frame: { value: tex }, size: { value: size }, age: { value: 0 } },
+                vertexShader: 'varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += position.xy * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * c; }',
+                fragmentShader: `
+                    uniform sampler2D frame; uniform vec2 size; uniform float age; varying vec2 vUv;
+                    void main(){
+                        float r = length(vUv), at = 0.15 + age * 0.8, band = smoothstep(0.2, 0.0, abs(r - at)) * (1.0 - age);
+                        if (band < 0.01) discard;
+                        vec2 uv = gl_FragCoord.xy / size, push = vUv / max(r, 0.001) * band * 0.014;
+                        // the colours part a little as it passes
+                        gl_FragColor = vec4(texture2D(frame, uv - push * 1.12).r, texture2D(frame, uv - push).g, texture2D(frame, uv - push * 0.88).b, 1.0);
+                    }`
+            });
+            this.lens = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+            this.lens.renderOrder = 40; this.lens.frustumCulled = false; this.lens.visible = false;
+            this.lens.onBeforeRender = (renderer) => {
+                const now = renderer.getDrawingBufferSize(new THREE.Vector2());
+                if (now.x !== tex.image.width || now.y !== tex.image.height) { tex.image.width = now.x; tex.image.height = now.y; tex.dispose(); mat.uniforms.size.value.copy(now); }
+                renderer.copyFramebufferToTexture(tex);
+            };
+            SpellFX.scene.add(this.lens);
+        }
+        this.lens.position.set(x, y, z); this.lens.scale.setScalar(radius); this.lens.visible = true;
+        this.lensLeft = this.lensLife = life;
+        return true;
+    },
+
     // a split-second wash of colour, stronger the nearer it happened
     flash(color, peak, life = 0.09) {
         if (!this.flashEl) return;
@@ -117,7 +151,7 @@ const FXStage = {
             else if (f.mode === 'pulse') k = Math.min(1, a * 9) * fall;
             else if (f.mode === 'dip') k = Math.sin(a * Math.PI) * 0.35;
             else if (f.mode === 'steady') k = Math.min(1, a * 8) * (a > 0.6 ? (1 - a) / 0.4 : 1);
-            l.intensity = f.power * k;
+            l.intensity = f.power * k * 0.55;
         }
         for (const s of this.shells) {
             const l = s.live;
@@ -130,11 +164,16 @@ const FXStage = {
             if (l.follow) l.follow(s.mesh.position, a);
             s.mesh.material.uniforms.age.value = a; s.mesh.material.uniforms.time.value = SpellFX.time;
         }
+        if (this.lensLeft > 0) {
+            this.lensLeft -= dt;
+            this.lens.material.uniforms.age.value = Math.min(1, 1 - this.lensLeft / this.lensLife);
+            if (this.lensLeft <= 0) this.lens.visible = false;
+        }
         if (this.flashLeft > 0) {
             this.flashLeft = Math.max(0, this.flashLeft - dt);
             this.flashEl.style.opacity = (this.flashPeak * (this.flashLeft / this.flashLife)).toFixed(3);
         }
     },
-    clear() { for (const l of this.lights) { l.userData.fx = null; l.intensity = 0; } for (const s of this.shells) { s.live = null; s.mesh.visible = false; } this.flashLeft = 0; if (this.flashEl) this.flashEl.style.opacity = 0; }
+    clear() { this.lensLeft = 0; if (this.lens) this.lens.visible = false; for (const l of this.lights) { l.userData.fx = null; l.intensity = 0; } for (const s of this.shells) { s.live = null; s.mesh.visible = false; } this.flashLeft = 0; if (this.flashEl) this.flashEl.style.opacity = 0; }
 };
 SpellFX.add(FXStage);
