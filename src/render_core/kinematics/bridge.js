@@ -469,6 +469,17 @@ export function createKinematicsController(THREE, opts = {}) {
         };
     }
 
+    // Weight: a swing loads slowly, hangs for a beat, cuts at full speed and takes its time coming back. The attack's
+    // own clock is slowed, so the hit, the trail and the pose all move together. Raise or zero SWING_WEIGHT to tune.
+    const SWING_WEIGHT = 1;
+    function weightedDt(dt, u) {
+        const w = state.weaponType || 'unarmed';
+        if (/crossbow|rifle/.test(w)) return dt;
+        const heft = SWING_WEIGHT * (/_2h/.test(w) ? 1 : /unarmed|dagger/.test(w) ? 0.35 : 0.75);
+        const rate = u < 0.22 ? 0.62 : u < 0.31 ? 0.32 : u < 0.55 ? 1.0 : 0.62;
+        return dt * Math.max(0.2, 1 - (1 - rate) * heft);
+    }
+
     function launchWeightedCombatMove(moveKey, keepChain) {
         const wp = state.weaponPhysics;
         const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
@@ -1745,7 +1756,7 @@ export function createKinematicsController(THREE, opts = {}) {
         const aa = state.actionAttack;
         aa.lastEvent = null;
         if (aa.active) {
-            aa.time += clampedDt;
+            aa.time += weightedDt(clampedDt, aa.u || 0);
             const aaDur = Math.max(0.25, aa.duration || 1.0);
             const uAA = kClamp(aa.time / aaDur, 0, 1);
             // heavy cuts: gather slowly, cut in an instant, hold on the follow-through, then recover. Impact stays at 0.40.
@@ -1802,7 +1813,7 @@ export function createKinematicsController(THREE, opts = {}) {
         if (useWeighted && wp.active) {
             const cat = getWeaponCategoryForType(state.weaponType) || 'greatsword';
             let mv = getMoveDef(cat, wp.moveKey);
-            wp.t += clampedDt;
+            wp.t += weightedDt(clampedDt, wp.uCur || 0);
             let u = kClamp(wp.t / Math.max(0.05, wp.dur), 0, 1);
 
             if (wp.bufferedMove && u >= mv.cancelAt) {
@@ -1894,7 +1905,7 @@ export function createKinematicsController(THREE, opts = {}) {
                 combo.trailActive = false; combo.recoveryTimer = 0.12;
             }
         } else if (combo.active) {
-            combo.time += clampedDt;
+            combo.time += weightedDt(clampedDt, combo.time / Math.max(0.05, combo.duration));
             const tNorm = kClamp(combo.time / Math.max(0.05, combo.duration), 0, 1);
             const jPose = evaluateJuicyWeaponSwing(combo.kind, tNorm, combo.swingDir, combo.step);
             combo.pose = jPose;

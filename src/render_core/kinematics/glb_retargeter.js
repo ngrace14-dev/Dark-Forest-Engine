@@ -3074,6 +3074,72 @@ function playClip(THREE, glbState, state) {
     return true;
 }
 
+// The reference clips turn the shoulders only so far. Carry their own wind-up and unwind further round.
+function throwShoulders(THREE, glbState, state) {
+    const b = glbState.bones, w = glbState.clipW || 0, move = glbState.clip?.move;
+    if (w <= 0 || !glbState.clipBlade || !/^(cut|smash|thrust|punch)/.test(move || '') || !b.lUpperArm || !b.rUpperArm) return;
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), v = wp(b.lUpperArm).sub(wp(b.rUpperArm));
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const turn = THREE.MathUtils.clamp(Math.atan2(-v.dot(fwd), v.dot(left)) * 0.4, -0.35, 0.35) * w;
+    const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
+    // he keeps his back fairly straight to load a cut and only folds into it as it lands; the clips double him over early
+    if (b.neck && b.hips) {
+        const u = state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : state.actionAttack?.u || 0;
+        const trunk = wp(b.neck).sub(wp(b.hips)), lean = Math.atan2(trunk.dot(fwd), trunk.y);
+        const most = 0.22 + 0.33 * THREE.MathUtils.smoothstep(u, 0.25, 0.48);
+        if (lean > most) spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, -(lean - most) * w / spine.length)));
+        // and his eyes stay on the man in front of him, not on the ground
+        if (b.head) {
+            const nod = wp(b.head).sub(wp(b.neck)), down = Math.atan2(nod.dot(fwd), nod.y);
+            if (down > 0.3) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(left, -(down - 0.3) * w));
+        }
+    }
+    spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn / spine.length)));
+    if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -turn * 0.8));
+}
+
+// With a weapon out and a fight recently on, he does not stand like a man in a queue: feet wide, one leading,
+// knees bent, weight low. It holds for a few seconds after the last blow or guard, then he straightens.
+function readyStance(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const armed = !state.swordIsSheathed && state.weaponType && !/crossbow|rifle/.test(state.weaponType);
+    const fighting = state.combo?.active || state.actionAttack?.active || state.guardHold || state.parry?.active;
+    glbState.alert = fighting ? 4 : Math.max(0, (glbState.alert || 0) - dt);
+    const busy = state.jumpPhase !== 'NONE' || state.dodge?.active || state.vault?.active || state.parkour?.active
+        || state.isMounted || state.isCrouching || state.pickup?.active;
+    const speed = Math.hypot(state.vel?.x || 0, state.vel?.z || 0);
+    const want = armed && glbState.alert > 0 && !busy ? 1 - THREE.MathUtils.smoothstep(speed, 0.2, 1.0) : 0;
+    glbState.readyW = (glbState.readyW || 0) + (want - (glbState.readyW || 0)) * (1 - Math.exp(-7 * dt));
+    const w = glbState.readyW * (1 - (glbState.clipW || 0));
+    if (w < 0.01 || !b.hips || !b.lUpLeg || !b.rUpLeg || !b.lFoot || !b.rFoot) return;
+    glbState.root.updateMatrixWorld(true);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const legs = ['l', 'r'].map((S) => {
+        const foot = b[S + 'Foot'], sgn = S === 'l' ? 1 : -1;
+        const at = wp(foot), turn = foot.getWorldQuaternion(new THREE.Quaternion());
+        at.addScaledVector(left, sgn * 0.17 * w).addScaledVector(fwd, sgn * 0.19 * w);
+        return { S, sgn, foot, at, turn };
+    });
+    const moved = wp(b.hips);
+    moved.y -= 0.15 * w;
+    b.hips.position.copy(b.hips.parent.worldToLocal(moved));
+    b.hips.updateWorldMatrix(true, true);
+    legs.forEach((leg) => {
+        const pole = fwd.clone().addScaledVector(left, leg.sgn * 0.35).normalize();
+        twoBone(THREE, b[leg.S + 'UpLeg'], b[leg.S + 'Leg'], leg.foot, leg.at, pole);
+        leg.foot.quaternion.copy(leg.foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(leg.turn));
+        leg.foot.updateWorldMatrix(false, true);
+    });
+    // the free hand comes up in front, ready
+    if (/_2h|spear/.test(state.weaponType) || glbState.offHeld || !b.lUpperArm || !b.lHand) return;
+    glbState.root.updateMatrixWorld(true);
+    const goal = wp(b.lUpperArm).addScaledVector(fwd, 0.27).addScaledVector(left, -0.02).addScaledVector(new THREE.Vector3(0, 1, 0), -0.22);
+    const pole = left.clone().multiplyScalar(0.7).add(new THREE.Vector3(0, -1, 0)).normalize();
+    twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, wp(b.lHand).lerp(goal, w), pole);
+}
+
 // The reference clips let an empty hand trail wherever the actor left it: flung out behind in a block, wrapped round
 // the ribs mid-cut. A fighter keeps it in front of the chest as a guard, and draws it back to the side as the cut goes through.
 function guardOffHand(THREE, glbState, state) {
@@ -3280,6 +3346,9 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
                 at.decompose(off.position, off.quaternion, scale);
                 off.updateMatrixWorld(true);
             }
+            throwShoulders(THREE, glbState, state);
+            glbState.offHeld = Boolean(off);
+            readyStance(THREE, glbState, state);
             if (!off) guardOffHand(THREE, glbState, state);
             blendStances(THREE, glbState, state);
             plantFeet(THREE, glbState, state);
