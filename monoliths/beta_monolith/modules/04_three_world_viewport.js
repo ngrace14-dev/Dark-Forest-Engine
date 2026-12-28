@@ -159,11 +159,16 @@ const World3D = {
             this.renderer = new THREE.WebGLRenderer({ antialias: Graphics.get().edges, powerPreference: 'high-performance' });
             this.renderer.setSize(window.innerWidth, window.innerHeight);
             // turning a phone, or resizing a window, reshapes the picture
-            window.addEventListener('resize', () => {
+            const fit = () => {
                 this.renderer.setSize(window.innerWidth, window.innerHeight);
                 this.camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
                 this.camera.updateProjectionMatrix();
-            });
+            };
+            // an iPhone reports its new shape a moment after it is turned, so measure again once it settles
+            const refit = () => { fit(); for (const ms of [120, 450]) setTimeout(fit, ms); };
+            window.addEventListener('resize', refit);
+            window.addEventListener('orientationchange', refit);
+            window.visualViewport?.addEventListener('resize', refit);
             this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             this.renderer.shadowMap.enabled = true;
             this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
