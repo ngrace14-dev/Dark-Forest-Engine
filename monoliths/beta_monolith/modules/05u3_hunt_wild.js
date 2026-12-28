@@ -99,11 +99,32 @@ const Hunters = {
     drop(id) { this.minds.delete(id); },
     hurt(id, x, z) { this.minds.get(id)?.mind.hurt(x, z); },
 
-    // told to leave you be: it gives up what it was about
+    // told to leave you be, it does not stand about: it takes itself off somewhere you cannot see, lies there, and when
+    // it comes back it comes from another side
+    AWAY: 50,
+    lair(t, h, px, pz) {
+        const from = Math.atan2(t.x - px, t.z - pz), range = HuntNeeds.KINDS.wendigo.range;
+        let first = null;
+        for (const turn of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
+            const spot = { x: px + Math.sin(from + turn) * this.AWAY, z: pz + Math.cos(from + turn) * this.AWAY };
+            if (Math.hypot(spot.x - t.homeX, spot.z - t.homeZ) > range) continue;
+            if (this.see(px, pz, spot.x, spot.z)) return spot;
+            first = first || spot;
+        }
+        return first || { x: t.homeX, z: t.homeZ };
+    },
     holdOff(t, h, dt, px, pz) {
         h.tactics.stage = null; h.mind.aware = Math.min(h.mind.aware, 0.3); h.mind.last = null; h.mind.mode = 'relief';
-        t.heading += dt;
-        return { tx: t.x, tz: t.z, spd: 0, mode: 'relief', after: null, peer: null };
+        // followed to where it lies, it moves on again
+        if (!h.away || Math.hypot(h.away.x - px, h.away.z - pz) < 20) h.away = this.lair(t, h, px, pz);
+        const gx = h.away.x - t.x, gz = h.away.z - t.z, there = Math.hypot(gx, gz) < 2;
+        t.heading = there ? Math.atan2(px - t.x, pz - t.z) : Math.atan2(gx, gz);
+        return { tx: there ? t.x : h.away.x, tz: there ? t.z : h.away.z, spd: there ? 0 : t.speed * 1.2, mode: 'withdraw', after: null, peer: null };
+    },
+    // let back in: the director points it at a side you did not see it leave by
+    comeBack(h, px, pz) {
+        const left = Math.atan2(h.away.x - px, h.away.z - pz), a = left + (h.mind.rand() < 0.5 ? -1 : 1) * (1.9 + h.mind.rand() * 1.2);
+        h.area = { x: px + Math.sin(a) * 22, z: pz + Math.cos(a) * 22 }; h.hinted = this.time; h.away = null;
     },
 
     // one roaming monster thinks: where to step, how fast, and whom it is after
@@ -185,7 +206,8 @@ const Hunters = {
             const may = !hunting || HuntDirector.allowed(t.id, gap, mind.struck, drive);
             HuntDirector.report(t.id, gap, may && (hunting || Boolean(h.tactics.stage)), drive);
             const rest = HuntDirector.relief > 0 && drive < HuntDirector.STARVING;
-            if (!may || (!mind.struck && gap >= 5 && (rest || HuntDirector.mood(drive) === 'back'))) return this.holdOff(t, h, dt, px, pz);
+            if (!may || (!mind.struck && gap >= 5 && gap < 70 && (rest || HuntDirector.mood(drive) === 'back'))) return this.holdOff(t, h, dt, px, pz);
+            if (h.away) this.comeBack(h, px, pz);
         }
         // another player in the party is run down the plain way
         if (how && how.mode && !out.target?.peer) {
