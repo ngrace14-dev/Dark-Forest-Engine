@@ -192,6 +192,10 @@
       "summary": "Spell effects kit: clock, noise, premultiplied blend, palettes"
     },
     {
+      "file": "05ue_fx_particles.js",
+      "summary": "Pooled two-cloud particle system"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
