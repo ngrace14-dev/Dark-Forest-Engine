@@ -222,7 +222,7 @@ const Wolves = {
         const from = pack.wolves.find((w) => !w.isKO);
         for (const other of this.packs) {
             const to = other.wolves.find((w) => !w.isKO);
-            if (other === pack || !from || !to || Math.hypot(to.x - from.x, to.z - from.z) > 350) continue;
+            if (other === pack || !from || !to || Math.hypot(to.x - from.x, to.z - from.z) > 1100) continue;          // a howl carries a long way
             if (this.mind(pack).teach(this.mind(other))) BetaUI.toast('Another pack answers. What one knows, they both know now.');
         }
         Hunters.noise(pack.wolves[0].x, pack.wolves[0].z, 60, `wolves${pack.id}`);
