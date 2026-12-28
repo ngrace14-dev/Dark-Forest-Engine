@@ -34,15 +34,17 @@ const FXGround = {
                             m = band(r + (n - 0.5) * 0.06, at * 0.95, 0.07 * (1.0 - age) + 0.015) * (1.0 - age) * 0.8;
                             col = mix(body, min(core, vec3(2.2)) * 0.6, (1.0 - age) * (1.0 - age));
                         } else if (kind < 2.5) {
-                            vec2 w = fxWorley(vUv * 3.4 + seed);
+                            // bent out of true, so the cracks run jagged, and thinning away from the middle
+                            vec2 bend = vec2(fxFbm(vUv * 6.0 + seed), fxFbm(vUv * 6.0 + seed + 5.3)) - 0.5;
+                            vec2 w = fxWorley(vUv * 2.6 + seed + bend * 1.3);
                             float blot = smoothstep(1.0, 0.45, r + (n - 0.5) * 0.7);
-                            float crack = smoothstep(0.14, 0.02, w.y) * blot;
+                            float crack = smoothstep(0.02 + 0.11 * max(0.0, 1.0 - r), 0.0, w.y) * blot * step(0.3, fxFbm(vUv * 4.0 + seed + 2.0));
                             float heat = max(0.0, 1.0 - age * 3.2);
                             col = mix(vec3(0.012, 0.009, 0.008), min(body, vec3(1.3)), crack * heat) + min(core, vec3(1.6)) * crack * heat * heat * 0.45;
                             m = blot * (1.0 - smoothstep(0.65, 1.0, age + n * 0.25 - 0.1));
                             occ = 0.82;
                         } else if (kind < 3.5) {
-                            vec2 w = fxWorley(vUv * 5.0 + seed);
+                            vec2 w = fxWorley(vUv * 5.0 + seed + (vec2(fxNoise(vUv * 9.0 + seed), fxNoise(vUv * 9.0 + seed + 4.1)) - 0.5) * 0.8);
                             float creep = smoothstep(0.0, 0.18, age) * 1.05;
                             float left = 1.0 - smoothstep(0.55, 1.0, age);                    // goes from the rim inward
                             float edge = min(creep, left + 0.05);

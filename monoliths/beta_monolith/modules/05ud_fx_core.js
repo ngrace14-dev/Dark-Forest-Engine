@@ -5,7 +5,7 @@ const SpellFX = {
     ready: false, scene: null, camera: null, time: 0, level: 'medium', parts: [],
 
     NOISE: `
-        float fxHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float fxHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float fxNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
             return mix(mix(fxHash(i), fxHash(i+vec2(1,0)), f.x), mix(fxHash(i+vec2(0,1)), fxHash(i+vec2(1,1)), f.x), f.y); }
         float fxFbm(vec2 p){ return fxNoise(p)*0.55 + fxNoise(p*2.13+7.1)*0.30 + fxNoise(p*4.31+3.7)*0.15; }

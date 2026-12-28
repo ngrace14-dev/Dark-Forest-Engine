@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "bbcad4ed4b7ccb74",
+  "stateSignature": "e529966bac67e1cc",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 167693,
+  "totalExportLines": 167695,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -470,10 +470,10 @@
     {
       "file": "modules/05ug_fx_ground.js",
       "summary": "Ground marks: sigil, ring, scorch, frost, blood, rune, stain",
-      "sourceLines": 124,
+      "sourceLines": 126,
       "exportLineRange": [
         161114,
-        161238
+        161240
       ]
     },
     {
@@ -481,8 +481,8 @@
       "summary": "Pooled spell lights, shell meshes, flash and camera kick",
       "sourceLines": 179,
       "exportLineRange": [
-        161240,
-        161419
+        161242,
+        161421
       ]
     },
     {
@@ -490,8 +490,8 @@
       "summary": "Five-stage spell director and hit response for every foe",
       "sourceLines": 154,
       "exportLineRange": [
-        161421,
-        161575
+        161423,
+        161577
       ]
     },
     {
@@ -499,8 +499,8 @@
       "summary": "Fire school",
       "sourceLines": 38,
       "exportLineRange": [
-        161577,
-        161615
+        161579,
+        161617
       ]
     },
     {
@@ -508,8 +508,8 @@
       "summary": "Lightning school",
       "sourceLines": 57,
       "exportLineRange": [
-        161617,
-        161674
+        161619,
+        161676
       ]
     },
     {
@@ -517,8 +517,8 @@
       "summary": "Frost school and solid debris",
       "sourceLines": 87,
       "exportLineRange": [
-        161676,
-        161763
+        161678,
+        161765
       ]
     },
     {
@@ -526,8 +526,8 @@
       "summary": "Void school",
       "sourceLines": 65,
       "exportLineRange": [
-        161765,
-        161830
+        161767,
+        161832
       ]
     },
     {
@@ -535,8 +535,8 @@
       "summary": "Arcane school",
       "sourceLines": 37,
       "exportLineRange": [
-        161832,
-        161869
+        161834,
+        161871
       ]
     },
     {
@@ -544,8 +544,8 @@
       "summary": "Blood school",
       "sourceLines": 39,
       "exportLineRange": [
-        161871,
-        161910
+        161873,
+        161912
       ]
     },
     {
@@ -553,8 +553,8 @@
       "summary": "Molten fissure",
       "sourceLines": 28,
       "exportLineRange": [
-        161912,
-        161940
+        161914,
+        161942
       ]
     },
     {
@@ -562,8 +562,8 @@
       "summary": "Swing phases, spell buffer, lunge, lean and landing weight",
       "sourceLines": 83,
       "exportLineRange": [
-        161942,
-        162025
+        161944,
+        162027
       ]
     },
     {
@@ -571,8 +571,8 @@
       "summary": "Enemy attack warnings drawn over every effect",
       "sourceLines": 79,
       "exportLineRange": [
-        162027,
-        162106
+        162029,
+        162108
       ]
     },
     {
@@ -580,8 +580,8 @@
       "summary": "HUD feedback: ready pop, refused shake, sized damage numbers",
       "sourceLines": 41,
       "exportLineRange": [
-        162108,
-        162149
+        162110,
+        162151
       ]
     },
     {
@@ -589,8 +589,8 @@
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window",
       "sourceLines": 501,
       "exportLineRange": [
-        162151,
-        162652
+        162153,
+        162654
       ]
     },
     {
@@ -598,8 +598,8 @@
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits",
       "sourceLines": 689,
       "exportLineRange": [
-        162654,
-        163343
+        162656,
+        163345
       ]
     },
     {
@@ -607,8 +607,8 @@
       "summary": "Brown bear hunting behaviour; appears once a bear model exists",
       "sourceLines": 244,
       "exportLineRange": [
-        163345,
-        163589
+        163347,
+        163591
       ]
     },
     {
@@ -616,8 +616,8 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
       "sourceLines": 122,
       "exportLineRange": [
-        163591,
-        163713
+        163593,
+        163715
       ]
     },
     {
@@ -625,8 +625,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 342,
       "exportLineRange": [
-        163715,
-        164057
+        163717,
+        164059
       ]
     },
     {
@@ -634,8 +634,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 136,
       "exportLineRange": [
-        164059,
-        164195
+        164061,
+        164197
       ]
     },
     {
@@ -643,8 +643,8 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell",
       "sourceLines": 76,
       "exportLineRange": [
-        164197,
-        164273
+        164199,
+        164275
       ]
     },
     {
@@ -652,8 +652,8 @@
       "summary": "Scenery between the camera and the player thins out",
       "sourceLines": 74,
       "exportLineRange": [
-        164275,
-        164349
+        164277,
+        164351
       ]
     },
     {
@@ -661,8 +661,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        164351,
-        164416
+        164353,
+        164418
       ]
     },
     {
@@ -670,8 +670,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 431,
       "exportLineRange": [
-        164418,
-        164849
+        164420,
+        164851
       ]
     },
     {
@@ -679,8 +679,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 175,
       "exportLineRange": [
-        164851,
-        165026
+        164853,
+        165028
       ]
     },
     {
@@ -688,8 +688,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        165028,
-        165143
+        165030,
+        165145
       ]
     },
     {
@@ -697,8 +697,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 201,
       "exportLineRange": [
-        165145,
-        165346
+        165147,
+        165348
       ]
     },
     {
@@ -706,8 +706,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 163,
       "exportLineRange": [
-        165348,
-        165511
+        165350,
+        165513
       ]
     },
     {
@@ -715,8 +715,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 136,
       "exportLineRange": [
-        165513,
-        165649
+        165515,
+        165651
       ]
     },
     {
@@ -724,8 +724,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        165651,
-        165837
+        165653,
+        165839
       ]
     },
     {
@@ -733,8 +733,8 @@
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form",
       "sourceLines": 335,
       "exportLineRange": [
-        165839,
-        166174
+        165841,
+        166176
       ]
     },
     {
@@ -742,8 +742,8 @@
       "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes",
       "sourceLines": 202,
       "exportLineRange": [
-        166176,
-        166378
+        166178,
+        166380
       ]
     },
     {
@@ -751,8 +751,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1309,
       "exportLineRange": [
-        166380,
-        167689
+        166382,
+        167691
       ]
     }
   ]

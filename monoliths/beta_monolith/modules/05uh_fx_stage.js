@@ -33,7 +33,7 @@ const FXStage = {
                             float n = fxFbm(vUv * vec2(8.0, 6.0) + w.x + vec2(0.0, -time * 1.3));
                             float th = age * 0.95;
                             m = smoothstep(th, th + 0.1, n + facing * 0.15);
-                            col = mix(body, core, smoothstep(0.55, 1.0, facing) * (1.0 - age)) * (0.5 + (1.0 - w.x) * 0.8);
+                            col = mix(body, core * 0.6, smoothstep(0.6, 1.0, facing) * (1.0 - age) * smoothstep(0.3, 0.7, n)) * (0.25 + (1.0 - w.x) * (1.0 - w.x) * 1.3);
                             col = mix(col, dark, smoothstep(0.35, 0.8, age)) + core * 0.6 * (1.0 - smoothstep(th + 0.1, th + 0.18, n + facing * 0.15));
                             occ = smoothstep(0.25, 0.7, age) * 0.9;
                         } else if (kind < 1.5) {
