@@ -43,7 +43,7 @@ Branch `overnight/combat-vfx-beta`, started from `capital-and-animation-fixes` a
 - [x] 1.12 Void school: singularity, blink, sensory void
 - [x] 1.13 Arcane school: cleave, illumination, portals
 - [x] 1.14 Blood school: crimson domain
-- [ ] 1.15 Molten fissure for the earth spell
+- [x] 1.15 Molten fissure for the earth spell
 - [ ] 1.16 Lens ripple on heavy impacts (High only)
 ### Priority 2: movement and combat
 - [ ] 2.1 A dodged or cancelled swing no longer lands its hit; explicit windup/active/recovery windows
