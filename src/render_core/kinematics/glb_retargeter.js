@@ -956,7 +956,8 @@ function setGrip(glbState, shutL, shutR, running) {
         pos.needsUpdate = true;
         const nrm = g.mesh.geometry.attributes.normal;
         if (nrm) {
-            g.baseNormals ||= Float32Array.from(nrm.array);
+            // read point by point: in some model files the directions share one buffer with positions and texture coordinates
+            g.baseNormals ||= Float32Array.from({ length: nrm.count * 3 }, (_, i) => nrm.getComponent((i / 3) | 0, i % 3));
             g.mesh.geometry.computeVertexNormals();
             const fresh = g.mesh.geometry.attributes.normal;
             // smooth across vertices split by the texture layout, so curled knuckles don't facet
