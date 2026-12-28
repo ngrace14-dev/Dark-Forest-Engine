@@ -103,6 +103,7 @@ const Runecraft = {
         }
         if (typeof Wolves !== 'undefined') for (const w of Wolves.all()) if (!w.isKO && Math.hypot(w.x - x, w.z - z) <= radius) out.push({ e: w, wolf: true });
         if (typeof Leafborn !== 'undefined') for (const l of Leafborn.foes()) if (Math.hypot(l.x - x, l.z - z) <= radius) out.push({ e: l, leaf: true });
+        if (typeof Bears !== 'undefined') for (const b of Bears.foes()) if (Math.hypot(b.x - x, b.z - z) <= radius) out.push({ e: b, bear: true });
         if (typeof Snakes !== 'undefined') for (const n of Snakes.list) if (!n.isKO && Math.hypot(n.x - x, n.z - z) <= radius) out.push({ e: n, snake: true });
         return out.sort((p, q) => Math.hypot(p.e.x - x, p.e.z - z) - Math.hypot(q.e.x - x, q.e.z - z));
     },
@@ -111,6 +112,7 @@ const Runecraft = {
         if (e.isKO) return;
         const count = (kind) => { const s = this.s(); s.kills++; if (kind) (s.byKind ||= {})[kind] = (s.byKind[kind] || 0) + 1; };
         if (foe.leaf || e.leaf) { Leafborn.hurt(e, dmg); if (e.isKO) count('leafborn'); return; }
+        if (foe.bear) { Bears.hurt(e, dmg); if (e.isKO) count('bear'); return; }
         if (foe.snake || (e.kind && Snakes.KINDS[e.kind])) { Snakes.hurt(e, dmg); if (e.isKO) count('snake'); return; }
         if (foe.wolf || e.pack) { World3D?.triggerImpactVfx?.({ x: e.x, y: 0.8, z: e.z }, dmg); Wolves.hurt(e, dmg); if (e.isKO) count('wolf'); return; }
         e.hp = Math.max(0, e.hp - dmg);

@@ -160,6 +160,10 @@
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits"
     },
     {
+      "file": "05w2_bears.js",
+      "summary": "Brown bear hunting behaviour; appears once a bear model exists"
+    },
+    {
       "file": "05x_armory.js",
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand"
     },

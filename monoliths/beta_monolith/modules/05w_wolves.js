@@ -308,6 +308,7 @@ const Wolves = {
         Chronicle.note('slain', { name: w.name });
         BetaUI.toast(`${w.name} falls. +1 pelt, +2 meat.`);
         Woods.slain('wolf', this.packs.indexOf(w.pack));
+        if (typeof Bears !== 'undefined') Bears.carrion(w.x, w.z);
         const left = w.pack.wolves.filter((o) => !o.isKO).length;
         if (left <= 1 || (w.alpha && left <= 3)) { w.pack.state = 'flee'; w.pack.t = 14; BetaUI.toast('The pack breaks and runs.'); }
     },

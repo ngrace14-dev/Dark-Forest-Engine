@@ -15,7 +15,7 @@ const Touch = {
 
     // a thumb cannot aim finely: a blow or a cast turns to the nearest foe within reach
     faceFoe(reach = 6) {
-        const foes = [...(typeof Leafborn !== 'undefined' ? Leafborn.foes() : []), ...Wolves.all(), ...Snakes.list, ...HostileThreatsSystem.threats.filter((t) => t.active)];
+        const foes = [...(typeof Leafborn !== 'undefined' ? Leafborn.foes() : []), ...Wolves.all(), ...(typeof Bears !== 'undefined' ? Bears.foes() : []), ...Snakes.list, ...HostileThreatsSystem.threats.filter((t) => t.active)];
         let best = null, near = reach;
         for (const f of foes) {
             const d = Math.hypot(f.x - GameState.x, f.z - GameState.z);
