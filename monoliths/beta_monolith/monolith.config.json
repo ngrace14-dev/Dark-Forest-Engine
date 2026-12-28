@@ -228,6 +228,10 @@
       "summary": "Void school"
     },
     {
+      "file": "05un_school_arcane.js",
+      "summary": "Arcane school"
+    },
+    {
       "file": "05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window"
     },
