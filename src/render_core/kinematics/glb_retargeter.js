@@ -1994,7 +1994,7 @@ const STRIDE = {
     leadFoot: [[0, 0.12, -0.70, 0.28], [0.2, 0.12, -0.44, 0.40], [0.45, 0.12, -0.58, 0.54], [0.7, 0.12, -0.66, 0.54], [1, 0.12, -0.86, 0.30]],
     trailFoot: [[0, 0.11, -0.84, -0.36], [0.2, 0.12, -0.66, -0.50], [0.45, 0.13, -0.48, -0.68], [0.7, 0.13, -0.56, -0.52], [1, 0.12, -0.72, -0.22]],
     frontHand: [[0, 0.08, -0.22, 0.26], [0.3, 0.04, -0.02, 0.46], [0.6, 0.08, -0.06, 0.48], [1, 0.10, -0.26, 0.36]],
-    backHand: [[0, 0.12, -0.28, -0.12], [0.3, 0.16, -0.10, -0.32], [0.6, 0.16, -0.16, -0.26], [1, 0.12, -0.38, 0.06]]
+    backHand: [[0, 0.12, -0.42, -0.14], [0.3, 0.17, -0.40, -0.30], [0.6, 0.17, -0.41, -0.26], [1, 0.12, -0.45, 0.06]]
 };
 const AIR = {
     lFoot: [[0, 0.11, -0.66, 0.38], [0.3, 0.12, -0.48, 0.34], [0.55, 0.13, -0.56, 0.24], [0.8, 0.13, -0.74, 0.22], [1, 0.12, -0.88, 0.16]],
@@ -2045,7 +2045,9 @@ function poseAir(THREE, glbState, rig, state) {
             if (S === 'r' && armed) return;
             const [x, y, z] = keyed(S === air.lead ? STRIDE.backHand : STRIDE.frontHand, p);
             const hand = wp(b[S + 'UpperArm']).addScaledVector(left, x * side).addScaledVector(up, y).addScaledVector(fwd, z);
-            twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side * 0.6).addScaledVector(fwd, -0.8).addScaledVector(up, -0.5).normalize());
+            // an elbow only folds one way: with the hand behind him the point of it turns up, in front it hangs down
+            const lift = THREE.MathUtils.lerp(0.5, -0.5, THREE.MathUtils.smoothstep(z, -0.12, 0.2));
+            twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], hand, left.clone().multiplyScalar(side * 0.6).addScaledVector(fwd, -0.8).addScaledVector(up, lift).normalize());
         });
     }
     if (weight < 0.999) limbs.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
