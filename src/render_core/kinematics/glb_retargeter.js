@@ -1877,6 +1877,54 @@ function keepTall(THREE, glbState, state) {
     glbState.root.updateWorldMatrix(true, true);
 }
 
+// Footwork for a blow struck standing: left foot leading, right foot back. A foot is either planted, and does not
+// move at all, or picked up and set down again; toes stay toward the foe whatever the reference clip's legs do.
+function fightingFeet(THREE, glbState, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60, rest = clipBind(THREE, glbState);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3()), up = new THREE.Vector3(0, 1, 0);
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const floor = (glbState.groundY ?? state.pos.y) + 0.09;
+    glbState.root.updateWorldMatrix(true, true);
+    let feet = glbState.fight;
+    if (!feet) {
+        feet = glbState.fight = {};
+        for (const S of ['l', 'r']) { const a = wp(b[S + 'Foot']); feet[S] = { at: a.setY(floor), from: null, t: 1 }; }
+    }
+    // the weight may shift well forward or back, but the hips stay over the feet and off the floor
+    const hips = wp(b.hips), off = hips.clone().sub(new THREE.Vector3(state.pos.x, hips.y, state.pos.z));
+    const along = THREE.MathUtils.clamp(off.dot(fwd), -0.14, 0.2), across = THREE.MathUtils.clamp(off.dot(left), -0.1, 0.1);
+    const set = new THREE.Vector3(state.pos.x, Math.max(hips.y, floor + 0.62), state.pos.z).addScaledVector(fwd, along).addScaledVector(left, across);
+    b.hips.position.copy(b.hips.parent.worldToLocal(set));
+    b.hips.updateWorldMatrix(true, true);
+    const home = (S) => new THREE.Vector3(state.pos.x, floor, state.pos.z)
+        .addScaledVector(fwd, S === 'l' ? 0.36 : -0.32).addScaledVector(left, S === 'l' ? 0.2 : -0.23);
+    const stepping = feet.l.t < 1 || feet.r.t < 1;
+    for (const S of ['l', 'r']) {
+        const foot = feet[S], goal = home(S), drift = Math.hypot(goal.x - foot.at.x, goal.z - foot.at.z);
+        // the lead foot goes first; the rear one only follows once it has been left behind
+        // a long lunge leaves the rear foot so far back that it cannot wait its turn
+        if (foot.t >= 1 && ((!stepping && drift > (S === 'l' ? 0.16 : 0.34)) || drift > (S === 'l' ? 0.6 : 0.46))) { foot.from = foot.at.clone(); foot.t = 0; }
+        if (foot.t < 1) {
+            foot.t = Math.min(1, foot.t + dt / 0.15);
+            const k = foot.t * foot.t * (3 - 2 * foot.t);
+            foot.at = foot.from.clone().lerp(goal, k);
+        }
+        const ankle = foot.at.clone().setY(floor + (foot.t < 1 ? 0.09 * Math.sin(Math.PI * foot.t) : 0));
+        // the rear heel comes up as the weight goes over the lead leg
+        const drive = S === 'r' ? THREE.MathUtils.clamp((along + 0.02) / 0.18, 0, 1) : 0;
+        ankle.y += 0.05 * drive;
+        const turnOut = S === 'l' ? 0.16 : -0.6 + 0.3 * drive, toe = state.yaw + turnOut;
+        const hip = wp(b[S + 'UpLeg']), gap = ankle.clone().sub(hip);
+        const bend = new THREE.Vector3(Math.sin(toe), 0, Math.cos(toe));
+        twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], hip.clone().add(gap), bend);
+        const q = new THREE.Quaternion().setFromAxisAngle(up, toe).multiply(rest.q[S + 'Foot']);
+        if (drive > 0) q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(toe), 0, -Math.sin(toe)), 0.35 * drive));
+        b[S + 'Foot'].quaternion.copy(b[S + 'Foot'].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+        b[S + 'Foot'].updateWorldMatrix(false, true);
+        foot.turn = q;
+    }
+}
+
 function plantFeet(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
@@ -1885,7 +1933,15 @@ function plantFeet(THREE, glbState, state) {
     const striking = state.combo?.active || state.actionAttack?.active;
     const u = state.actionAttack?.active ? state.actionAttack.u || 0 : state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : 0;
     const mem = glbState.plant || (glbState.plant = { l: {}, r: {}, still: 0 });
-    if (free) { mem.l = {}; mem.r = {}; return; }
+    if (free) { mem.l = {}; mem.r = {}; glbState.fight = null; return; }
+    const standing = Math.hypot(state.vel.x, state.vel.z) < 4.5;   // a lunge moves him; a flat-out run keeps its own legs
+    if (striking && standing && !/crossbow|rifle/.test(state.weaponType || '')) { mem.l = {}; mem.r = {}; mem.rear = null; glbState.footOut = 1; fightingFeet(THREE, glbState, state); return; }
+    // coming out of a blow the feet stay where it left them, and turn back into the stance over a few frames
+    if (glbState.fight) {
+        for (const S of ['l', 'r']) mem[S] = { at: { x: glbState.fight[S].at.x, z: glbState.fight[S].at.z } };
+        glbState.fightTurn = { l: glbState.fight.l.turn, r: glbState.fight.r.turn };
+        glbState.fight = null;
+    }
     if (striking) {
         // the step of a blow: the rear foot holds the ground while the lead foot picks up and travels
         const wp = (n) => n.getWorldPosition(new THREE.Vector3());
@@ -1950,6 +2006,15 @@ function plantFeet(THREE, glbState, state) {
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], ankle, bend);
         b[S + 'Foot'].quaternion.copy(b[S + 'Foot'].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn));
         b[S + 'Foot'].updateWorldMatrix(false, true);
+    }
+    if (glbState.fightTurn) {
+        glbState.footOut = Math.max(0, (glbState.footOut || 0) - dt / 0.22);
+        for (const S of ['l', 'r']) {
+            const want = b[S + 'Foot'].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(glbState.fightTurn[S]);
+            b[S + 'Foot'].quaternion.slerp(want, glbState.footOut);
+            b[S + 'Foot'].updateWorldMatrix(false, true);
+        }
+        if (!glbState.footOut) glbState.fightTurn = null;
     }
 }
 
@@ -3459,8 +3524,9 @@ const BLADE_PATHS = {
     cut2: [[0, -0.3, 0.8, 0.5], [0.25, -0.8, 0.55, 0.25], [0.41, 0.95, 0.3, 0], [0.55, 0.35, -0.9, -0.2], [0.75, -0.4, -0.87, -0.3], [1, 0.25, -0.9, 0.3]],
     cut3: [[0, -0.3, -0.7, 0.65], [0.2, -0.6, -0.2, 0.77], [0.32, -0.55, -0.1, 0.83], [0.43, 0.85, 0, 0.52], [0.54, 0.91, 0.05, -0.42], [0.72, 0.85, 0.3, -0.42], [1, 0.85, 0.4, -0.3]],
     smash: [[0, 0.7, 0.2, 0.7], [0.22, -0.75, 0.25, 0.6], [0.32, -0.45, 0.1, 0.9], [0.42, 0.75, 0, 0.66], [0.52, 0.86, 0, -0.5], [0.72, 0.55, -0.25, -0.8], [1, 0.85, -0.1, -0.2]],
-    heavy_overhead_cleave: [[0.2, 0.3, 0, 0.95], [0.30, -0.55, 0, 0.83], [0.39, 0.5, 0, 0.87], [0.46, 0.98, 0, -0.12], [0.54, 0.77, 0, -0.63], [0.68, 0.72, 0.1, -0.68], [0.9, 0.8, 0.15, -0.3]],
-    heavy_horizontal_sweep: [[0.2, 0.2, -0.9, 0.35], [0.30, -0.3, -0.93, 0.2], [0.38, 0.7, -0.7, 0.12], [0.45, 0.9, 0.43, 0], [0.54, 0.2, 0.97, -0.1], [0.68, -0.35, 0.93, -0.05], [0.9, 0.2, 0.9, 0.35]],
+    // the overhead hangs down his back before it comes over; the sweep is taken right round behind the right hip
+    heavy_overhead_cleave: [[0.08, 0.45, 0, 0.9], [0.2, -0.1, -0.5, 0.86], [0.25, -0.65, -0.35, 0.67], [0.30, -0.86, 0, -0.5], [0.38, 0.1, 0, 0.99], [0.46, 0.98, 0, -0.12], [0.54, 0.77, 0, -0.63], [0.68, 0.72, 0.1, -0.68], [0.9, 0.8, 0.15, -0.3]],
+    heavy_horizontal_sweep: [[0.08, 0.4, -0.85, 0.35], [0.2, -0.65, -0.73, 0.2], [0.31, -0.97, -0.2, 0.12], [0.38, 0.05, -0.99, 0.1], [0.45, 0.9, 0.43, 0], [0.54, 0.2, 0.97, -0.1], [0.68, -0.35, 0.93, -0.05], [0.9, 0.2, 0.9, 0.35]],
     spear: [[0, 0.96, 0.2, 0.15], [0.22, 1, 0.02, 0.02], [0.75, 1, 0.02, 0.02], [1, 0.96, 0.2, 0.15]]
 };
 
@@ -3481,10 +3547,18 @@ function swingHeavy(THREE, state, held) {
     const aa = state.actionAttack;
     if (!aa?.active) return;
     const u = aa.u || 0, to = bladePath(THREE, state, aa.moveId, u);
-    const w = THREE.MathUtils.smoothstep(u, 0.2, 0.28) * (1 - THREE.MathUtils.smoothstep(u, 0.72, 0.92));
+    const w = THREE.MathUtils.smoothstep(u, 0.06, 0.2) * (1 - THREE.MathUtils.smoothstep(u, 0.72, 0.92));
     if (!to || w <= 0) return;
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
     held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, to), w));
+}
+
+// How far into the wind-up of a two-handed cut he is: the shoulders turn (or arch) away and the hands go back.
+function windUp(THREE, glbState, state) {
+    const aa = state.actionAttack;
+    if (!aa?.active || !/^heavy_(overhead|horizontal)/.test(aa.moveId)) return null;
+    const u = aa.u || 0, w = THREE.MathUtils.smoothstep(u, 0.04, 0.24) * (1 - THREE.MathUtils.smoothstep(u, 0.31, 0.42));
+    return w > 0.001 ? { w, sweep: aa.moveId === 'heavy_horizontal_sweep' } : null;
 }
 
 function seatClipWeapon(THREE, glbState, rig, state, held) {
@@ -3771,6 +3845,15 @@ function seatWeapon(THREE, glbState, rig, state) {
     const ease = (key, on) => (glbState[key] = (glbState[key] || 0) + THREE.MathUtils.clamp((on ? 1 : 0) - (glbState[key] || 0), -rate, rate));
     // an overhead cut comes down the middle of the body, not off the sword-arm side
     const mid = ease('midW', state.actionAttack?.active && state.actionAttack.moveId === 'heavy_overhead_cleave');
+    const wind = windUp(THREE, glbState, state);
+    if (wind) {
+        const turn = new THREE.Quaternion().setFromAxisAngle(wind.sweep ? up : left, (wind.sweep ? -0.75 : -0.3) * wind.w);
+        const spine = ['spine', 'spine1', 'spine2', 'chest'].map((n) => b[n]).filter(Boolean);
+        spine.forEach((bone) => rotateWorld(THREE, bone, new THREE.Quaternion().slerp(turn, 1 / spine.length)));
+        // his eyes stay on the man he is about to hit
+        if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().slerp(turn.clone().invert(), 0.8));
+        glbState.root.updateMatrixWorld(true);
+    }
     if (state.actionAttack?.active && b.lUpperArm && b.rUpperArm) {
         const centre = wp(b.lUpperArm).add(wp(b.rUpperArm)).multiplyScalar(0.5), grip = gripPoint(THREE, glbState, 'r');
         grip.addScaledVector(left, -grip.clone().sub(centre).dot(left) * mid);
@@ -3782,6 +3865,10 @@ function seatWeapon(THREE, glbState, rig, state) {
         const u = state.actionAttack.u || 0, out = THREE.MathUtils.smoothstep(u, 0.28, 0.40) * (1 - THREE.MathUtils.smoothstep(u, 0.62, 0.85));
         const arm = wp(b.rUpperArm).distanceTo(wp(b.rForeArm)) + wp(b.rForeArm).distanceTo(wp(b.rHand)), reach = now.length();
         if (reach > 0.05) now = now.clone().multiplyScalar(1 + out * Math.max(0, arm * 0.92 - reach) / reach);
+        if (wind) {
+            now.addScaledVector(fwd, (wind.sweep ? -0.34 : -0.2) * wind.w).addScaledVector(left, (wind.sweep ? -0.22 : 0) * wind.w)
+                .addScaledVector(up, (wind.sweep ? -0.04 : 0.1) * wind.w);
+        }
         reachTo(THREE, glbState, 'r', now.add(centre), left.clone().multiplyScalar(-1).addScaledVector(up, -0.6).addScaledVector(fwd, 0.3).normalize(), axis, 1);
     } else { glbState.fist = null; wrapHilt(THREE, glbState, 'r', axis); }
     held.position.copy(gripPoint(THREE, glbState, 'r'));
