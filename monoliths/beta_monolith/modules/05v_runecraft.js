@@ -8,7 +8,11 @@ const Runecraft = {
         { id: 'kenaz', tier: 1, glyph: 'ᚲ', name: 'Kenaz · Ember Lance', cost: 12, cool: 1.2, colour: 0xff5a1e, text: 'A lance of fire that keeps burning.' },
         { id: 'algiz', tier: 1, glyph: 'ᛉ', name: 'Algiz · Warding', cost: 18, cool: 8, colour: 0xffb02e, text: 'A ward that takes the next blows for you.' },
         { id: 'isa', tier: 2, glyph: 'ᛁ', name: 'Isa · Stillwater', cost: 20, cool: 7, colour: 0xd8e8f0, text: 'Frost about you: foes slow to a crawl.' },
+        { id: 'thurisaz', tier: 2, glyph: 'ᚦ', name: 'Thurisaz · Thornline', cost: 18, cool: 5, colour: 0xe0781e, text: 'Thorns burst from the ground ahead and catch whoever stands there.' },
+        { id: 'berkana', tier: 2, glyph: 'ᛒ', name: 'Berkana · Mending', cost: 24, cool: 14, colour: 0xf0c040, text: 'Stops bleeding and knits your wounds over a few seconds.' },
         { id: 'uruz', tier: 3, glyph: 'ᚢ', name: 'Uruz · Aurochs Blood', cost: 22, cool: 20, colour: 0xc8321e, text: 'Strength and speed for a while.' },
+        { id: 'hagalaz', tier: 3, glyph: 'ᚺ', name: 'Hagalaz · Hail', cost: 30, cool: 12, colour: 0xd8e8f0, text: 'Hail hammers one patch of ground, slowing all under it.' },
+        { id: 'ansuz', tier: 4, glyph: 'ᚨ', name: 'Ansuz · Shout', cost: 22, cool: 9, colour: 0xf0a838, text: 'A spoken rune that throws back whoever is in front of you.' },
         { id: 'veil', tier: 4, glyph: 'ᛚ', name: 'Lost Illusion · Veil', cost: 28, cool: 18, colour: 0x8a8a9a, text: 'No eye or ear finds you. Leaves no Story Density.' },
         { id: 'fold', tier: 5, glyph: 'ᚱ', name: 'Aethelian Spatial-Fold', cost: 24, cool: 5, colour: 0xe8782a, text: 'Step through shadow, cutting what you pass.' },
         { id: 'sol', tier: 6, glyph: 'ᛊ', name: 'Photonic Containment', cost: 46, cool: 16, colour: 0xffd257, mythic: true, text: 'Sunlit Court light bursts outward.' },
@@ -20,7 +24,9 @@ const Runecraft = {
         'isa+kenaz': { name: 'Steam Burst', text: 'Scalds and slows everything near.', colour: 0xffd9c0 },
         'algiz+kenaz': { name: 'Brazier Ward', text: 'A ward that burns whoever stands close.', colour: 0xff8030 },
         'isa+algiz': { name: 'Rime Bulwark', text: 'A heavy ward that freezes the attacker.', colour: 0xc0e0ff },
-        'uruz+kenaz': { name: 'Forge Blood', text: 'Strength, and your blows set fire.', colour: 0xff4020 }
+        'uruz+kenaz': { name: 'Forge Blood', text: 'Strength, and your blows set fire.', colour: 0xff4020 },
+        'thurisaz+kenaz': { name: 'Burning Briar', text: 'A thornline that sets what it catches alight.', colour: 0xff6a20 },
+        'hagalaz+isa': { name: 'Whiteout', text: 'A wider, colder hail.', colour: 0xe8f4ff }
     },
     // what each tier asks before the next rune may be carved
     TRIALS: [
@@ -34,7 +40,7 @@ const Runecraft = {
         { casts: 320, kills: 40, echoes: 5, text: '320 casts, 40 foes, raise 5 echoes.' },
         { casts: 450, kills: 60, echoes: 15, text: '450 casts, 60 foes, raise 15 echoes.' }
     ],
-    fx: [], echoes: [], cool: {}, ward: 0, wardKind: '', veil: 0, still: 0, forge: 0, panel: null, bound: false,
+    fx: [], echoes: [], later: [], mend: 0, cool: {}, ward: 0, wardKind: '', veil: 0, still: 0, forge: 0, panel: null, bound: false,
 
     s() {
         return GameState.runecraft || (GameState.runecraft = {
@@ -110,6 +116,8 @@ const Runecraft = {
     harm(foe, dmg) {
         const e = foe.e;
         if (e.isKO) return;
+        const now = performance.now();
+        if (this.glyphNow && dmg >= 8 && !(e.branded > now)) { e.branded = now + 500; this.mark(e.x, (World3D?.sampleGroundHeight?.(e.x, e.z) || 0) + 2.1, e.z, this.glyphNow, this.colourNow, 0.8, 0.6); }
         const count = (kind) => { const s = this.s(); s.kills++; if (kind) (s.byKind ||= {})[kind] = (s.byKind[kind] || 0) + 1; };
         if (foe.leaf || e.leaf) { Leafborn.hurt(e, dmg); if (e.isKO) count('leafborn'); return; }
         if (foe.bear) { Bears.hurt(e, dmg); if (e.isKO) count('bear'); return; }
@@ -242,12 +250,18 @@ const Runecraft = {
         const x = GameState.x, z = GameState.z, h = GameState.heading, p = this.power(id);
         const gy = World3D?.sampleGroundHeight?.(x, z) || 0;
         if (id !== 'veil') this.witnessed(r);
+        this.glyphNow = r.glyph; this.colourNow = r.colour;
         this.sigil(x, z, r.glyph, r.colour, r.mythic ? 4.2 : 2.6, r.mythic ? 1.8 : 1.3);
+        if (id !== 'veil') this.mark(x, gy + 2.9, z, r.glyph, r.colour, r.mythic ? 2.4 : 1.5, 1.1);
         this.embers(x, gy + 1.2, z, r.colour, r.mythic ? 60 : 22, r.mythic ? 5 : 2.6);
         if (bind) { s.binds++; this.castBind(bind); return true; }
         if (id === 'kenaz') this.bolt(x, z, h, r.colour, 34 * p);
         else if (id === 'algiz') { this.ward = 40 * p; this.wardKind = 'algiz'; this.shell(r.colour); }
-        else if (id === 'isa') { this.ring(x, z, r.colour, 7, 0.8); for (const f of this.foes(x, z, 7)) { f.e.chill = 4 + this.level(id); this.harm(f, 8 * p); } }
+        else if (id === 'isa') { this.ring(x, z, r.colour, 7, 0.8); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, d = 2.2 + (i % 3) * 1.6; this.spike(x + Math.cos(a) * d, z + Math.sin(a) * d, i % 2 ? 0xdcefff : 0x9cc4e0, 0.7 + Math.random() * 0.9, 1.8); } for (const f of this.foes(x, z, 7)) { f.e.chill = 4 + this.level(id); this.harm(f, 8 * p); } }
+        else if (id === 'thurisaz') this.thorns(x, z, h, 26 * p, false);
+        else if (id === 'berkana') { this.mend = 6; this.mendRate = (GameState.maxHp || 100) * 0.06 * p; GameState.bleed = 0; this.ring(x, z, r.colour, 2.2, 0.8); }
+        else if (id === 'hagalaz') this.hail(x, z, h, 4.5, 9 * p);
+        else if (id === 'ansuz') this.shout(x, z, h, r.colour, 14 * p, 4 + this.level(id));
         else if (id === 'uruz') { GameState.speedBuffTimer = 10 + 3 * this.level(id); this.forge = GameState.speedBuffTimer; this.ring(x, z, r.colour, 2.5, 0.6); }
         else if (id === 'veil') { this.veil = 8 + 3 * this.level(id); this.ring(x, z, r.colour, 2, 0.7); }
         else if (id === 'fold') this.fold(x, z, h, r.colour, 30 * p);
@@ -265,6 +279,8 @@ const Runecraft = {
         this.ring(x, z, b.colour, 6, 0.9);
         if (key === 'isa+kenaz') for (const f of this.foes(x, z, 6)) { f.e.chill = 3; f.e.burn = 3; this.harm(f, 30 * p); }
         else if (key === 'algiz+kenaz' || key === 'isa+algiz') { this.ward = (key === 'isa+algiz' ? 80 : 50) * p; this.wardKind = key; this.shell(b.colour); }
+        else if (key === 'thurisaz+kenaz') this.thorns(x, z, GameState.heading, 36 * p, true);
+        else if (key === 'hagalaz+isa') this.hail(x, z, GameState.heading, 7, 12 * p);
         else if (key === 'uruz+kenaz') { GameState.speedBuffTimer = 12; this.forge = 12; this.forgeFire = 12; }
     },
 
@@ -278,6 +294,88 @@ const Runecraft = {
             if (this.wardKind === 'isa+algiz') f.e.chill = 3;
         }
         return damage - took;
+    },
+
+    // ---------- thorns, hail, shout ----------
+    after(t, fn) { this.later.push({ t, fn }); },
+    // a shard standing out of the ground: it shoots up, holds, and sinks
+    spike(x, z, colour, height, life = 1.4) {
+        if (!World3D?.scene) return;
+        const m = new THREE.Mesh(new THREE.ConeGeometry(height * 0.14, height, 5), new THREE.MeshBasicMaterial({ color: colour, transparent: true }));
+        const gy = World3D.sampleGroundHeight?.(x, z) || 0;
+        m.position.set(x, gy, z); m.rotation.set((Math.random() - 0.5) * 0.7, Math.random() * 6.3, (Math.random() - 0.5) * 0.7);
+        this.add(m, life, (f, u) => { const up = Math.min(1, u * 9) * Math.min(1, (1 - u) * 3); m.scale.y = Math.max(0.01, up); m.position.y = gy + height * 0.45 * up; });
+    },
+    // a row of thorns running out from the caster; each foe is caught once as it passes
+    thorns(x, z, h, dmg, burning) {
+        const caught = new Set();
+        for (let i = 0; i < 9; i++) this.after(i * 0.05, () => {
+            const d = 1.4 + i * 1.1, cx = x + Math.sin(h) * d, cz = z + Math.cos(h) * d;
+            for (let k = 0; k < 4; k++) this.spike(cx + (Math.random() - 0.5) * 1.3, cz + (Math.random() - 0.5) * 1.3, k % 2 ? 0x6b2e12 : 0xa8541c, 0.8 + Math.random() * 1.1);
+            this.embers(cx, (World3D?.sampleGroundHeight?.(cx, cz) || 0) + 0.3, cz, burning ? 0xff5a1e : 0xe0781e, burning ? 10 : 4, 2.5);
+            for (const f of this.foes(cx, cz, 1.4)) if (!caught.has(f.e)) { caught.add(f.e); f.e.chill = 3 + this.level('thurisaz'); if (burning) f.e.burn = 3; this.harm(f, dmg); }
+        });
+    },
+    // hail on the nearest foe ahead, or a few strides in front: six falls over three seconds
+    hail(x, z, h, radius, dmg) {
+        const aim = this.foes(x, z, 20).find((f) => Math.cos(Math.atan2(f.e.x - x, f.e.z - z) - h) > 0.5);
+        const cx = aim ? aim.e.x : x + Math.sin(h) * 8, cz = aim ? aim.e.z : z + Math.cos(h) * 8;
+        this.ring(cx, cz, 0xd8e8f0, radius, 0.7);
+        for (let i = 0; i < 6; i++) this.after(0.25 + i * 0.45, () => {
+            for (let k = 0; k < 7; k++) this.after(Math.random() * 0.35, () => {
+                const a = Math.random() * 6.3, d = Math.sqrt(Math.random()) * radius;
+                this.stone(cx + Math.cos(a) * d, cz + Math.sin(a) * d);
+            });
+            for (const f of this.foes(cx, cz, radius)) { f.e.chill = 2 + this.level('hagalaz'); this.harm(f, dmg); }
+        });
+    },
+    stone(x, z) {
+        if (!World3D?.scene) return;
+        const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xdcefff, transparent: true }));
+        const gy = World3D.sampleGroundHeight?.(x, z) || 0;
+        m.scale.y = 2.6;
+        this.add(m, 0.35, (f, u) => { m.position.set(x, gy + 7 * (1 - u), z); if (f.life < 0.04) { this.embers(x, gy + 0.15, z, 0xd8e8f0, 6, 2); this.spike(x, z, 0xb8d8ee, 0.45, 0.8); f.life = 0; } });
+    },
+    // a cone of force: throws foes back and leaves them reeling
+    shout(x, z, h, colour, dmg, throwBack) {
+        for (let i = 0; i < 3; i++) this.after(i * 0.09, () => {
+            if (!World3D?.scene) return;
+            const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 24, 1, -0.75, 1.5), this.mat(colour));
+            m.rotation.set(-Math.PI / 2, 0, h - Math.PI / 2); m.position.set(x, (World3D.sampleGroundHeight?.(x, z) || 0) + 1, z);
+            this.add(m, 0.45, (f, u) => { m.scale.setScalar(1 + 8 * u); m.material.opacity = 0.9 * (1 - u); });
+        });
+        for (const f of this.foes(x, z, 9)) {
+            const d = Math.hypot(f.e.x - x, f.e.z - z) || 1;
+            if (Math.cos(Math.atan2(f.e.x - x, f.e.z - z) - h) < 0.6 && d > 1.5) continue;
+            const pos = { x: f.e.x + (f.e.x - x) / d * throwBack, y: 0, z: f.e.z + (f.e.z - z) / d * throwBack };
+            World3D?.resolveSolidCollisions?.(pos, null, 0.45);
+            f.e.x = pos.x; f.e.z = pos.z; f.e.chill = 1.5;
+            this.harm(f, dmg);
+        }
+    },
+
+    // ---------- the carved mark ----------
+    glyphTexture(glyph) {
+        const cache = this.marks || (this.marks = {});
+        if (!cache[glyph]) {
+            const c = document.createElement('canvas'); c.width = c.height = 128;
+            const g = c.getContext('2d');
+            g.translate(64, 64); g.lineCap = 'round'; g.lineJoin = 'round';
+            // a soft halo under a hard white cut
+            for (const [w, a] of [[24, 0.16], [15, 0.3], [7, 1]]) {
+                g.lineWidth = w; g.strokeStyle = `rgba(255,255,255,${a})`;
+                for (const line of this.STROKES[glyph] || []) { g.beginPath(); line.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x * 30, y * 46)); g.stroke(); }
+            }
+            cache[glyph] = new THREE.CanvasTexture(c);
+        }
+        return cache[glyph];
+    },
+    // the rune standing in the air: large over the caster, small over whoever it strikes
+    mark(x, y, z, glyph, colour, size, life) {
+        if (!World3D?.scene) return;
+        const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glyphTexture(glyph), color: colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+        m.position.set(x, y, z);
+        this.add(m, life, (f, u, dt) => { m.position.y += dt * 0.5; m.scale.setScalar(size * (1.5 - 0.5 * Math.min(1, u * 6))); m.material.opacity = Math.min(1, (1 - u) * 2.2); });
     },
 
     // ---------- echoes ----------
@@ -326,7 +424,9 @@ const Runecraft = {
     mat(colour, opacity = 0.9) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); },
     add(mesh, life, tick) { World3D.scene.add(mesh); this.fx.push({ mesh, life, max: life, tick }); return mesh; },
     STROKES: {
-        'ᚲ': [[[1, -1], [-1, 0], [1, 1]]], 'ᛉ': [[[0, 1], [0, -1]], [[-1, -1], [0, 0], [1, -1]]], 'ᛁ': [[[0, -1], [0, 1]]],
+        'ᚲ': [[[1, -1], [-1, 0], [1, 1]]], 'ᚦ': [[[-0.6, -1], [-0.6, 1]], [[-0.6, -0.5], [0.8, 0], [-0.6, 0.5]]],
+        'ᚺ': [[[-0.8, -1], [-0.8, 1]], [[0.8, -1], [0.8, 1]], [[-0.8, -0.35], [0.8, 0.35]]], 'ᚨ': [[[-0.5, 1], [-0.5, -1], [0.8, -0.35]], [[-0.5, -0.35], [0.8, 0.3]]],
+        'ᛒ': [[[-0.6, 1], [-0.6, -1], [0.7, -0.5], [-0.6, 0], [0.7, 0.5], [-0.6, 1]]], 'ᛉ': [[[0, 1], [0, -1]], [[-1, -1], [0, 0], [1, -1]]], 'ᛁ': [[[0, -1], [0, 1]]],
         'ᚢ': [[[-1, 1], [-1, -1], [1, 0], [1, 1]]], 'ᛚ': [[[-0.5, 1], [-0.5, -1], [1, -0.2]]], 'ᚱ': [[[-1, 1], [-1, -1], [1, -0.6], [-1, 0], [1, 1]]],
         'ᛊ': [[[1, -1], [-1, -0.4], [1, 0.3], [-1, 1]]], 'ᛟ': [[[-1, 1], [1, -0.3], [0, -1], [-1, -0.3], [1, 1]]], 'ᛏ': [[[0, 1], [0, -1]], [[-1, -0.3], [0, -1], [1, -0.3]]]
     },
@@ -428,6 +528,16 @@ const Runecraft = {
             if (e.echoReady > 0) e.echoReady -= dt;
             if (e.chill > 0) e.chill -= dt;
             if (e.burn > 0 && !e.isKO) { e.burn -= dt; this.harm({ e, threat: e.kind !== undefined && e.role === undefined }, 6 * dt); }
+        }
+        const due = [];
+        this.later = this.later.filter((l) => (l.t -= dt) > 0 || (due.push(l), false));
+        for (const l of due) l.fn();
+        if (this.mend > 0 && !GameState.down) { this.mend -= dt; GameState.hp = Math.min(GameState.maxHp || 100, GameState.hp + this.mendRate * dt); BetaUI?.syncHud?.(); }
+        this.auraT = (this.auraT || 0) - dt;
+        if (this.auraT <= 0 && (this.forge > 0 || this.mend > 0)) {
+            this.auraT = 0.14;
+            const a = Math.random() * 6.3, mending = this.mend > 0;
+            this.embers(GameState.x + Math.cos(a) * 0.5, (World3D?.playerMesh?.position.y || 0) + 0.3 + Math.random(), GameState.z + Math.sin(a) * 0.5, mending ? 0xf0c040 : 0xff3018, 6, 1.6, 0.8);
         }
         this.stepEchoes(dt);
         this.fx = this.fx.filter((f) => {
