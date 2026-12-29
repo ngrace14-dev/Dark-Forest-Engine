@@ -123,14 +123,33 @@ const Runecraft = {
     fx: [], echoes: [], later: [], mend: 0, cool: {}, ward: 0, wardKind: '', veil: 0, still: 0, forge: 0, panel: null, bound: false,
 
     s() {
+        const have = GameState.runecraft;
+        // a character from before runes were taught keeps what their tier had carved
+        if (have && !Array.isArray(have.learned)) have.learned = this.RUNES.filter((r) => r.tier <= have.tier).map((r) => r.id);
         return GameState.runecraft || (GameState.runecraft = {
-            tier: 0, casts: 0, kills: 0, binds: 0, raised: 0, sneak: 0, focus: 50, sel: 'kenaz', bindWith: null,
+            tier: 0, learned: [], casts: 0, kills: 0, binds: 0, raised: 0, sneak: 0, focus: 50, sel: 'kenaz', bindWith: null,
             levels: {}, points: 0, day: 0, daily: null
         });
     },
     maxFocus() { return 50 + this.s().tier * 15; },
     rune(id) { return this.RUNES.find((r) => r.id === id); },
-    known() { return this.RUNES.filter((r) => r.tier <= this.s().tier); },
+    known() { return this.RUNES.filter((r) => this.knows(r.id)); },
+
+    // ---------- only a rune scholar can teach a rune ----------
+    knows(id) { return this.s().learned.includes(id); },
+    fee(id) { return { 25: 4, 49: 10, 81: 24, 121: 60 }[this.arrayFor(id)?.size] || 4; },
+    lessons() { return this.RUNES.filter((r) => r.tier <= this.s().tier && !this.knows(r.id)); },
+    study(id) {
+        const s = this.s(), r = this.rune(id);
+        if (!r || this.knows(id) || r.tier > s.tier) return false;
+        const fee = this.fee(id);
+        if (GameState.tallies < fee) { BetaUI.toast(`The scholar asks ${fee} tallies for that array.`); return false; }
+        GameState.tallies -= fee;
+        s.learned.push(id); s.sel = id;
+        BetaUI.toast(`You have learned ${r.name}: ${this.arrayFor(id).size} runes.`);
+        this.hud(); this.draw();
+        return true;
+    },
     level(id) { return this.s().levels[id] || 0; },
     power(id) { return (1 + this.level(id) * 0.3) * (GameState.foundationFireTimer > 0 ? 2 : 1) * (1 + this.skill() / 400) * this.risk(id).strength; },
 
@@ -168,20 +187,18 @@ const Runecraft = {
         if (s.tier >= 8) return false;
         if (!this.trialMet()) { BetaUI.toast(`Trial unfinished: ${this.TRIALS[s.tier + 1].text}`); return false; }
         const cost = 5 + s.tier * 10;
-        if (GameState.tallies < cost) { BetaUI.toast(`The carver asks ${cost} tallies.`); return false; }
+        if (GameState.tallies < cost) { BetaUI.toast(`The scholar asks ${cost} tallies.`); return false; }
         GameState.tallies -= cost;
         s.tier++; s.points++; s.focus = this.maxFocus();
         GameState.foundationFireTimer = 120;
-        const got = this.RUNES.filter((r) => r.tier === s.tier);
-        if (got.length) s.sel = got[0].id;
         this.ring(GameState.x, GameState.z, 0xffd257, 6, 1.2);
-        BetaUI.toast(`Tier ${s.tier} carved: ${this.RANKS[s.tier]}. Foundation Fire burns.`);
+        BetaUI.toast(`Tier ${s.tier} carved: ${this.RANKS[s.tier]}. Foundation Fire burns. Ask a rune scholar for your next array.`);
         this.draw();
         return true;
     },
     upgrade(id) {
         const s = this.s(), r = this.rune(id);
-        if (!s.points || r.tier > s.tier || this.level(id) >= 3) return false;
+        if (!s.points || !this.knows(id) || this.level(id) >= 3) return false;
         s.points--; s.levels[id] = this.level(id) + 1; this.draw();
         return true;
     },
@@ -274,8 +291,8 @@ const Runecraft = {
 
     // ---------- the carvers: teachers in the city, with work drawn from what is loose in the world ----------
     CARVERS: [
-        { id: 'npc_carver_square', name: 'Old Sigrun, Stave-Carver', x: 17, z: 9 },
-        { id: 'npc_carver_gate', name: 'Brother Ulf, Carver at the Castle Foot', x: 9, z: -9 }
+        { id: 'npc_carver_square', name: 'Old Sigrun, Rune Scholar', x: 17, z: 9 },
+        { id: 'npc_carver_gate', name: 'Brother Ulf, Rune Scholar at the Castle Foot', x: 9, z: -9 }
     ],
     ensureCarvers() {
         if (GameState.openingPending || (typeof Opening !== 'undefined' && Opening.active)) return;
@@ -320,6 +337,7 @@ const Runecraft = {
     talk(actor, opts) {
         const s = this.s(), again = () => { DialogueRegistry.openForActor(actor); BetaUI.renderKenshiDialogue?.(); };
         if (this.trialMet()) opts.push({ label: `CARVE TIER ${s.tier + 1} (${5 + s.tier * 10}T)`, fn: () => { this.ascend(); again(); } });
+        for (const r of this.lessons()) opts.push({ label: `LEARN ${r.name.toUpperCase()} (${this.arrayFor(r.id).size} RUNES, ${this.fee(r.id)}T)`, fn: () => { this.study(r.id); again(); } });
         if (this.jobDone()) {
             opts.push({ label: 'THE WORK IS DONE', fn: () => { s.points++; GameState.tallies += s.job.pay; BetaSFX.coin?.(); BetaUI.toast(`+1 carving point, +${s.job.pay} tallies.`); s.job = null; again(); } });
         } else if (s.tier && !s.job) {
@@ -341,7 +359,7 @@ const Runecraft = {
     cast(id = this.s().sel) {
         const s = this.s(), r = this.rune(id);
         if (Vitals.out() || !r) return false;
-        if (r.tier > s.tier) { BetaUI.toast(s.tier ? `${r.name} is not yet carved.` : "No rune is carved on you yet. [/] opens the Crow's Eye."); return false; }
+        if (!this.knows(id)) { BetaUI.toast(s.learned.length ? `No rune scholar has taught you ${r.name}.` : 'You know no runes. Find a rune scholar in the square.'); return false; }
         if ((this.cool[id] || 0) > 0) return false;
         const bind = s.bindWith && s.tier >= 4 && s.bindWith !== id ? this.bindKey(id, s.bindWith) : null;
         const cost = this.costOf(r.cost + (bind ? this.rune(s.bindWith).cost * 0.6 : 0));
@@ -752,7 +770,7 @@ const Runecraft = {
     // ---------- the Crow's Eye ----------
     hud() {
         const s = this.s();
-        if (!s.tier) { this.bar?.remove(); this.bar = null; return; }
+        if (!s.learned.length) { this.bar?.remove(); this.bar = null; return; }
         if (!this.bar) {
             this.bar = document.createElement('div');
             this.bar.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);z-index:41;pointer-events:none;font:13px Georgia,serif;color:#f1e4c8;background:rgba(12,10,14,.72);border:1px solid #5b4a2c;border-radius:6px;padding:5px 10px;white-space:nowrap';
@@ -777,8 +795,7 @@ const Runecraft = {
                 const b = e.target.closest('[data-act]');
                 if (!b) return;
                 const [act, id] = [b.dataset.act, b.dataset.id];
-                if (act === 'ascend') this.ascend();
-                else if (act === 'up') this.upgrade(id);
+                if (act === 'up') this.upgrade(id);
                 else if (act === 'sel') this.s().sel = id;
                 else if (act === 'bind') this.s().bindWith = this.s().bindWith === id ? null : id;
                 else if (act === 'read') this.reading = this.reading === id ? null : id;
@@ -799,10 +816,10 @@ const Runecraft = {
 <div>Focus ${Math.floor(s.focus)}/${this.maxFocus()} · Carving points ${s.points}</div>
 <div><b>Runic Casting</b> ${this.skill().toFixed(1)}/200${t?.skill ? ` · next tier needs ${t.skill}` : ''}</div>
 <hr style="border-color:#1d3a5c">
-${t ? `<div><b>Next trial</b> ${t.text}</div><div style="opacity:.75">${prog}</div>${btn('ascend', '', 'Carve the next tier', this.trialMet())}` : '<div>Every tier is carved.</div>'}
+${t ? `<div><b>Next trial</b> ${t.text}</div><div style="opacity:.75">${prog}</div><div style="opacity:.75">${this.trialMet() ? 'Trial met. A rune scholar can carve your next tier.' : 'Only a rune scholar can carve a tier or teach a rune.'}</div>` : '<div>Every tier is carved.</div>'}
 <div style="margin-top:6px"><b>Daily trial</b> ${d.label}: ${Math.floor(Math.min(d.need, s[d.key] - d.from))}/${d.need}${d.done ? ' ✓' : ''}</div>
 <hr style="border-color:#1d3a5c">
-${this.RUNES.map((r) => r.tier > s.tier ? `<div style="opacity:.35">${r.glyph} Tier ${r.tier}: not yet carved</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${this.risk(r.id).strength < 1 ? `<span style="color:#f0a878">breaks ${Math.round(this.risk(r.id).breaks * 100)}% · misfires ${Math.round(this.risk(r.id).misfires * 100)}% · ${Math.round(this.risk(r.id).strength * 100)}% strength</span><br>` : ''}${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${btn('read', r.id, `array ${this.arrayFor(r.id).size}`, this.reading === r.id)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}${this.reading === r.id ? this.arrayPage(r.id) : ''}</div>`).join('')}
+${this.RUNES.map((r) => !this.knows(r.id) ? `<div style="opacity:.35">${r.glyph} ${r.tier > s.tier ? `Tier ${r.tier}: not yet carved` : `${r.name}: learn it from a rune scholar (${this.fee(r.id)}T)`}</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${this.risk(r.id).strength < 1 ? `<span style="color:#f0a878">breaks ${Math.round(this.risk(r.id).breaks * 100)}% · misfires ${Math.round(this.risk(r.id).misfires * 100)}% · ${Math.round(this.risk(r.id).strength * 100)}% strength</span><br>` : ''}${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${btn('read', r.id, `array ${this.arrayFor(r.id).size}`, this.reading === r.id)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}${this.reading === r.id ? this.arrayPage(r.id) : ''}</div>`).join('')}
 <div style="opacity:.6">[;] next rune · ['] cast · [/] close</div>`;
         if (html !== this.lastHtml || !this.panel.firstChild) { this.panel.innerHTML = html; this.lastHtml = html; }
     }

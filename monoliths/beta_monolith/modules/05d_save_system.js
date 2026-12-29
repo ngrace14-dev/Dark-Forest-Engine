@@ -115,6 +115,8 @@ const SaveSystem = {
     },
 
     apply(save) {
+        // saves from before runes had to be taught: forget what this session knows, so the old runes are granted afresh
+        if (save.data.game?.runecraft && !save.data.game.runecraft.learned && GameState.runecraft) delete GameState.runecraft.learned;
         for (const [name, obj, keys] of this.parts()) {
             const from = save.data[name];
             if (!from) continue;
