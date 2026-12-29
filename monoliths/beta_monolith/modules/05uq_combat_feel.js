@@ -42,7 +42,8 @@ const Combat = {
         this.lastTime = s.time; this.lastStep = s.step;
         let go = want - this.lunged;
         this.lunged = want;
-        if (go <= 0 || !GameState.onGround) return;
+        // a gun is fired from where you stand
+        if (go <= 0 || !GameState.onGround || /crossbow|rifle/.test(World3D?.playerKinematics?.state?.weaponType || '')) return;
         const h = GameState.heading, fx = Math.sin(h), fz = Math.cos(h);
         if (typeof FXDirector !== 'undefined') for (const { e } of FXDirector.foes(GameState.x, GameState.z, 4)) {
             const dx = e.x - GameState.x, dz = e.z - GameState.z, along = dx * fx + dz * fz;

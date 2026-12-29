@@ -1496,7 +1496,7 @@ function poseVault(THREE, glbState, rig, state) {
 
     // how high she is: just clear of the block while passing over it, a soft dip on landing
     const over = ramp(0.0, 0.34) * (1 - ramp(0.64, 0.98));
-    const hipY = ground + THREE.MathUtils.lerp(stand - 0.08, vt.barrierTop + 0.40, over);
+    const hipY = ground + THREE.MathUtils.lerp(stand - 0.08, vt.barrierTop + 0.51, over);
     const hips = V(vt.hipsX ?? state.pos.x, hipY, state.pos.z).addScaledVector(left, -0.14 * over);
     // The trunk tips over the planting hand, and each part of it moves on its own beat:
     // hips turn first, the chest counters them, the head picks out the landing.
@@ -1819,6 +1819,64 @@ function placeFeet(THREE, glbState, state) {
 
 // A foot that is down stays where it landed instead of skating while the body stops or turns round. When it has
 // been left too far behind, or he has come to rest, it is picked up and put down under him, one foot at a time.
+// Toes that would dig into a surface are turned up to lie along it.
+function liftToes(THREE, b, level) {
+    const v = new THREE.Vector3();
+    for (const foot of [b.lFoot, b.rFoot]) {
+        let tip = foot;
+        while (tip?.children.some((c) => c.isBone)) tip = tip.children.find((c) => c.isBone);
+        if (!foot || tip === foot) continue;
+        const ankle = foot.getWorldPosition(new THREE.Vector3()), from = tip.getWorldPosition(v).clone().sub(ankle), len = from.length();
+        const rise = level + 0.08 - ankle.y;
+        if (from.y >= rise || len < 0.01) continue;
+        const flat = new THREE.Vector3(from.x, 0, from.z).normalize(), y = Math.min(rise, len * 0.95);
+        const to = flat.multiplyScalar(Math.sqrt(len * len - y * y)).setY(y);
+        rotateWorld(THREE, foot, new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()));
+    }
+}
+
+// Nothing of him goes into the ground: a roll or a tumble rides on top of it.
+function floorClear(THREE, glbState, state) {
+    const b = glbState.bones;
+    if (!b.hips || !(state.dodge?.active && state.dodge.kind !== 'back')) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const floor = glbState.groundY ?? state.pos.y, v = new THREE.Vector3();
+    let lift = 0;
+    for (const [name, r] of [['head', 0.16], ['neck', 0.13], ['chest', 0.21], ['spine', 0.19], ['hips', 0.18], ['lLeg', 0.08], ['rLeg', 0.08], ['lFoot', 0.06], ['rFoot', 0.06], ['lForeArm', 0.08], ['rForeArm', 0.08], ['lHand', 0.04], ['rHand', 0.04], ['lUpperArm', 0.13], ['rUpperArm', 0.13]]) {
+        if (b[name]) lift = Math.max(lift, r - (b[name].getWorldPosition(v).y - floor));
+    }
+    if (lift > 0) {
+        const hips = b.hips.getWorldPosition(new THREE.Vector3()); hips.y += lift;
+        b.hips.position.copy(b.hips.parent.worldToLocal(hips));
+        b.hips.updateWorldMatrix(true, true);
+    }
+    liftToes(THREE, b, floor);
+}
+
+// A heavy two-handed swing sinks into the knees, not down onto them.
+function keepTall(THREE, glbState, state) {
+    const b = glbState.bones;
+    if (!/_2h|spear/.test(state.weaponType || '') || state.jumpPhase !== 'NONE' || state.dodge?.active || !b.hips
+        || ['l', 'r'].some((S) => !b[S + 'UpLeg'] || !b[S + 'Leg'] || !b[S + 'Foot'])) return;
+    glbState.root.updateWorldMatrix(true, true);
+    const floor = glbState.groundY ?? state.pos.y, hips = b.hips.getWorldPosition(new THREE.Vector3());
+    const min = Math.min(glbState.biped?.standHips || 0.94, 1.05) * 0.82, low = floor + min - hips.y;
+    if (low <= 0) return;
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw));
+    const legs = ['l', 'r'].map((S) => ({ S, to: b[S + 'Foot'].getWorldPosition(new THREE.Vector3()), turn: b[S + 'Foot'].getWorldQuaternion(new THREE.Quaternion()),
+        knee: b[S + 'Leg'].getWorldPosition(new THREE.Vector3()) }));
+    const pole = legs.map((l) => l.knee.sub(b[l.S + 'UpLeg'].getWorldPosition(new THREE.Vector3()).lerp(l.to, 0.5)).addScaledVector(fwd, 0.15).normalize());
+    hips.y += low;
+    b.hips.position.copy(b.hips.parent.worldToLocal(hips));
+    b.hips.updateWorldMatrix(true, true);
+    legs.forEach((l, i) => {
+        twoBone(THREE, b[l.S + 'UpLeg'], b[l.S + 'Leg'], b[l.S + 'Foot'], l.to, pole[i]);
+        const foot = b[l.S + 'Foot'];
+        foot.quaternion.copy(foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(l.turn));
+    });
+    glbState.root.updateWorldMatrix(true, true);
+}
+
 function plantFeet(THREE, glbState, state) {
     const b = glbState.bones, dt = glbState.dt || 1 / 60;
     if (!b.hips || ['l', 'r'].some((S) => ['UpLeg', 'Leg', 'Foot'].some((k) => !b[S + k]))) return;
@@ -2125,9 +2183,9 @@ const DODGE_SIDE = [
 const DODGE_BACK = [
     // hands are a fighter's guard: fists up in front of the chest, left leading, never wider than the elbows
     [0.00, 0.95, 0.00, 0, 0.12, 0, 0.00, 0, -0.13, 0.04, 0, 0.13, 0.06, 0.92, 0.24, 0.04, 0.92, -0.24],
-    [0.18, 0.76, 0.06, 0, 0.38, 0, -0.08, 0, -0.15, 0.10, 0, 0.15, 0.30, 1.22, 0.15, 0.20, 1.25, -0.15],
-    [0.45, 0.88, -0.12, 0, 0.30, 0, -0.26, 0.14, -0.15, 0.34, 0.16, 0.15, 0.30, 1.36, 0.14, 0.20, 1.39, -0.14],
-    [0.70, 0.66, -0.04, 0, 0.42, 0, -0.34, 0, -0.17, 0.24, 0, 0.17, 0.30, 1.14, 0.15, 0.20, 1.17, -0.15],
+    [0.18, 0.76, 0.06, 0, 0.38, 0, -0.08, 0, -0.15, 0.10, 0, 0.15, 0.20, 0.96, 0.27, 0.10, 0.94, -0.27],
+    [0.45, 0.88, -0.12, 0, 0.30, 0, -0.26, 0.14, -0.15, 0.34, 0.16, 0.15, 0.26, 1.06, 0.25, 0.12, 1.02, -0.26],
+    [0.70, 0.66, -0.04, 0, 0.42, 0, -0.34, 0, -0.17, 0.24, 0, 0.17, 0.18, 0.86, 0.27, 0.08, 0.84, -0.27],
     [1.00, 0.94, 0.00, 0, 0.14, 0, -0.10, 0, -0.14, 0.08, 0, 0.14, 0.08, 0.92, 0.22, 0.06, 0.92, -0.22]
 ];
 function poseDodge(THREE, glbState, rig, state) {
@@ -2140,7 +2198,7 @@ function poseDodge(THREE, glbState, rig, state) {
     const back = dg.kind === 'back', m = back || dg.dir > 0 ? 1 : -1;
     const v = keyed(back ? DODGE_BACK : DODGE_SIDE, u);
     const foot = (j) => ({ f: v[j], h: Math.max(0, v[j + 1]), l: v[j + 2] * m, pitch: v[j + 1] > 0.05 ? 0.4 : 0 });
-    const hand = (j) => ({ at: [v[j], v[j + 1], v[j + 2] * m], ...(back ? { elbow: -2.4, out: 0.15 } : null) }); // elbows tucked
+    const hand = (j) => ({ at: [v[j], v[j + 1], v[j + 2] * m], ...(back ? { elbow: -0.5, out: 0.3 } : null) }); // elbows tucked
     const right = foot(5), leftFoot = foot(8);
     const armed = !state.swordIsSheathed && state.weaponType !== 'unarmed';
     poseFigure(THREE, glbState, rig, state, {
@@ -2192,8 +2250,8 @@ function poseClimb(THREE, glbState, rig, state) {
     // hips: height above the start, distance from the wall face, forward lean
     const [hy, hz, lean] = keyed([
         [0.00, stand - 0.16, -1.00, 0.30], [0.25, rise - 1.20, -0.57, 0.08], [0.48, rise - 1.02, -0.55, -0.04],
-        [0.80, rise - 0.70, -0.57, 0.14], [1.15, rise - 0.02, -0.47, 0.50], [1.42, rise + 0.36, -0.06, 0.85],
-        [1.62, rise + 0.70, 0.30, 0.50], [CLIMB_TIME, rise + stand - 0.07, 0.56, 0.24]], t);
+        [0.80, rise - 0.70, -0.57, 0.14], [1.15, rise + 0.06, -0.54, 0.50], [1.42, rise + 0.48, -0.10, 0.85],
+        [1.62, rise + 0.76, 0.30, 0.50], [CLIMB_TIME, rise + stand - 0.07, 0.56, 0.24]], t);
     // on a low wall nothing goes under the ground
     const hips = P(0, G + Math.max(hy, stand - 0.34), hz);
     const turn = Q().setFromAxisAngle(left, lean);
@@ -2215,14 +2273,15 @@ function poseClimb(THREE, glbState, rig, state) {
         const [fy, fz] = keyed(rows, t);
         return P(side * 0.13, G + Math.max(fy, 0.09), fz);
     };
-    const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.27], [0.50, rise - 1.28, -0.27], [0.85, rise - 1.05, -0.28],
-        [1.15, rise - 0.45, -0.28], [1.30, rise - 0.02, -0.25], [1.44, rise + 0.18, 0.14], [1.62, rise + 0.08, 0.66], [CLIMB_TIME, rise + 0.08, 0.86]], -1);
-    const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.29], [0.85, rise - 1.25, -0.28],
-        [1.15, rise - 0.80, -0.29], [1.42, rise - 0.15, -0.28], [1.52, rise + 0.20, -0.12], [1.62, rise + 0.34, 0.02], [CLIMB_TIME, rise + 0.22, 0.24]], 1);
+    const rFoot = foot([[0.00, 0.10, -0.80], [0.24, rise - 1.45, -0.36], [0.50, rise - 1.28, -0.36], [0.85, rise - 1.05, -0.37],
+        [1.15, rise - 0.45, -0.37], [1.30, rise + 0.20, -0.34], [1.44, rise + 0.32, 0.14], [1.62, rise + 0.14, 0.66], [CLIMB_TIME, rise + 0.08, 0.86]], -1);
+    const lFoot = foot([[0.00, 0.10, -1.20], [0.24, 0.34, -0.66], [0.50, rise - 1.80, -0.38], [0.85, rise - 1.25, -0.37],
+        [1.15, rise - 0.80, -0.38], [1.42, rise - 0.15, -0.37], [1.52, rise + 0.40, -0.12], [1.62, rise + 0.34, 0.02], [CLIMB_TIME, rise + 0.22, 0.24]], 1);
     const knee = fwd.clone().addScaledVector(up, 0.25);
-    const open = 0.12 + 0.35 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
+    const open = 0.55 + 0.35 * THREE.MathUtils.smoothstep(t, 0.55, 0.85) * (1 - THREE.MathUtils.smoothstep(t, 1.3, 1.6));
     twoBone(THREE, b.rUpLeg, b.rLeg, b.rFoot, rFoot, knee.clone().addScaledVector(left, -open));
     twoBone(THREE, b.lUpLeg, b.lLeg, b.lFoot, lFoot, knee.clone().addScaledVector(left, open));
+    if (t > 1.36) liftToes(THREE, b, H + 0.02); // standing on the top, not through it
 
     // hands: up to the edge, stay on it through the pull and press, then let go to stand
     [['r', -1, 0.04], ['l', 1, 0]].forEach(([S, side, late]) => {
@@ -2768,7 +2827,7 @@ function poseWall(THREE, glbState, rig, state) {
     const pump = Math.cos(2 * Math.PI * (stride + (m > 0 ? 0.5 : 0)));
     const free = { flex: 0.55 - 0.75 * pump, bend: 1.35 + 0.2 * pump, lat: 0.28 };
     poseFigure(THREE, glbState, rig, state, {
-        hipHeight: 0.90 + 0.03 * Math.cos(stride * 4 * Math.PI), hipAhead: -0.10, hipLeft: m * 0.02, lean: 1.05, roll: -0.24 * m, counterRoll: 0.12 * m, look: 0.2,
+        hipHeight: 0.90 + 0.03 * Math.cos(stride * 4 * Math.PI), hipAhead: -0.10, hipLeft: m * 0.02, lean: 1.05, roll: -0.55 * m, counterRoll: 0.16 * m, look: 0.2,
         feet: [foot(1, 0), foot(-1, 0.5)],
         arms: armed ? null : (m > 0 ? [reach, free] : [free, reach]),
         touch: armed ? null : { S: m > 0 ? 'l' : 'r', fingers: ahead.clone().addScaledVector(up, 0.45), palm: wall }
@@ -3463,17 +3522,17 @@ function readyArms(THREE, glbState, rig, state) {
 // Guard with a gun: it is brought across the chest, driven out with a step into whoever is there, and drawn back.
 function shoveGun(THREE, glbState, rig, state, fwd, left, up) {
     const b = glbState.bones, held = rig.twoHandWeaponRoot, t = state.shove.time, ease = THREE.MathUtils.smoothstep;
-    const load = ease(t, 0, 0.12) * (1 - ease(t, 0.34, 0.6)), push = ease(t, 0.12, 0.22) * (1 - ease(t, 0.34, 0.58));
+    const load = ease(t, 0, 0.12) * (1 - ease(t, 0.40, 0.6)), push = ease(t, 0.12, 0.22) * (1 - ease(t, 0.40, 0.6));
     const at = (n) => n.getWorldPosition(new THREE.Vector3());
     const legs = ['l', 'r'].filter((S) => b[S + 'UpLeg'] && b[S + 'Leg'] && b[S + 'Foot']).map((S) => {
         const foot = b[S + 'Foot'], sgn = S === 'l' ? 1 : -1;
-        return { S, sgn, foot, to: at(foot).addScaledVector(fwd, S === 'l' ? 0.34 * push : -0.06 * push).addScaledVector(up, S === 'l' ? 0.07 * Math.sin(Math.PI * ease(t, 0.1, 0.24)) : 0), turn: foot.getWorldQuaternion(new THREE.Quaternion()) };
+        return { S, sgn, foot, to: at(foot).addScaledVector(fwd, S === 'l' ? 0.46 * push : -0.06 * push).addScaledVector(up, S === 'l' ? 0.07 * Math.sin(Math.PI * ease(t, 0.1, 0.24)) : 0), turn: foot.getWorldQuaternion(new THREE.Quaternion()) };
     });
-    const hips = at(b.hips).addScaledVector(fwd, -0.06 * load * (1 - push) + 0.18 * push);
+    const hips = at(b.hips).addScaledVector(fwd, -0.10 * load * (1 - push) + 0.27 * push);
     hips.y -= 0.09 * load;
     b.hips.position.copy(b.hips.parent.worldToLocal(hips));
     b.hips.updateWorldMatrix(true, true);
-    if (b.spine) rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, 0.34 * push - 0.08 * load * (1 - push)));
+    if (b.spine) rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, 0.50 * push - 0.14 * load * (1 - push)));
     legs.forEach((leg) => {
         twoBone(THREE, b[leg.S + 'UpLeg'], b[leg.S + 'Leg'], leg.foot, leg.to, fwd.clone().addScaledVector(left, leg.sgn * 0.35).normalize());
         leg.foot.quaternion.copy(leg.foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(leg.turn));
@@ -3481,7 +3540,7 @@ function shoveGun(THREE, glbState, rig, state, fwd, left, up) {
     glbState.root.updateMatrixWorld(true);
     // the gun lies across the body, muzzle to the left and a little up, hands a shoulder width apart
     const chest = at(b.rUpperArm).lerp(at(b.lUpperArm), 0.5);
-    const goal = chest.clone().addScaledVector(fwd, 0.22 + 0.30 * push).addScaledVector(left, -0.17).addScaledVector(up, -0.20 + 0.05 * push);
+    const goal = chest.clone().addScaledVector(fwd, 0.18 + 0.44 * push).addScaledVector(left, -0.17).addScaledVector(up, -0.20 + 0.05 * push);
     const w = ease(t, 0, 0.1) * (1 - ease(t, 0.46, 0.6));
     const aim = fwd.clone().addScaledVector(left, -w).multiplyScalar(1 - w).addScaledVector(left, w).addScaledVector(up, 0.28 * w - 0.2 * (1 - w)).normalize();
     const low = at(b.rUpperArm).addScaledVector(fwd, 0.20).addScaledVector(left, 0.05).addScaledVector(up, -0.33);
@@ -3521,12 +3580,15 @@ function aimRanged(THREE, glbState, rig, state) {
         if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(fwd, 0.16 * w).multiply(new THREE.Quaternion().setFromAxisAngle(left, 0.12 * w)));
         glbState.root.updateMatrixWorld(true);
         // left foot forward, right foot back, knees soft: the stance takes the kick
+        const hips = at(b.hips), floor = glbState.groundY ?? state.pos.y;
         const legs = ['l', 'r'].filter((S) => b[S + 'UpLeg'] && b[S + 'Leg'] && b[S + 'Foot']).map((S) => {
-            const foot = b[S + 'Foot'], sgn = S === 'l' ? 1 : -1;
-            return { S, sgn, foot, to: at(foot).addScaledVector(left, sgn * 0.05 * w).addScaledVector(fwd, sgn * 0.10 * w), turn: foot.getWorldQuaternion(new THREE.Quaternion()) };
+            const foot = b[S + 'Foot'], sgn = S === 'l' ? 1 : -1, now = at(foot);
+            // wherever the swing under this had put them, the feet come to a shooting stance
+            const set = hips.clone().addScaledVector(left, sgn * 0.15).addScaledVector(fwd, sgn * 0.19);
+            set.y = floor + 0.09;
+            return { S, sgn, foot, to: now.lerp(set, w), turn: foot.getWorldQuaternion(new THREE.Quaternion()) };
         });
-        const hips = at(b.hips);
-        hips.y -= 0.06 * w;
+        hips.y += (floor + Math.min(glbState.biped?.standHips || 0.94, 1.05) - 0.07 - hips.y) * w;
         b.hips.position.copy(b.hips.parent.worldToLocal(hips));
         b.hips.updateWorldMatrix(true, true);
         legs.forEach((leg) => {
@@ -3540,10 +3602,10 @@ function aimRanged(THREE, glbState, rig, state) {
     // the shot shoves the shoulders back
     if (kick > 0.01 && b.spine) { rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, -0.16 * kick)); glbState.root.updateMatrixWorld(true); }
     const shoulder = at(b.rUpperArm);
-    const low = shoulder.clone().addScaledVector(fwd, 0.20).addScaledVector(left, 0.05).addScaledVector(up, -0.33);
-    const high = shoulder.clone().addScaledVector(fwd, 0.32 - 0.11 * kick).addScaledVector(left, 0.08).addScaledVector(up, -0.05);
+    const low = shoulder.clone().addScaledVector(fwd, 0.16).addScaledVector(left, 0.09).addScaledVector(up, -0.22);
+    const high = shoulder.clone().addScaledVector(fwd, 0.20 - 0.08 * kick).addScaledVector(left, 0.11).addScaledVector(up, -0.06);
     const grip = low.lerp(high, w);
-    const aim = fwd.clone().addScaledVector(left, 0.3 * (1 - w)).addScaledVector(up, -0.22 * (1 - w) + 0.34 * kick).normalize();
+    const aim = fwd.clone().addScaledVector(left, 0.36 * (1 - w)).addScaledVector(up, -0.34 * (1 - w) + 0.34 * kick).normalize();
     twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, grip, left.clone().multiplyScalar(-0.45).addScaledVector(up, -0.9).normalize());
     // sights up: the roll is set from the sky, so nothing can turn the gun on its side
     const side = up.clone().cross(aim).normalize();
@@ -3715,6 +3777,8 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             steadyHead(THREE, glbState, state);
             blendStances(THREE, glbState, state);
             plantFeet(THREE, glbState, state);
+            keepTall(THREE, glbState, state);
+            floorClear(THREE, glbState, state);
             aimRanged(THREE, glbState, rig, state);
             seatWeapon(THREE, glbState, rig, state);
             clearHead(THREE, glbState, rig, state);
