@@ -167,6 +167,7 @@ const Runecraft = {
     // ---------- Runic Casting ----------
     // Learned only when a working does something: it lands, a ward soaks a blow, a wound closes. Bigger arrays teach
     // more. It makes runes up to half again as strong and up to a quarter cheaper.
+    CAREER_BONUS: 0.05,   // the slowest path there is: other careers are paid several times over for career work
     skill() { return SkillEngine.getSkill('RUNECRAFTING')?.points || 0; },
     costOf(cost) { return cost * (1 - Math.min(200, this.skill()) / 800); },
     learn() {
@@ -346,7 +347,7 @@ const Runecraft = {
         }
         if (s.tier && !(s.study > 0)) opts.push({ label: 'STUDY AT THE STAVE (12T)', fn: () => {
             if (GameState.tallies < 12) return BetaUI.toast('Twelve tallies for the lesson.');
-            GameState.tallies -= 12; s.study = 600; BetaUI.toast('For ten minutes every cast teaches you twice over.'); again();
+            GameState.tallies -= 12; s.study = 600; BetaUI.toast('For ten minutes each rune that lands teaches you a little more.'); again();
         } });
         opts.push({ label: "OPEN THE CROW'S EYE", fn: () => { DialogueRegistry.close(); this.toggle(true); } });
         if (!s.tier) return '"You have the look of someone who has seen a thing they cannot name. Finish nothing, promise nothing. Bring five tallies and I will carve you your first stave."';
@@ -377,13 +378,13 @@ const Runecraft = {
             return false;
         }
         const misfire = fate < risk.breaks + risk.misfires;
-        s.focus -= cost; s.casts += s.study > 0 ? 2 : 1; this.cool[id] = r.cool;
+        s.focus -= cost; s.casts += 1; this.cool[id] = r.cool;
         if (id !== 'veil') { GameState.storyDensity += r.mythic ? 1.5 : 0.25; this.veil = 0; }
         World3D?.playerKinematics?.triggerMagicCast?.(id);
         BetaSFX?.playSpellCast?.('rune');
         // one lesson per cast, waiting on the result
         const fought = this.foes(GameState.x, GameState.z, 22).length > 0;
-        this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1.5 : 1), until: performance.now() + 4000 };
+        this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1 + this.CAREER_BONUS : 1), until: performance.now() + 4000 };
         const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
         const x = GameState.x, z = GameState.z, p = this.power(id);
         // a misfired throw goes wide; anything else turns back on whoever wrote it
@@ -419,8 +420,9 @@ const Runecraft = {
         else if (id === 'veil') { this.veil = 8 + 3 * this.level(id); this.ring(x, z, r.colour, 2, 0.7); }
         else if (id === 'fold') this.fold(x, z, h, r.colour, 30 * p);
         else if (id === 'sol') { this.ring(x, z, r.colour, 11, 0.9); this.pillar(x, z, r.colour); for (const f of this.foes(x, z, 11)) this.harm(f, 70 * p); }
-        else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= s.study > 0 ? 2 : 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
+        else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
         else if (id === 'champion') { this.still = 4 + this.level(id); Vitals.hurt(12, false, 'the Champion\'s code'); this.ring(x, z, r.colour, 30, 1.6); this.pillar(x, z, r.colour); }
+        this.flourish(id, { x, z, h, p });
         if (teachesByUse) this.learn();
         return true;
     },
@@ -456,18 +458,47 @@ const Runecraft = {
     // a shard standing out of the ground: it shoots up, holds, and sinks
     spike(x, z, colour, height, life = 1.4) {
         if (!World3D?.scene) return;
-        const m = new THREE.Mesh(new THREE.ConeGeometry(height * 0.14, height, 5), new THREE.MeshBasicMaterial({ color: colour, transparent: true }));
+        const m = new THREE.Mesh(this.shard(height), new THREE.MeshBasicMaterial({ color: colour, vertexColors: true, transparent: true }));
         const gy = World3D.sampleGroundHeight?.(x, z) || 0;
         m.position.set(x, gy, z); m.rotation.set((Math.random() - 0.5) * 0.7, Math.random() * 6.3, (Math.random() - 0.5) * 0.7);
         this.add(m, life, (f, u) => { const up = Math.min(1, u * 9) * Math.min(1, (1 - u) * 3); m.scale.y = Math.max(0.01, up); m.position.y = gy + height * 0.45 * up; });
     },
+    shard(height) {
+        const geo = new THREE.ConeGeometry(height * 0.14, height, 5).toNonIndexed(), p = geo.attributes.position, col = [];
+        for (let i = 0; i < p.count; i++) {
+            const face = Math.floor(i / 3), tip = p.getY(i) / height + 0.5, k = [1.15, 0.5, 0.85, 0.38, 0.68][face % 5] * (0.55 + 0.75 * tip);
+            col.push(k, k, k);
+        }
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        return geo;
+    },
+    // a hooked briar: bark-dark at the root, the point still hot from the array
+    thorn(x, z, height, burning) {
+        if (!World3D?.scene) return;
+        const geo = new THREE.ConeGeometry(height * 0.075, height, 5, 5).toNonIndexed(), p = geo.attributes.position, col = [];
+        const root = new THREE.Color(0x24120a), tip = new THREE.Color(burning ? 0xffa23a : 0xb8621f), c = new THREE.Color();
+        for (let i = 0; i < p.count; i++) {
+            const t = Math.max(0, Math.min(1, p.getY(i) / height + 0.5));
+            p.setX(i, p.getX(i) + height * 0.34 * t * t);
+            c.copy(root).lerp(tip, t * t * t).multiplyScalar([1.15, 0.6, 0.9, 0.5, 0.75][Math.floor(i / 3) % 5]);
+            col.push(c.r, c.g, c.b);
+        }
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }));
+        const gy = World3D.sampleGroundHeight?.(x, z) || 0;
+        m.position.set(x, gy, z); m.rotation.set((Math.random() - 0.5) * 0.9, Math.random() * 6.3, (Math.random() - 0.5) * 0.9);
+        this.add(m, 1.6, (f, u) => { const up = Math.min(1, u * 9) * Math.min(1, (1 - u) * 3); m.scale.y = Math.max(0.01, up); m.position.y = gy + height * 0.45 * up; });
+    },
+    // the effects kit draws these when it is loaded
+    flourish() {},
     // a row of thorns running out from the caster; each foe is caught once as it passes
     thorns(x, z, h, dmg, burning) {
         const caught = new Set();
         for (let i = 0; i < 9; i++) this.after(i * 0.05, () => {
             const d = 1.4 + i * 1.1, cx = x + Math.sin(h) * d, cz = z + Math.cos(h) * d;
-            for (let k = 0; k < 4; k++) this.spike(cx + (Math.random() - 0.5) * 1.3, cz + (Math.random() - 0.5) * 1.3, k % 2 ? 0x6b2e12 : 0xa8541c, 0.8 + Math.random() * 1.1);
+            for (let k = 0; k < 6; k++) this.thorn(cx + (Math.random() - 0.5) * 1.3, cz + (Math.random() - 0.5) * 1.3, 0.7 + Math.random() * 1.2, burning);
             this.embers(cx, (World3D?.sampleGroundHeight?.(cx, cz) || 0) + 0.3, cz, burning ? 0xff5a1e : 0xe0781e, burning ? 10 : 4, 2.5);
+            this.flourish('thorn', { x: cx, z: cz, burning });
             for (const f of this.foes(cx, cz, 1.4)) if (!caught.has(f.e)) { caught.add(f.e); f.e.chill = 3 + this.level('thurisaz'); if (burning) f.e.burn = 3; this.harm(f, dmg); }
         });
     },
@@ -476,6 +507,7 @@ const Runecraft = {
         const aim = this.foes(x, z, 20).find((f) => Math.cos(Math.atan2(f.e.x - x, f.e.z - z) - h) > 0.5);
         const cx = aim ? aim.e.x : x + Math.sin(h) * 8, cz = aim ? aim.e.z : z + Math.cos(h) * 8;
         this.ring(cx, cz, 0xd8e8f0, radius, 0.7);
+        this.flourish('cloud', { x: cx, z: cz, radius });
         for (let i = 0; i < 6; i++) this.after(0.25 + i * 0.45, () => {
             for (let k = 0; k < 7; k++) this.after(Math.random() * 0.35, () => {
                 const a = Math.random() * 6.3, d = Math.sqrt(Math.random()) * radius;
@@ -489,16 +521,27 @@ const Runecraft = {
         const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xdcefff, transparent: true }));
         const gy = World3D.sampleGroundHeight?.(x, z) || 0;
         m.scale.y = 2.6;
-        this.add(m, 0.35, (f, u) => { m.position.set(x, gy + 7 * (1 - u), z); if (f.life < 0.04) { this.embers(x, gy + 0.15, z, 0xd8e8f0, 6, 2); this.spike(x, z, 0xb8d8ee, 0.45, 0.8); f.life = 0; } });
+        const streak = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.05, 1.5, 4, 1, true), this.mat(0x9cc8ee, 0.55));
+        streak.position.y = 0.45; m.add(streak);
+        this.add(m, 0.35, (f, u) => { m.position.set(x, gy + 7 * (1 - u), z); if (f.life < 0.04) { this.embers(x, gy + 0.15, z, 0xd8e8f0, 6, 2); this.flourish('impact', { x, z }); streak.geometry.dispose(); streak.material.dispose(); this.spike(x, z, 0xb8d8ee, 0.45, 0.8); f.life = 0; } });
     },
     // a cone of force: throws foes back and leaves them reeling
     shout(x, z, h, colour, dmg, throwBack) {
         for (let i = 0; i < 3; i++) this.after(i * 0.09, () => {
             if (!World3D?.scene) return;
-            const m = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 24, 1, -0.75, 1.5), this.mat(colour));
+            const geo = new THREE.RingGeometry(0.7, 1, 32, 3, -0.8, 1.6), q = geo.attributes.position, col = [];
+            for (let k = 0; k < q.count; k++) {
+                const r = Math.hypot(q.getX(k), q.getY(k)), a = Math.atan2(q.getY(k), q.getX(k));
+                const v = Math.pow(Math.max(0, (r - 0.7) / 0.3), 2.2) * Math.max(0, 1 - (a / 0.8) ** 2);
+                col.push(v, v, v);
+            }
+            geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+            const m = new THREE.Mesh(geo, this.mat(colour));
+            m.material.vertexColors = true;
             m.rotation.set(-Math.PI / 2, 0, h - Math.PI / 2); m.position.set(x, (World3D.sampleGroundHeight?.(x, z) || 0) + 1, z);
             this.add(m, 0.45, (f, u) => { m.scale.setScalar(1 + 8 * u); m.material.opacity = 0.9 * (1 - u); });
         });
+        this.flourish('shout', { x, z, h });
         for (const f of this.foes(x, z, 9)) {
             const d = Math.hypot(f.e.x - x, f.e.z - z) || 1;
             if (Math.cos(Math.atan2(f.e.x - x, f.e.z - z) - h) < 0.6 && d > 1.5) continue;
@@ -537,6 +580,7 @@ const Runecraft = {
     },
     inscribe(x, z, a, colour) {
         if (!World3D?.scene) return;
+        this.flourish('array', { x, z, colour, radius: this.arrayRadius(a), wait: a.rings.length * 0.09 + 0.1 });
         const cache = this.sheets || (this.sheets = {}), radius = this.arrayRadius(a), life = 1.2 + a.rings.length * 0.45;
         const gy = World3D.sampleGroundHeight?.(x, z) || 0;
         for (let n = 0; n <= a.rings.length; n++) {
@@ -608,6 +652,7 @@ const Runecraft = {
         this.echoes.push({ mesh: g, x: e.x, z: e.z, life: 45 + 15 * this.level('tether'), swing: 0, name: e.name });
         this.s().raised++;
         this.ring(e.x, e.z, 0x52b8ff, 2.5, 0.8);
+        this.flourish('soul', { x: e.x, z: e.z });
         BetaUI.toast(`Arise. The echo of ${e.name} answers.`);
         return true;
     },

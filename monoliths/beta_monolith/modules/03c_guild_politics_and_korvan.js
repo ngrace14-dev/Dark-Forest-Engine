@@ -57,7 +57,8 @@ const ContractHunterSystem = {
         if (playerWins) {
             c.hunterStatus = 'REPELLED';
             GameState.tallies += c.rewardTallies;
-            SkillEngine.evolveInField(c.careerId, 5 * c.proficiencyMult);
+            // career work pays others five times over; runecraft gets a twentieth on top
+            SkillEngine.evolveInField(c.careerId, 5 * (c.careerId === 'RUNECRAFTING' ? 1 + Runecraft.CAREER_BONUS : c.proficiencyMult));
             this.history.unshift({ ...c, outcome: 'PLAYER_REDEEMED' });
             this.activeContract = null;
             return { outcome: 'PLAYER_REDEEMED', contract: c };
