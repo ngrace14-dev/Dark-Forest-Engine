@@ -356,6 +356,78 @@ const CapitalRise = {
         return inst;
     },
 
+    // One boulder, 80 faces: a squared-off lump with a flattish top, made once and reused for the whole cliff.
+    boulder() {
+        const geo = new THREE.IcosahedronGeometry(1, 1), p = geo.attributes.position, v = new THREE.Vector3();
+        for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i);
+            const rough = 1 + 0.22 * Math.sin(v.x * 5.1 + v.z * 3.3) * Math.sin(v.y * 4.3 - v.x * 2.2) + 0.14 * Math.sin(v.z * 7.7 + v.y * 5.9);
+            const box = (c) => Math.sign(c) * Math.pow(Math.abs(c), 0.62);
+            p.setXYZ(i, box(v.x) * rough, Math.min(0.62, box(v.y) * rough), box(v.z) * rough);
+        }
+        geo.computeVertexNormals();
+        return geo;
+    },
+
+    // Rock faces: that one boulder turned, resized and part buried wherever the hill is too steep to hold soil.
+    crags(group) {
+        const spots = [];
+        let seed = 11;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const slope = (x, z, e = 2.5) => [(this.terrain(x + e, z) - this.terrain(x - e, z)) / (2 * e), (this.terrain(x, z + e) - this.terrain(x, z - e)) / (2 * e)];
+        for (let n = 0; n < 9000 && spots.length < 260; n++) {
+            const x = -135 + rnd() * 270, z = -315 + rnd() * 275, h = this.terrain(x, z);
+            if (h < 0.8 || h > this.HEIGHT - 1.5) continue;
+            const [gx, gz] = slope(x, z), steep = Math.hypot(gx, gz);
+            if (steep < 1.3) continue;
+            const wide = 3 + rnd() * rnd() * 5, high = 1.6 + rnd() * 2.4, deep = 2.4 + rnd() * 1.6;
+            if (this.nearRoad(x, z).d < this.HALF + 1 + wide || spots.some((s) => Math.hypot(s.x - x, s.z - z) < 4.2 && Math.abs(s.h - h) < 3)) continue;
+            // faces down the slope, stays level like bedding stone, and only its front edge shows
+            const nx = -gx / steep, nz = -gz / steep;
+            spots.push({ x: x - nx * deep * 0.45, z: z - nz * deep * 0.45, h, yaw: Math.atan2(nx, nz) + (rnd() - 0.5) * 0.5, wide, high, deep, roll: (rnd() - 0.5) * 0.22, shade: 0.98 + rnd() * 0.3, flip: rnd() < 0.5 ? Math.PI : 0 });
+        }
+        // the hill's own crag sheet, laid in world space so neighbouring rocks read as one face
+        const material = new THREE.MeshStandardMaterial({ roughness: 0.97, metalness: 0, flatShading: true });
+        // flat facets catch hard shadow underneath, so lean their lighting back towards the sky
+        const sky = '#include <normal_fragment_begin>\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.45));';
+        const t = new THREE.TextureLoader().load(window.DFE_EMBEDDED_TEXTURES.castle_rock);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        const moss = new THREE.TextureLoader().load(window.DFE_EMBEDDED_TEXTURES.forest_floor_moss);
+        moss.wrapS = moss.wrapT = THREE.RepeatWrapping; moss.colorSpace = THREE.SRGBColorSpace;
+        material.onBeforeCompile = (shader) => {
+            shader.uniforms.uCrag = { value: t };
+            shader.uniforms.uScrub = { value: moss };
+            shader.vertexShader = shader.vertexShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vCrag;')
+                .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 cw = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\ncw = instanceMatrix * cw;\n#endif\nvCrag = (modelMatrix * cw).xyz;');
+            shader.fragmentShader = shader.fragmentShader
+                .replace('#include <common>', '#include <common>\nvarying vec3 vCrag; uniform sampler2D uCrag; uniform sampler2D uScrub;')
+                .replace('#include <normal_fragment_begin>', sky)
+                .replace('#include <map_fragment>', `
+                    {
+                        vec3 face = normalize(cross(dFdx(vCrag), dFdy(vCrag)));
+                        vec3 w = pow(abs(face), vec3(4.0)); w /= (w.x + w.y + w.z);
+                        vec3 rock = texture2D(uCrag, vCrag.zy / 11.0).rgb * w.x + texture2D(uCrag, vCrag.xz / 11.0).rgb * w.y + texture2D(uCrag, vCrag.xy / 11.0).rgb * w.z;
+                        vec3 turf = texture2D(uScrub, vCrag.xz / 7.0).rgb * vec3(0.42, 0.56, 0.30);   // the same turf as the hill, caught on the ledges
+                        diffuseColor.rgb *= mix(rock * 0.62, turf, smoothstep(0.82, 0.95, abs(face.y)) * 0.8);
+                    }`);
+        };
+        material.customProgramCacheKey = () => 'capital_crags';
+        material.userData.seeThrough = false;
+        const inst = new THREE.InstancedMesh(this.boulder(), material, spots.length), dummy = new THREE.Object3D(), tint = new THREE.Color();
+        spots.forEach((s, i) => {
+            dummy.rotation.set(0, s.yaw + s.flip, s.roll, 'YXZ');
+            dummy.scale.set(s.wide, s.high, s.deep);
+            dummy.position.set(s.x, s.h, s.z);
+            dummy.updateMatrix();
+            inst.setMatrixAt(i, dummy.matrix);
+            inst.setColorAt(i, tint.setScalar(s.shade));
+        });
+        inst.name = 'hill_crags';      // not thinned by distance: the cliff is a landmark seen from across the city
+        inst.receiveShadow = true; inst.computeBoundingSphere();
+        group.add(inst);
+    },
+
     // ---------------- what you see
     stone(name, metres, tint) {
         const t = new THREE.TextureLoader().load(window.DFE_EMBEDDED_TEXTURES[`castle_${name}`]);
@@ -382,6 +454,7 @@ const CapitalRise = {
         group.name = 'capital_rise';
         const wall = this.stone('wall', 6, 0xd8d0c0), slab = this.stone('wall', 9, 0x9a9488), rock = this.stone('rock', 3, 0xb4b6aa);
         group.add(this.ground(), this.stones(rock));
+        this.crags(group);
 
         // the aqueduct: tall piers, round arches and an open channel of water on top
         const bays = Math.floor((D.to - D.from) / D.span), matrix = new THREE.Matrix4();
