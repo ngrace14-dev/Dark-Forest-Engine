@@ -3452,15 +3452,50 @@ function placeElbows(THREE, glbState, state) {
 }
 
 // The weapon of a clip: in the right fist, pointing as the reference holds it, edge leading; both hands on a long grip.
+// Where the point of the weapon is through each attack, as [progress, forward, to his left, up]: it is wound back,
+// meets the target out in front, and carries on past it before he recovers. Thrusts go out and back on one line.
+const BLADE_PATHS = {
+    cut1: [[0, 0.7, 0.05, 0.7], [0.15, -0.1, -0.98, -0.1], [0.28, -0.75, -0.65, -0.15], [0.44, 0.97, -0.2, 0.1], [0.57, 0.35, 0.9, 0.25], [0.74, -0.35, 0.85, 0.4], [1, 0.1, 0.65, 0.75]],
+    cut2: [[0, -0.3, 0.8, 0.5], [0.25, -0.8, 0.55, 0.25], [0.41, 0.95, 0.3, 0], [0.55, 0.35, -0.9, -0.2], [0.75, -0.4, -0.87, -0.3], [1, 0.25, -0.9, 0.3]],
+    cut3: [[0, -0.3, -0.7, 0.65], [0.2, -0.6, -0.2, 0.77], [0.32, -0.55, -0.1, 0.83], [0.43, 0.85, 0, 0.52], [0.54, 0.91, 0.05, -0.42], [0.72, 0.85, 0.3, -0.42], [1, 0.85, 0.4, -0.3]],
+    smash: [[0, 0.7, 0.2, 0.7], [0.22, -0.75, 0.25, 0.6], [0.32, -0.45, 0.1, 0.9], [0.42, 0.75, 0, 0.66], [0.52, 0.86, 0, -0.5], [0.72, 0.55, -0.25, -0.8], [1, 0.85, -0.1, -0.2]],
+    heavy_overhead_cleave: [[0.2, 0.3, 0, 0.95], [0.30, -0.55, 0, 0.83], [0.39, 0.5, 0, 0.87], [0.46, 0.98, 0, -0.12], [0.54, 0.77, 0, -0.63], [0.68, 0.72, 0.1, -0.68], [0.9, 0.8, 0.15, -0.3]],
+    heavy_horizontal_sweep: [[0.2, 0.2, -0.9, 0.35], [0.30, -0.3, -0.93, 0.2], [0.38, 0.7, -0.7, 0.12], [0.45, 0.9, 0.43, 0], [0.54, 0.2, 0.97, -0.1], [0.68, -0.35, 0.93, -0.05], [0.9, 0.2, 0.9, 0.35]],
+    spear: [[0, 0.96, 0.2, 0.15], [0.22, 1, 0.02, 0.02], [0.75, 1, 0.02, 0.02], [1, 0.96, 0.2, 0.15]]
+};
+
+function bladePath(THREE, state, move, u) {
+    const keys = BLADE_PATHS[state.weaponType === 'spear' && /thrust/.test(move || '') ? 'spear' : move];
+    if (!keys) return null;
+    const f = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), l = new THREE.Vector3(f.z, 0, -f.x);
+    const dir = (k) => f.clone().multiplyScalar(k[1]).addScaledVector(l, k[2]).setY(k[3]).normalize();
+    const n = keys.findIndex((k) => k[0] >= u);
+    if (n === 0) return dir(keys[0]);
+    if (n < 0) return dir(keys[keys.length - 1]);
+    const a = dir(keys[n - 1]), t = (u - keys[n - 1][0]) / (keys[n][0] - keys[n - 1][0]);
+    return a.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, dir(keys[n])), t));
+}
+
+// The two-handed cuts have no reference clip: lay the blade on its path from the wind-up through the follow-through.
+function swingHeavy(THREE, state, held) {
+    const aa = state.actionAttack;
+    if (!aa?.active) return;
+    const u = aa.u || 0, to = bladePath(THREE, state, aa.moveId, u);
+    const w = THREE.MathUtils.smoothstep(u, 0.2, 0.28) * (1 - THREE.MathUtils.smoothstep(u, 0.72, 0.92));
+    if (!to || w <= 0) return;
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, to), w));
+}
+
 function seatClipWeapon(THREE, glbState, rig, state, held) {
     const b = glbState.bones, wp = (n) => n.getWorldPosition(new THREE.Vector3());
     glbState.root.updateMatrixWorld(true);
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
     // steel has weight: it swings round, it never jumps to a new direction between two frames
-    let blade = glbState.clipBlade.clone();
+    let blade = (glbState.clip && bladePath(THREE, state, glbState.clip.move, glbState.clip.u)) || glbState.clipBlade.clone();
     // the stab borrows a polearm's arm motion, but a knife points where it is going
     if (state.weaponType === 'dagger_1h' && glbState.clip?.move === 'thrust') blade.set(Math.sin(state.yaw), 0.12, Math.cos(state.yaw)).normalize();
-    const was = glbState.bladeDir, most = 0.3 * (glbState.dt || 1 / 60) * 60;
+    const was = glbState.bladeDir, most = 0.55 * (glbState.dt || 1 / 60) * 60;
     if (was && was.angleTo(blade) > most) blade = was.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(was, blade), most / was.angleTo(blade)));
     glbState.bladeDir = blade.clone();
     const to = new THREE.Quaternion().setFromUnitVectors(axis, blade);
@@ -3710,6 +3745,7 @@ function seatWeapon(THREE, glbState, rig, state) {
         return;
     }
     glbState.bladeDir = null;
+    if (held && !state.swordIsSheathed && glbState.grips && /sword|axe|hammer/.test(state.weaponType)) swingHeavy(THREE, state, held);
     if (held && !state.swordIsSheathed && glbState.grips && /sword|mace|axe|dagger|hammer|spear/.test(state.weaponType)) cockWrist(THREE, glbState, rig, state, held);
     // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
     if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !(glbState.aimW > 0) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {

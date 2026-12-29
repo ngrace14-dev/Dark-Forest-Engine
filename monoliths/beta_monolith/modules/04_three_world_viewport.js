@@ -1731,11 +1731,32 @@ const World3D = {
         return { started: true, queued: false, kind: this.playerKinematics?.state?.combo?.kind || 'juicy_sword', step: comboStep, duration: swingDur };
     },
 
+    // The streak behind a swing is where the outer part of the drawn blade has just been, so it starts, turns and
+    // follows through exactly as the point does. Fast frames are filled in along the arc, not cut across it.
+    traceBlade(cutting) {
+        const kin = this.playerKinematics, rig = kin.rig, history = this._fxTrailHistory || (this._fxTrailHistory = []);
+        const root = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible);
+        const last = this._bladeWas;
+        if (!root) { this._bladeWas = null; history.length = 0; return; }
+        const length = /spear/.test(kin.state.weaponType) ? 1.2 : /dagger/.test(kin.state.weaponType) ? 0.55 : 1.0;
+        const now = { at: root.position.clone(), dir: new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion).normalize() };
+        this._bladeWas = now;
+        // a hit-stop or a held pose adds nothing; the streak just drains away
+        const moved = last ? now.at.clone().addScaledVector(now.dir, length).distanceTo(last.at.clone().addScaledVector(last.dir, length)) : 0;
+        if (!cutting || !last || moved < 0.05 || moved > 3) { history.splice(Math.max(0, history.length - 3)); return; }
+        const turn = new THREE.Quaternion().setFromUnitVectors(last.dir, now.dir);
+        for (let k = 1; k <= 3; k++) {
+            const dir = last.dir.clone().applyQuaternion(new THREE.Quaternion().slerp(turn, k / 3)), at = last.at.clone().lerp(now.at, k / 3);
+            history.unshift({ base: at.clone().addScaledVector(dir, length * 0.68), tip: at.addScaledVector(dir, length) });
+        }
+        history.length = Math.min(history.length, this._fxMaxSegs + 1);
+    },
+
     initCombatFxHooks() {
         if (!this.scene || typeof THREE === 'undefined' || this._combatFxReady) return;
         this._combatFxReady = true;
         this._fxTrailHistory = [];
-        this._fxMaxSegs = 12;
+        this._fxMaxSegs = 30;
         const posArr = new Float32Array((this._fxMaxSegs + 1) * 2 * 3);
         const colArr = new Float32Array((this._fxMaxSegs + 1) * 2 * 3);
         const idxArr = [];
@@ -2011,7 +2032,9 @@ const World3D = {
             wp.hitStopDurPending = 0;
         }
         const slashEv = this.playerKinematics?.consumeSlashEvent?.();
-        if (slashEv && !(typeof Leafborn !== 'undefined' && Leafborn.left > 0) && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
+        // a held weapon draws its own streak from the blade itself; the ready-made arc is for everything else
+        const heldBlade = this.playerKinematics?.rig && /sword|axe|dagger|mace|hammer|spear/.test(this.playerKinematics.state.weaponType || '');
+        if (slashEv && !heldBlade && !(typeof Leafborn !== 'undefined' && Leafborn.left > 0) && this._swipeRig && typeof CombatVfxEngine !== 'undefined' && (!fx || (fx.enabled && fx.swipeEnabled !== false))) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(GameState.x, GameState.z) : 0;
             this._fxTrailHistory = [];
             CombatVfxEngine.triggerSwipe(this._swipeRig, {
@@ -2030,12 +2053,14 @@ const World3D = {
             });
         }
         const crowBlade = typeof Leafborn !== 'undefined' && Leafborn.left > 0;      // the feather sword draws its own cut
-        const useSwipeOverlay = Boolean(!crowBlade && active && fx.swipeEnabled !== false && this._swipeRig);
+        const useSwipeOverlay = Boolean(!crowBlade && !heldBlade && active && fx.swipeEnabled !== false && this._swipeRig);
         if (this._fxTrailMesh && this._fxTrailGeo) {
-            if (active && fx.trailsEnabled && !useSwipeOverlay && c?.trailActive && this.playerKinematics?.rig) {
+            const cut = this.playerKinematics?.state?.actionAttack, cutting = c?.trailActive || (cut?.active && cut.u > 0.28 && cut.u < 0.68);
+            if (heldBlade) this.traceBlade(active && fx.trailsEnabled && !crowBlade && cutting);
+            else if (active && fx.trailsEnabled && !useSwipeOverlay && c?.trailActive && this.playerKinematics?.rig) {
                 if (wp && wp.baseWorld && wp.tipWorld && typeof getWeaponCategoryForType === 'function' && getWeaponCategoryForType(this.playerKinematics.state.weaponType)) {
                     this._fxTrailHistory.unshift({ base: wp.baseWorld.clone(), tip: wp.tipWorld.clone() });
-                    if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
+                    if (this._fxTrailHistory.length > 13) this._fxTrailHistory.pop();
                 } else {
                     const wCfg = (typeof WEAPON_CONFIGS !== 'undefined' ? WEAPON_CONFIGS[this.playerKinematics.state.weaponType] : null) || { isTwoHand: true, bladeLen: 1.15 };
                     const activeRoot = wCfg.isTwoHand ? this.playerKinematics.rig.twoHandWeaponRoot : this.playerKinematics.rig.oneHandWeaponRoot;
@@ -2043,7 +2068,7 @@ const World3D = {
                         const basePt = new THREE.Vector3(0, 0, 0.08).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
                         const tipPt = new THREE.Vector3(0, 0, wCfg.bladeLen || 1.15).applyQuaternion(activeRoot.quaternion).add(activeRoot.position);
                         this._fxTrailHistory.unshift({ base: basePt, tip: tipPt });
-                        if (this._fxTrailHistory.length > this._fxMaxSegs + 1) this._fxTrailHistory.pop();
+                        if (this._fxTrailHistory.length > 13) this._fxTrailHistory.pop();
                     }
                 }
             } else if (this._fxTrailHistory?.length > 0) {
@@ -2053,7 +2078,7 @@ const World3D = {
             this._fxTrailMesh.visible = !crowBlade && active && fx.trailsEnabled && !useSwipeOverlay && segs > 0;
             if (this._fxTrailMesh.visible) {
                 const tInt = Math.min(2.0, (fx.trailIntensity ?? 1.0) * (fx.effectScale ?? 1.0));
-                this._fxTrailMat.opacity = Math.min(1.0, 0.72 * tInt);
+                this._fxTrailMat.opacity = Math.min(1.0, (heldBlade ? 0.42 : 0.72) * tInt);
                 const attr = this._fxTrailGeo.attributes.position;
                 const colAttr = this._fxTrailGeo.attributes.color;
                 const len = Math.max(1, this._fxTrailHistory.length - 1);
