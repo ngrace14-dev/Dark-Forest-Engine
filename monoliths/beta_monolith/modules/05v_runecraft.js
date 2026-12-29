@@ -48,6 +48,7 @@ const RuneArrays = {
         fold: ['shade leap quick footing', 'fold beyond cut focus', 'word throwlen spent earth', 'bothends notrace bidding away'],
         sol: ['sun round heavy self', 'noon around burst focus', 'word circle spent earth', 'opensky shown fade away'],
         tether: ['dead within lasting mind', 'soul fallen serve focus', 'death throwlen breaths earth', 'parting shown bidding away'],
+        muster: ['dead round lasting self', 'soul fallen serve focus', 'death circle breaths earth', 'heart shown bidding away'],
         // 121: the Champion's Code
         champion: ['law round still mind', 'hour around stop flesh', 'word circle breaths earth', 'heart shown bidding away', 'oath exempt measure whole']
     },
@@ -95,6 +96,7 @@ const Runecraft = {
         { id: 'ansuz', tier: 4, glyph: 'ᚨ', name: 'Ansuz · Shout', cost: 22, cool: 9, colour: 0xf0a838, text: 'A spoken rune that throws back whoever is in front of you.' },
         { id: 'veil', tier: 4, glyph: 'ᛚ', name: 'Lost Illusion · Veil', cost: 28, cool: 18, colour: 0x8a8a9a, text: 'No eye or ear finds you. Leaves no Story Density.' },
         { id: 'fold', tier: 5, glyph: 'ᚱ', name: 'Aethelian Spatial-Fold', cost: 24, cool: 5, colour: 0xe8782a, text: 'Step through shadow, cutting what you pass.' },
+        { id: 'muster', tier: 5, glyph: 'ᛇ', name: 'Eihwaz · Shadow Muster', cost: 36, cool: 4, colour: 0x8a5cff, text: 'The fallen rise as your shadows and stay. Cast with none lying near to call them in or out.' },
         { id: 'sol', tier: 6, glyph: 'ᛊ', name: 'Photonic Containment', cost: 46, cool: 16, colour: 0xffd257, mythic: true, text: 'Sunlit Court light bursts outward.' },
         { id: 'tether', tier: 7, glyph: 'ᛟ', name: 'Anchor Tether · Echo', cost: 40, cool: 6, colour: 0x52b8ff, mythic: true, text: 'Bind the departing soul of the fallen to fight at your side.' },
         { id: 'champion', tier: 8, glyph: 'ᛏ', name: "The Champion's Code", cost: 90, cool: 90, colour: 0x7fd0ff, mythic: true, text: 'Still the world for a few breaths. It costs blood.' }
@@ -362,6 +364,8 @@ const Runecraft = {
         if (Vitals.out() || !r) return false;
         if (!this.knows(id)) { BetaUI.toast(s.learned.length ? `No rune scholar has taught you ${r.name}.` : 'You know no runes. Find a rune scholar in the square.'); return false; }
         if ((this.cool[id] || 0) > 0) return false;
+        // nothing to bind (or no room): the same rune calls the army out of your shadow, or back into it, for free
+        if (id === 'muster' && (!this.fallen().length || this.army().length >= this.armyCap())) return this.call();
         const bind = s.bindWith && s.tier >= 4 && s.bindWith !== id ? this.bindKey(id, s.bindWith) : null;
         const cost = this.costOf(r.cost + (bind ? this.rune(s.bindWith).cost * 0.6 : 0));
         const arrays = [this.arrayFor(id), bind ? this.arrayFor(s.bindWith) : null].filter(Boolean);
@@ -385,7 +389,7 @@ const Runecraft = {
         // one lesson per cast, waiting on the result
         const fought = this.foes(GameState.x, GameState.z, 22).length > 0;
         this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1 + this.CAREER_BONUS : 1), until: performance.now() + 4000 };
-        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
+        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether', 'muster'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
         const x = GameState.x, z = GameState.z, p = this.power(id);
         // a misfired throw goes wide; anything else turns back on whoever wrote it
         const thrown = !bind && ['kenaz', 'thurisaz', 'ansuz', 'hagalaz'].includes(id);
@@ -421,6 +425,7 @@ const Runecraft = {
         else if (id === 'fold') this.fold(x, z, h, r.colour, 30 * p);
         else if (id === 'sol') { this.ring(x, z, r.colour, 11, 0.9); this.pillar(x, z, r.colour); for (const f of this.foes(x, z, 11)) this.harm(f, 70 * p); }
         else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
+        else if (id === 'muster') this.muster();
         else if (id === 'champion') { this.still = 4 + this.level(id); Vitals.hurt(12, false, 'the Champion\'s code'); this.ring(x, z, r.colour, 30, 1.6); this.pillar(x, z, r.colour); }
         this.flourish(id, { x, z, h, p });
         if (teachesByUse) this.learn();
@@ -675,6 +680,157 @@ const Runecraft = {
         });
     },
 
+    // ---------- the shadow army ----------
+    // Unlike an echo, a bound shadow stays: it is saved with you, fights beside you and follows you anywhere. A broken
+    // one gathers itself again out of your shadow. Kept to six, and built from a few shared shapes, for weak machines.
+    SHADOWS: {
+        man: { hp: 70, dmg: 14, reach: 1.6, speed: 5, title: 'Shade' },
+        wolf: { hp: 55, dmg: 12, reach: 1.5, speed: 9, title: 'Shade Wolf' },
+        bear: { hp: 180, dmg: 28, reach: 2.3, speed: 4.5, title: 'Shade Bear' }
+    },
+    legion: [],
+    army() { return this.s().army || (this.s().army = []); },
+    armyCap() { return Math.min(6, 1 + Math.floor(this.skill() / 20)); },
+    fallen() {
+        const wolves = typeof Wolves !== 'undefined' ? Wolves.all() : [], bears = typeof Bears !== 'undefined' ? Bears.list : [];
+        for (const b of bears) if (b.isKO && b.echoReady === undefined) b.echoReady = 40;
+        return [...HostileThreatsSystem.threats, ...WorldNodesSystem.actors, ...wolves, ...bears]
+            .filter((e) => e.isKO && e.echoReady > 0 && e.kind !== 'WENDIGO' && Math.hypot(e.x - GameState.x, e.z - GameState.z) < 14);
+    },
+    // every fallen foe in reach rises at once, up to what you can hold
+    muster() {
+        const army = this.army(), wolves = typeof Wolves !== 'undefined' ? Wolves.all() : [], bears = typeof Bears !== 'undefined' ? Bears.list : [];
+        const risen = this.fallen().slice(0, this.armyCap() - army.length);
+        this.s().stowed = false;
+        risen.forEach((e, i) => {
+            e.echoReady = 0;
+            const kind = bears.includes(e) ? 'bear' : wolves.includes(e) || e.pack ? 'wolf' : 'man';
+            const u = { kind, name: e.name || this.SHADOWS[kind].title, hp: this.SHADOWS[kind].hp, down: 0 };
+            army.push(u); this.s().raised++;
+            this.deploy(u, e.x, e.z, i * 0.18);
+        });
+        this.learn();
+        BetaUI.toast(`Arise. ${risen.length > 1 ? `${risen.length} shadows answer` : `${risen[0].name || 'The fallen'} answers`}. (${army.length}/${this.armyCap()})`);
+    },
+    call() {
+        const s = this.s();
+        if (!this.army().length) { BetaUI.toast('No fallen lie near enough to bind.'); return false; }
+        s.stowed = !s.stowed; this.cool.muster = 1;
+        for (const c of this.legion) this.miasma(c.x, c.z, 18);
+        if (s.stowed) this.disband(); else World3D?.playerKinematics?.triggerMagicCast?.('muster');
+        this.ring(GameState.x, GameState.z, 0x8a5cff, 3, 0.7);
+        BetaUI.toast(s.stowed ? 'The shadows sink back into yours.' : 'Arise.');
+        return true;
+    },
+    release(i) {
+        const u = this.army()[i];
+        if (!u) return;
+        this.army().splice(i, 1);
+        BetaUI.toast(`${u.name} is let go.`);
+    },
+    disband() { for (const c of this.legion) World3D?.scene?.remove(c.mesh); this.legion = []; },
+    miasma(x, z, count) {
+        if (!World3D?.scene) return;
+        const y = (World3D.sampleGroundHeight?.(x, z) || 0) + 0.2;
+        if (typeof FXParticles !== 'undefined') FXParticles.burst(count, x, y, z, { kind: 'smoke', color: [0.07, 0.03, 0.14], occ: 0.7, speed: 0.8, up: 1.1, gravity: -0.5, size: 0.4, grow: 1.9, life: 0.9 });
+        else this.embers(x, y, z, 0x5a3aa8, count, 1.6);
+    },
+    shadowShapes() {
+        if (this.shapes) return this.shapes;
+        return (this.shapes = {
+            skin: new THREE.MeshBasicMaterial({ color: 0x150b2e }),
+            edge: new THREE.MeshBasicMaterial({ color: 0x7a4cff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }),
+            glow: new THREE.MeshBasicMaterial({ color: 0xc9a8ff }),
+            torso: new THREE.CylinderGeometry(0.34, 0.19, 0.8, 7), head: new THREE.SphereGeometry(0.17, 8, 7), hood: new THREE.ConeGeometry(0.25, 0.42, 7),
+            pauldron: new THREE.ConeGeometry(0.17, 0.34, 5), limb: new THREE.CylinderGeometry(0.095, 0.06, 0.78, 6).translate(0, -0.39, 0),
+            blade: new THREE.BoxGeometry(0.05, 0.08, 1.05).translate(0, 0, 0.5), eye: new THREE.SphereGeometry(0.04, 5, 4),
+            body: new THREE.CapsuleGeometry(0.27, 0.7, 3, 8).rotateX(Math.PI / 2), snout: new THREE.ConeGeometry(0.13, 0.36, 6).rotateX(Math.PI / 2),
+            ear: new THREE.ConeGeometry(0.06, 0.18, 4)
+        });
+    },
+    shadowBody(kind) {
+        const S = this.shadowShapes(), g = new THREE.Group(), legs = [];
+        const part = (geo, x, y, z, m = S.skin) => { const n = new THREE.Mesh(geo, m); n.position.set(x, y, z); g.add(n); return n; };
+        // a violet rim: the same shape, a little larger, seen from inside
+        const rimmed = (geo, x, y, z) => { const n = part(geo, x, y, z), r = new THREE.Mesh(geo, S.edge); r.scale.setScalar(1.24); n.add(r); return n; };
+        if (kind === 'man') {
+            rimmed(S.torso, 0, 1.18, 0); rimmed(S.head, 0, 1.75, 0); rimmed(S.hood, 0, 1.9, -0.05).rotation.x = -0.25;
+            for (const side of [-1, 1]) {
+                rimmed(S.pauldron, side * 0.38, 1.6, 0).rotation.z = -side * 0.9;
+                legs.push(rimmed(S.limb, side * 0.14, 0.8, 0));
+                const arm = rimmed(S.limb, side * 0.4, 1.5, 0); arm.rotation.z = side * 0.14; legs.push(arm);
+                part(S.eye, side * 0.06, 1.76, 0.16, S.glow);
+            }
+            part(S.blade, 0.47, 0.82, 0.05, S.skin).add(new THREE.Mesh(S.blade, S.edge));
+        } else {
+            rimmed(S.body, 0, 0.72, 0); rimmed(S.head, 0, 0.98, 0.72).scale.setScalar(1.15); rimmed(S.snout, 0, 0.93, 0.96); rimmed(S.snout, 0, 0.8, -0.78).rotation.x = Math.PI;
+            for (const side of [-1, 1]) {
+                part(S.ear, side * 0.1, 1.2, 0.68);
+                for (const fore of [1, -1]) legs.push(rimmed(S.limb, side * 0.18, 0.72, fore * 0.4));
+                part(S.eye, side * 0.08, 1.03, 0.9, S.glow);
+            }
+            g.scale.setScalar(kind === 'bear' ? 1.6 : 1);
+            if (kind === 'bear') for (const n of g.children) if (n.geometry === S.body) n.scale.set(1.35, 1.35, 1);
+        }
+        g.userData.legs = legs;
+        return g;
+    },
+    deploy(u, x, z, delay = 0) {
+        if (!World3D?.scene) return;
+        const mesh = this.shadowBody(u.kind), size = mesh.scale.x;
+        mesh.position.set(x, World3D.sampleGroundHeight?.(x, z) || 0, z); mesh.visible = false;
+        World3D.scene.add(mesh);
+        this.legion.push({ u, mesh, size, x, z, swing: 0, rise: -delay, stride: Math.random() * 6, smoke: Math.random() });
+    },
+    stepArmy(dt) {
+        const s = this.s(), army = s.army || [];
+        // a loaded save or a released shadow leaves no body behind
+        if (this.legion.some((c) => !army.includes(c.u))) {
+            this.legion = this.legion.filter((c) => army.includes(c.u) || (World3D.scene.remove(c.mesh), false));
+        }
+        if (s.stowed) { if (this.legion.length) this.disband(); return; }
+        const gx = GameState.x, gz = GameState.z, h = GameState.heading;
+        army.forEach((u, i) => {
+            if (u.down > 0) { u.down -= dt; if (u.down > 0) return; u.hp = this.SHADOWS[u.kind].hp; }
+            if (!this.legion.some((c) => c.u === u)) this.deploy(u, gx - Math.sin(h) * 2.5 + (i - 2.5) * 0.9 * Math.cos(h), gz - Math.cos(h) * 2.5 - (i - 2.5) * 0.9 * Math.sin(h), i * 0.12);
+        });
+        // holding them out costs focus
+        s.focus = Math.max(0, s.focus - this.legion.length * 0.35 * dt);
+        const strength = (1 + this.skill() / 200) * (1 + this.level('muster') * 0.2);
+        this.legion = this.legion.filter((c) => {
+            const i = army.indexOf(c.u), stats = this.SHADOWS[c.u.kind], ground = World3D.sampleGroundHeight?.(c.x, c.z) || 0;
+            if ((c.rise += dt) < 0) return true;
+            if (!c.mesh.visible) { c.mesh.visible = true; this.miasma(c.x, c.z, 16); this.ring(c.x, c.z, 0x8a5cff, 1.4, 0.8); }
+            const up = Math.min(1, c.rise / 1.1);
+            if (up < 1) { c.mesh.scale.set(c.size, c.size * (0.05 + 0.95 * up * up), c.size); c.mesh.position.set(c.x, ground, c.z); return true; }
+            c.mesh.scale.setScalar(c.size);
+            c.swing -= dt;
+            const foe = this.foes(c.x, c.z, 16).find((f) => Math.hypot(f.e.x - gx, f.e.z - gz) < 24);
+            // two loose ranks behind the caster
+            const row = i < 3 ? 2 : 3.6, side = ((i % 3) - 1) * 1.7;
+            const spread = i / army.length * Math.PI * 2, reach = foe ? stats.reach : 0.25;
+            const tx = foe ? foe.e.x + Math.sin(spread) * 0.8 : gx - Math.sin(h) * row + Math.cos(h) * side;
+            const tz = foe ? foe.e.z + Math.cos(spread) * 0.8 : gz - Math.cos(h) * row - Math.sin(h) * side;
+            let dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), moved = 0;
+            if (Math.hypot(c.x - gx, c.z - gz) > 40) { c.x = gx - Math.sin(h) * row; c.z = gz - Math.cos(h) * row; this.miasma(c.x, c.z, 10); d = 0; }
+            else if (d > reach) { moved = Math.min(d - reach, (d > 7 ? stats.speed * 1.7 : stats.speed) * dt); c.x += dx / d * moved; c.z += dz / d * moved; }
+            if (foe && d <= reach + 0.4 && c.swing <= 0) {
+                c.swing = 1.1; this.echoing = true; this.harm(foe, stats.dmg * strength); this.echoing = false;
+                // trading blows wears them down
+                c.u.hp -= 4 + Math.random() * 10;
+            }
+            c.stride += moved * 4;
+            c.mesh.userData.legs.forEach((leg, k) => { leg.rotation.x = c.u.kind === 'man' && k % 2 && k === 3 && c.swing > 0.7 ? -2.2 + (1.1 - c.swing) * 6 : moved > 0.002 ? Math.sin(c.stride + (k % 4 === 0 || k % 4 === 3 ? 0 : Math.PI)) * 0.6 : 0; });
+            c.mesh.position.set(c.x, ground + (moved > 0.002 ? Math.abs(Math.sin(c.stride)) * 0.05 : 0), c.z);
+            c.mesh.rotation.y = d > 0.3 ? Math.atan2(dx, dz) : c.mesh.rotation.y + Math.atan2(Math.sin(h - c.mesh.rotation.y), Math.cos(h - c.mesh.rotation.y)) * Math.min(1, dt * 6);
+            if ((c.smoke -= dt) <= 0) { c.smoke = 0.45; this.miasma(c.x, c.z, 1); }
+            if (c.u.hp > 0) return true;
+            this.miasma(c.x, c.z, 26); c.u.down = 20; World3D.scene.remove(c.mesh);
+            BetaUI.toast(`${c.u.name} breaks apart. It will gather again.`);
+            return false;
+        });
+    },
+
     // ---------- effects ----------
     mat(colour, opacity = 0.9) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); },
     add(mesh, life, tick) { World3D.scene.add(mesh); this.fx.push({ mesh, life, max: life, tick }); return mesh; },
@@ -784,6 +940,9 @@ const Runecraft = {
         this.forge = Math.max(0, this.forge - dt); this.forgeFire = Math.max(0, (this.forgeFire || 0) - dt);
         if (typeof Stealth !== 'undefined' && Stealth.crouched() && WorldNodesSystem.actors.some((a) => a.mind && a.mind.aware < 0.3 && Math.hypot(a.x - GameState.x, a.z - GameState.z) < 14)) s.sneak += dt;
         for (const e of [...HostileThreatsSystem.threats, ...WorldNodesSystem.actors]) {
+            // anything hostile that falls, by any weapon, can be bound for a short while
+            if (!e.isKO) { if (e.echoReady !== undefined) delete e.echoReady; }
+            else if (e.echoReady === undefined && e.hp <= 0 && (e.role === undefined || /^HOSTILE_/.test(e.actorCategory))) e.echoReady = 40;
             if (e.echoReady > 0) e.echoReady -= dt;
             if (e.chill > 0) e.chill -= dt;
             if (e.burn > 0 && !e.isKO) { e.burn -= dt; this.harm({ e, threat: e.kind !== undefined && e.role === undefined }, 6 * dt); }
@@ -799,6 +958,7 @@ const Runecraft = {
             this.embers(GameState.x + Math.cos(a) * 0.5, (World3D?.playerMesh?.position.y || 0) + 0.3 + Math.random(), GameState.z + Math.sin(a) * 0.5, mending ? 0xf0c040 : 0xff3018, 6, 1.6, 0.8);
         }
         this.stepEchoes(dt);
+        this.stepArmy(dt);
         this.fx = this.fx.filter((f) => {
             f.life -= dt;
             if (f.life > 0) f.tick(f, 1 - f.life / f.max, dt);
@@ -823,7 +983,7 @@ const Runecraft = {
         }
         const r = this.rune(s.sel), c = this.cool[s.sel] || 0;
         const bind = s.bindWith && this.bindKey(s.sel, s.bindWith);
-        this.bar.textContent = `${r.glyph} ${bind ? this.BINDS[bind].name : r.name}  ·  focus ${Math.floor(s.focus)}/${this.maxFocus()}${c > 0.05 ? `  ·  ${c.toFixed(0)}s` : ''}${this.ward > 0 ? `  ·  ward ${Math.ceil(this.ward)}` : ''}${this.echoes.length ? `  ·  echoes ${this.echoes.length}` : ''}`;
+        this.bar.textContent = `${r.glyph} ${bind ? this.BINDS[bind].name : r.name}  ·  focus ${Math.floor(s.focus)}/${this.maxFocus()}${c > 0.05 ? `  ·  ${c.toFixed(0)}s` : ''}${this.ward > 0 ? `  ·  ward ${Math.ceil(this.ward)}` : ''}${this.echoes.length ? `  ·  echoes ${this.echoes.length}` : ''}${this.legion.length ? `  ·  shadows ${this.legion.length}` : ''}`;
     },
     cycle() {
         const s = this.s(), list = this.known();
@@ -844,6 +1004,7 @@ const Runecraft = {
                 else if (act === 'sel') this.s().sel = id;
                 else if (act === 'bind') this.s().bindWith = this.s().bindWith === id ? null : id;
                 else if (act === 'read') this.reading = this.reading === id ? null : id;
+                else if (act === 'loose') this.release(Number(id));
                 else if (act === 'close') return this.toggle(false);
                 this.draw(); this.hud();
             });
@@ -864,6 +1025,7 @@ const Runecraft = {
 ${t ? `<div><b>Next trial</b> ${t.text}</div><div style="opacity:.75">${prog}</div><div style="opacity:.75">${this.trialMet() ? 'Trial met. A rune scholar can carve your next tier.' : 'Only a rune scholar can carve a tier or teach a rune.'}</div>` : '<div>Every tier is carved.</div>'}
 <div style="margin-top:6px"><b>Daily trial</b> ${d.label}: ${Math.floor(Math.min(d.need, s[d.key] - d.from))}/${d.need}${d.done ? ' ✓' : ''}</div>
 <hr style="border-color:#1d3a5c">
+${this.army().length ? `<div style="margin-bottom:6px"><b style="color:#b79cff">Shadow army ${this.army().length}/${this.armyCap()}</b>${s.stowed ? ' · in your shadow' : ''}${this.army().map((u, i) => `<br>${this.SHADOWS[u.kind].title}: ${u.name} ${u.down > 0 ? '(gathering)' : `${Math.ceil(Math.max(0, u.hp))} hp`} ${btn('loose', i, 'release', false)}`).join('')}</div>` : ''}
 ${this.RUNES.map((r) => !this.knows(r.id) ? `<div style="opacity:.35">${r.glyph} ${r.tier > s.tier ? `Tier ${r.tier}: not yet carved` : `${r.name}: learn it from a rune scholar (${this.fee(r.id)}T)`}</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${this.risk(r.id).strength < 1 ? `<span style="color:#f0a878">breaks ${Math.round(this.risk(r.id).breaks * 100)}% · misfires ${Math.round(this.risk(r.id).misfires * 100)}% · ${Math.round(this.risk(r.id).strength * 100)}% strength</span><br>` : ''}${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${btn('read', r.id, `array ${this.arrayFor(r.id).size}`, this.reading === r.id)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}${this.reading === r.id ? this.arrayPage(r.id) : ''}</div>`).join('')}
 <div style="opacity:.6">[;] next rune · ['] cast · [/] close</div>`;
         if (html !== this.lastHtml || !this.panel.firstChild) { this.panel.innerHTML = html; this.lastHtml = html; }

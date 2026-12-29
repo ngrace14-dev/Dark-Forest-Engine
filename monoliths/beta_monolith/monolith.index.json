@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "c6762bb2df4c6ab5",
+  "stateSignature": "945c579b214ced09",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 169729,
+  "totalExportLines": 169891,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -587,10 +587,10 @@
     {
       "file": "modules/05v_runecraft.js",
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window",
-      "sourceLines": 871,
+      "sourceLines": 1033,
       "exportLineRange": [
         163477,
-        164348
+        164510
       ]
     },
     {
@@ -598,8 +598,8 @@
       "summary": "Runecraft effects redrawn with the spell kit",
       "sourceLines": 159,
       "exportLineRange": [
-        164350,
-        164509
+        164512,
+        164671
       ]
     },
     {
@@ -607,8 +607,8 @@
       "summary": "CC0 reference animation clips",
       "sourceLines": 6,
       "exportLineRange": [
-        164511,
-        164517
+        164673,
+        164679
       ]
     },
     {
@@ -616,8 +616,8 @@
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits",
       "sourceLines": 689,
       "exportLineRange": [
-        164519,
-        165208
+        164681,
+        165370
       ]
     },
     {
@@ -625,8 +625,8 @@
       "summary": "Brown bear hunting behaviour; appears once a bear model exists",
       "sourceLines": 244,
       "exportLineRange": [
-        165210,
-        165454
+        165372,
+        165616
       ]
     },
     {
@@ -634,8 +634,8 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
       "sourceLines": 122,
       "exportLineRange": [
-        165456,
-        165578
+        165618,
+        165740
       ]
     },
     {
@@ -643,8 +643,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 342,
       "exportLineRange": [
-        165580,
-        165922
+        165742,
+        166084
       ]
     },
     {
@@ -652,8 +652,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 136,
       "exportLineRange": [
-        165924,
-        166060
+        166086,
+        166222
       ]
     },
     {
@@ -661,8 +661,8 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell",
       "sourceLines": 76,
       "exportLineRange": [
-        166062,
-        166138
+        166224,
+        166300
       ]
     },
     {
@@ -670,8 +670,8 @@
       "summary": "Scenery between the camera and the player thins out",
       "sourceLines": 75,
       "exportLineRange": [
-        166140,
-        166215
+        166302,
+        166377
       ]
     },
     {
@@ -679,8 +679,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        166217,
-        166282
+        166379,
+        166444
       ]
     },
     {
@@ -688,8 +688,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 568,
       "exportLineRange": [
-        166284,
-        166852
+        166446,
+        167014
       ]
     },
     {
@@ -697,8 +697,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 175,
       "exportLineRange": [
-        166854,
-        167029
+        167016,
+        167191
       ]
     },
     {
@@ -706,8 +706,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        167031,
-        167146
+        167193,
+        167308
       ]
     },
     {
@@ -715,8 +715,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 201,
       "exportLineRange": [
-        167148,
-        167349
+        167310,
+        167511
       ]
     },
     {
@@ -724,8 +724,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 163,
       "exportLineRange": [
-        167351,
-        167514
+        167513,
+        167676
       ]
     },
     {
@@ -733,8 +733,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 137,
       "exportLineRange": [
-        167516,
-        167653
+        167678,
+        167815
       ]
     },
     {
@@ -742,8 +742,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        167655,
-        167841
+        167817,
+        168003
       ]
     },
     {
@@ -751,8 +751,8 @@
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form",
       "sourceLines": 335,
       "exportLineRange": [
-        167843,
-        168178
+        168005,
+        168340
       ]
     },
     {
@@ -760,8 +760,8 @@
       "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes",
       "sourceLines": 202,
       "exportLineRange": [
-        168180,
-        168382
+        168342,
+        168544
       ]
     },
     {
@@ -769,8 +769,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1341,
       "exportLineRange": [
-        168384,
-        169725
+        168546,
+        169887
       ]
     }
   ]
