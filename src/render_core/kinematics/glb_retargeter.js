@@ -1136,9 +1136,9 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
         const loose = (armed ? 0.8 : 1) * (state.isCrouching ? 0.5 : 1);
         const lag = Math.cos(state.gearAngle - 0.95);
         const breath = Math.sin(clock * 1.7);
-        const twist = -(0.10 + 0.05 * running) * swingPhase * moving * loose;
-        const sway = 0.075 * Math.sin(state.gearAngle - 0.16) * moving * loose;
-        const nod = (0.035 + 0.025 * running) * Math.cos(2 * state.gearAngle - 0.9) * moving;
+        const twist = -(0.045 + 0.02 * running) * swingPhase * moving * loose;
+        const sway = 0.02 * Math.sin(state.gearAngle - 0.16) * moving * loose;
+        const nod = (0.014 + 0.008 * running) * Math.cos(2 * state.gearAngle - 0.9) * moving;
         const glance = still * (0.13 * Math.sin(clock * 0.55) + 0.07 * Math.sin(clock * 1.31)) * (armed ? 0.3 : 1);
         const ahead = V().set(Math.sin(state.yaw), 0, Math.cos(state.yaw)), across = up.clone().cross(ahead).normalize();
         const spin = (axis, angle) => Q().setFromAxisAngle(axis, angle);
@@ -1151,7 +1151,7 @@ function driveBiped(THREE, glbState, rig, gripHands, state) {
     }
     if (running > 0.001 && (!gripHands || state.swordIsSheathed)) {
         // shoulders turn against the hips; the head stays on the path
-        const turn = -0.11 * swingPhase * running * (sayaHold ? 0.55 : 1);
+        const turn = -0.045 * swingPhase * running * (sayaHold ? 0.55 : 1);
         [[b.spine, 0.5], [b.chest, 0.5], [b.neck, -1]].forEach(([bone, share]) => {
             if (bone) rotateWorld(THREE, bone, Q().setFromAxisAngle(up, turn * share));
         });
@@ -2447,6 +2447,8 @@ const GAITS = [
       arm: [-0.78, 1.18, 1.20, 1.62, 0.17, 0.02] }
 ];
 const PIVOT_TIME = 1.1, SPINE_TWIST = 0.8;
+// how much of the gait's sway, twist and bounce is kept: the body should read as walking, not rocking
+const CALM = { twist: 0.5, roll: 0.35, bob: 0.55 };
 // time, hip height, hip ahead, lean, roll, rear leg (ahead, up, left), front leg, left hand, right hand. Turn to the left;
 // a turn to the right is the mirror image. Hips and feet are measured along the OLD line of travel, so a planted foot
 // stays where it is while the body turns over it; hands are measured from whichever way the chest faces.
@@ -2712,11 +2714,11 @@ function poseGait(THREE, glbState, rig, state) {
         const q = (1 - Math.cos(p * Math.PI * 2)) / 2, v = A.arm.map((x, n) => mix(x, B.arm[n]));
         return { flex: v[0] + (v[1] - v[0]) * q, bend: v[2] + (v[3] - v[2]) * q + 0.20 * k * i * Math.sin(q * Math.PI), lat: v[4] + (v[5] - v[4]) * q, raise: 0.03 * k * i * (1 - q) };
     };
-    const twist = mix(A.twist, B.twist) * swing;
+    const twist = mix(A.twist, B.twist) * swing * CALM.twist;
     poseFigure(THREE, glbState, rig, state, {
-        hipHeight: 1 - mix(A.drop, B.drop) + mix(A.bob, B.bob) * Math.cos((phase - stance / 2) * Math.PI * 4),
+        hipHeight: 1 - mix(A.drop, B.drop) + mix(A.bob, B.bob) * CALM.bob * Math.cos((phase - stance / 2) * Math.PI * 4),
         lean: mix(A.lean, B.lean), look: mix(A.look, B.look), yaw: -twist, counter: twist * 1.9,
-        roll: 0.035 * Math.sin(phase * Math.PI * 2), counterRoll: mix(A.level, B.level) * Math.sin(phase * Math.PI * 2), stride: true, steady: 0.75 * k * i,
+        roll: 0.035 * CALM.roll * Math.sin(phase * Math.PI * 2), counterRoll: mix(A.level, B.level) * CALM.roll * Math.sin(phase * Math.PI * 2), stride: true, steady: 0.8,
         feet: [footAt(phase, 1), footAt((phase + 0.5) % 1, -1)],
         arms: armed ? null : [arm(phase), arm((phase + 0.5) % 1)]
     }, weight);

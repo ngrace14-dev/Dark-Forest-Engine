@@ -2421,7 +2421,7 @@ export function createKinematicsController(THREE, opts = {}) {
             );
         } else {
             const fig8Mult = (sp.figure8Amp ?? 1.0) * sScale;
-            const swayAmp = THREE.MathUtils.lerp(0.018, 0.024, runBlend) * moveWeight * fig8Mult;
+            const swayAmp = THREE.MathUtils.lerp(0.006, 0.008, runBlend) * moveWeight * fig8Mult;
             const latSway = Math.sin(state.gearAngle) * swayAmp;
             const walkVault = -Math.cos(state.gearAngle * 2) * 0.016 * moveWeight * fig8Mult * bScale;
             const runBounce = Math.cos(state.gearAngle * 2) * 0.024 * moveWeight * fig8Mult * bScale;
@@ -2854,8 +2854,8 @@ export function createKinematicsController(THREE, opts = {}) {
         const sb = wp.stanceBlend;
         const effStyle = wp.combatStyle ?? 0.35;
         const effIntent = wp.intent ?? 0.25;
-        const bob = stS.isIdleWeapon ? (stS.breathWave || 0) * 0.012 : Math.sin(animPhase * 2) * 0.022 * moveAmp;
-        const swayX = stS.isIdleWeapon ? (stS.fidgetShift || 0) * 0.65 : Math.sin(animPhase) * 0.032 * moveAmp;
+        const bob = stS.isIdleWeapon ? (stS.breathWave || 0) * 0.012 : Math.sin(animPhase * 2) * 0.011 * moveAmp;
+        const swayX = stS.isIdleWeapon ? (stS.fidgetShift || 0) * 0.65 : Math.sin(animPhase) * 0.012 * moveAmp;
         const nat = computeNaturalWalkRunArms({ speed, moveWeight, runBlend, crouchRunBlend, effCrouchCurve, breathWave: stS.breathWave || 0 });
 
         const handRelDes = new THREE.Vector3(0.05, -0.13, 0.34);
