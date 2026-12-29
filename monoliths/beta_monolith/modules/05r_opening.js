@@ -18,7 +18,7 @@ const Opening = {
         const { s, t } = this.local(x, z);
         if (s > 692 && s < 846 && Math.abs(t) < 48) return true;
         if (s > 340 && s < 452 && Math.abs(t) < 44) return true;
-        return s > 440 && s < 700 && Math.abs(t - this.trail(s)) < 3.5;
+        return s > 440 && s < 700 && Math.abs(t - this.trail(s)) < 10;
     },
     // the chase wanders a little from side to side
     trail(s) { return Math.sin((700 - s) / 38) * 9 * Math.min(1, (700 - s) / 40) * Math.min(1, Math.max(0, s - 450) / 40); },

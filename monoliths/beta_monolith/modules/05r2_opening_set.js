@@ -60,7 +60,8 @@ Object.assign(Opening, {
             g.fillStyle = '#94773f';
             for (let i = 40; i < n - 30; i += 26) for (const [x, y] of [[i, 34], [i, n - 34], [34, i], [n - 34, i]]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-4, -4, 8, 8); g.restore(); }
             g.strokeStyle = '#94773f'; g.lineWidth = 3;
-            for (const r of [70, 48, 22]) { g.beginPath(); for (let a = 0; a <= 8; a++) { const t = a / 8 * Math.PI * 2, rr = a % 2 ? r : r * 0.6; g[a ? 'lineTo' : 'moveTo'](n / 2 + Math.cos(t) * rr, n / 2 + Math.sin(t) * rr); } g.stroke(); }
+            for (const r of [58, 46, 18]) { g.beginPath(); g.arc(n / 2, n / 2, r, 0, Math.PI * 2); g.stroke(); }
+            for (let a = 0; a < 12; a++) { g.save(); g.translate(n / 2, n / 2); g.rotate(a / 12 * Math.PI * 2); g.beginPath(); g.ellipse(0, -32, 5, 13, 0, 0, Math.PI * 2); g.stroke(); g.restore(); }
             Opening.speckle(g, n, rnd, 2600, ['rgba(0,0,0,.2)', 'rgba(255,220,170,.08)']);
         },
         lawn(g, n, rnd) {
@@ -266,6 +267,47 @@ Object.assign(Opening, {
             solid(822, t, 2.2, 4);
         }
 
+        // musicians' corner: chairs and stands against the far wall
+        for (const [s, t] of [[778.2, -12.2], [779.6, -12.5], [781, -12.2]]) {
+            K.box(velvet, t, 0.42, s, 0.55, 0.1, 0.55); K.box(wood, t - 0.26, 0.42, s, 0.07, 0.75, 0.55, 1);
+            for (const [dt, ds] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) K.box(wood, t + dt, 0, s + ds, 0.07, 0.42, 0.07, 1);
+            K.box(iron, t + 0.8, 0, s, 0.05, 1.05, 0.05); K.box(linen, t + 0.8, 1.05, s, 0.05, 0.32, 0.46);
+        }
+        // the steps to the front door, flanked by clipped yews in stone tubs
+        for (let i = 0; i < 3; i++) K.box(stone, 0, 0.07, 800.6 + i * 0.45, 7.4 - i * 0.2, 0.2 - i * 0.06, 0.45, 1.4);
+        const yew = this.mat(0x24452a);
+        for (const t of [-4.6, 4.6, -12.4, 12.4]) {
+            K.add(stone, new THREE.CylinderGeometry(0.48, 0.36, 0.7, 10), t, 0.35, 801.3, 0, 0, 0, 1.2);
+            for (const [y, r] of [[1.05, 0.5], [1.65, 0.38], [2.15, 0.25]]) K.add(yew, new THREE.IcosahedronGeometry(r, 1), t, y, 801.3);
+            solid(801.3, t, 0.9, 0.9);
+        }
+        // lamps round the carriage loop: a flame and a pool of its light, with no real lamp to pay for
+        const pool = new THREE.MeshBasicMaterial({ color: 0x3a2408, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, map: this.paint('pool', 64, (g, n) => {
+            const fade = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+            fade.addColorStop(0, '#fff'); fade.addColorStop(1, '#000'); g.fillStyle = fade; g.fillRect(0, 0, n, n);
+        }) });
+        pool.color.setHex(0x8a5a1c);
+        const lamp = (s, t, y = 0) => {
+            K.add(iron, new THREE.CylinderGeometry(0.06, 0.09, 2.6, 8), t, y + 1.3, s);
+            K.box(iron, t, y + 2.55, s, 0.36, 0.06, 0.36); K.box(flame, t, y + 2.61, s, 0.22, 0.3, 0.22); K.add(iron, new THREE.ConeGeometry(0.26, 0.24, 4), t, y + 3.03, s, 0, Math.PI / 4, 0);
+            const disc = new THREE.PlaneGeometry(5, 5); disc.rotateX(-Math.PI / 2); K.add(pool, disc, t, 0.14, s);
+        };
+        for (const a of [0.7, 2.45, 3.85, 5.6]) { const s = 820 + Math.sin(a) * 12.4, t = Math.cos(a) * 12.4; lamp(s, t); solid(s, t, 0.3, 0.3); }
+        // and one either side of each mouth of the maze
+        for (const [s, t] of [[760.9, -6], [760.9, 0], [699.1, 0], [699.1, 6]]) lamp(s, t);
+        // flower beds under the garden windows, either side of the way out
+        const soil = this.mat(0x2a1a12), blooms = [0xd8d0e8, 0xb8384a, 0xe0b040].map((c) => this.mat(c, { emissive: c, emissiveIntensity: 0.18 }));
+        let seed = 91;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (const mid of [-9, 9]) {
+            K.box(soil, mid, 0.07, 774.4, 7, 0.14, 1.3); K.box(stone, mid, 0.07, 773.68, 7.2, 0.22, 0.16, 1.2);
+            for (let i = 0; i < 46; i++) {
+                const t = mid + (rnd() - 0.5) * 6.6, at = 774.4 + (rnd() - 0.5);
+                K.add(yew, new THREE.IcosahedronGeometry(0.13, 0), t, 0.24, at);
+                if (i % 2 === 0) K.add(blooms[i % 3], new THREE.IcosahedronGeometry(0.07, 0), t, 0.39, at);
+            }
+        }
+
         // the thing that holds the manor's own barrier, out in the garden
         this.device = this.block(770, 9, 0.7, 0.7, 2.4, this.mat(0x574a44, { emissive: 0xe2541c, emissiveIntensity: 1.1 }));
         K.box(stone, 9, 0, 770, 1.5, 0.35, 1.5, 1.2); K.box(stone, 9, 0.35, 770, 1.1, 0.25, 1.1, 1.2);
@@ -291,7 +333,7 @@ Object.assign(Opening, {
 
     // ---------- the run: fallen boughs to slide under and root arches to thread ----------
     buildChase() {
-        const K = this.weld(), bark = this.skin('bark'), end = this.mat(0x9a7248);
+        const K = this.weld(), bark = this.skin('bark');
         let seed = 53;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const limb = (points, thick) => {
@@ -311,7 +353,7 @@ Object.assign(Opening, {
                     limb([[a, h - 0.2, s + (rnd() - 0.5)], [(a * 2 + b) / 3, h + lift, s + (rnd() - 0.5) * 1.1], [(a + b * 2) / 3, h + lift * 0.5, s + (rnd() - 0.5) * 1.1], [b, h - 0.1, s + (rnd() - 0.5)]], 0.16 + rnd() * 0.2);
                 }
                 K.add(bark, new THREE.CylinderGeometry(0.55, 0.95, 2.3, 9), inner + side * 0.6, h + 1.0, s, (rnd() - 0.5) * 0.2, 0, side * 0.16);
-                K.add(end, new THREE.CircleGeometry(0.55, 9), inner + side * 0.42, h + 2.15, s, -Math.PI / 2);
+                limb([[inner + side * 0.6, h + 2.0, s], [inner + side * 0.2, h + 2.6, s + 0.2], [inner - side * 0.1, h + 3.0, s - 0.1]], 0.14);
                 this.solids.push(this.box(s, t + side * (gap / 2 + 3.5), 7, 1.4));
             }
             if (kind === 'bar') {
@@ -330,49 +372,79 @@ Object.assign(Opening, {
     },
 
     // ---------- the wheat and the edge of the barrier ----------
-    buildWheat() {
-        const ears = this.paint('wheat', 128, (g, n, rnd) => {
-            // a thick bed of leaf and straw, so there is no bare earth between the ears
-            for (let i = 0; i < 34; i++) {
-                const x = rnd() * n;
-                g.strokeStyle = ['#8d7230', '#a88a3c', '#b9994a'][i % 3]; g.lineWidth = 2.5;
-                g.beginPath(); g.moveTo(x, n); g.quadraticCurveTo(x + (rnd() - 0.5) * 10, n * 0.75, x + (rnd() - 0.5) * 34, n * (0.42 + rnd() * 0.3)); g.stroke();
-            }
-            for (let i = 0; i < 15; i++) {
-                const x = n * (0.08 + rnd() * 0.84), tip = x + (rnd() - 0.5) * 26, top = n * (0.06 + rnd() * 0.3);
-                g.strokeStyle = rnd() < 0.5 ? '#a8853a' : '#c6a04c'; g.lineWidth = 4;
-                g.beginPath(); g.moveTo(x, n); g.quadraticCurveTo(x, n * 0.5, tip, top + 20); g.stroke();
-                g.fillStyle = '#e0bd62';
-                for (let k = 0; k < 6; k++) for (const side of [-1, 1]) { g.beginPath(); g.ellipse(tip + side * 3, top + k * 4.6, 3.6, 6, side * 0.5, 0, Math.PI * 2); g.fill(); }
-            }
-        });
-        // two cards crossed: reads as a full clump from any side
-        const a = new THREE.PlaneGeometry(1.1, 1.25); a.translate(0, 0.6, 0);
-        const b = a.clone(); b.rotateY(Math.PI / 2);
-        const clump = new THREE.BufferGeometry();
-        for (const name of ['position', 'normal', 'uv']) {
-            const from = [a.toNonIndexed().attributes[name], b.toNonIndexed().attributes[name]];
-            clump.setAttribute(name, new THREE.Float32BufferAttribute([...from[0].array, ...from[1].array], from[0].itemSize));
-        }
-        // lit from above like the ground, so the far side of a card is not black
-        const N = clump.attributes.normal; for (let i = 0; i < N.count; i++) N.setXYZ(i, 0, 1, 0);
-        const COUNT = 4600;
-        const wheat = new THREE.InstancedMesh(clump, this.mat(0xffffff, { map: ears, alphaTest: 0.2, side: THREE.DoubleSide, emissive: 0x3a2b0a }), COUNT);
-        const dummy = new THREE.Object3D();
-        let seed = 7, n = 0;
+    // one tuft: a handful of bowed stalks with ears, and a few leaves; dark at the foot and gold at the head
+    wheatTuft() {
+        let seed = 31;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        while (n < COUNT) {
+        const pos = [], col = [], root = new THREE.Color(0x7a6426), stem = new THREE.Color(0xd2ab48), ear = new THREE.Color(0xffdc7a);
+        const tri = (...corners) => { for (const [x, y, z, c] of corners) { pos.push(x, y, z); col.push(c.r, c.g, c.b); } };
+        for (let i = 0; i < 11; i++) {
+            const a = rnd() * 6.28, x = (rnd() - 0.5) * 0.55, z = (rnd() - 0.5) * 0.55, h = 0.8 + rnd() * 0.45;
+            const lx = Math.cos(a) * 0.2 * rnd(), lz = Math.sin(a) * 0.2 * rnd(), tx = x + lx, tz = z + lz;
+            const wx = -Math.sin(a) * 0.036, wz = Math.cos(a) * 0.036;
+            tri([x - wx, 0, z - wz, root], [x + wx, 0, z + wz, root], [tx, h, tz, stem]);
+            for (const [ex, ez] of [[wx * 2.2, wz * 2.2], [wz * 2.2, -wx * 2.2]]) {
+                const top = [tx + lx * 0.35, h + 0.26, tz + lz * 0.35, ear], foot = [tx, h - 0.03, tz, stem];
+                tri(foot, [tx + ex, h + 0.08, tz + ez, ear], top);
+                tri(foot, top, [tx - ex, h + 0.08, tz - ez, ear]);
+            }
+        }
+        for (let i = 0; i < 5; i++) {
+            const a = rnd() * 6.28, dx = Math.cos(a), dz = Math.sin(a), h = 0.3 + rnd() * 0.35;
+            tri([-dz * 0.03, 0, dx * 0.03, root], [dz * 0.03, 0, -dx * 0.03, root], [dx * 0.38, h, dz * 0.38, stem]);
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        // lit from above like the ground, so no side of a stalk is black
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((v, i) => (i % 3 === 1 ? 1 : 0)), 3));
+        g.computeBoundingSphere();
+        return g;
+    },
+
+    buildWheat() {
+        const tuft = this.wheatTuft(), wind = { value: 0 };
+        const straw = this.mat(0xffffff, { vertexColors: true, side: THREE.DoubleSide, emissive: 0x4a370c });
+        straw.customProgramCacheKey = () => 'wheat';
+        straw.onBeforeCompile = (shader) => {
+            shader.uniforms.uWind = wind;
+            // the heads lean together in slow waves across the field
+            shader.vertexShader = 'uniform float uWind;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+                vec3 at = instanceMatrix[3].xyz;
+                transformed.x += sin(uWind * 1.7 + at.x * 0.35 + at.z * 0.22) * 0.13 * position.y * position.y;`);
+        };
+        let seed = 7, placed = 0;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const patches = new Map(), dummy = new THREE.Object3D();
+        while (placed < 4200) {
             const s = 355 + rnd() * 92, t = (rnd() - 0.5) * 80;
             if (Math.abs(t) < 1.5) continue;                     // the track through
-            const p = this.at(s, t);
+            const p = this.at(s, t), key = `${Math.floor((s - 355) / 18.5)}:${Math.floor((t + 40) / 16)}`;
             dummy.position.set(p.x, this.ground(p.x, p.z), p.z);
-            dummy.rotation.set(0, rnd() * 6.3, (rnd() - 0.5) * 0.14);
-            dummy.scale.setScalar(0.8 + rnd() * 0.45);
+            dummy.rotation.set(0, rnd() * 6.3, 0);
+            dummy.scale.setScalar(0.85 + rnd() * 0.45);
             dummy.updateMatrix();
-            wheat.setMatrixAt(n++, dummy.matrix);
+            if (!patches.has(key)) patches.set(key, []);
+            patches.get(key).push(dummy.matrix.clone());
+            placed++;
         }
-        wheat.frustumCulled = false;
-        this.group.add(wheat);
+        const share = [0.45, 0.7, 1][Graphics.get().clutter] ?? 1;   // the field is thinned with the other greenery
+        for (const list of patches.values()) {
+            const field = new THREE.InstancedMesh(tuft, straw, list.length);
+            list.forEach((m, i) => field.setMatrixAt(i, m));
+            field.computeBoundingSphere();
+            field.count = Math.round(list.length * share);
+            field.onBeforeRender = () => { wind.value = this.t; };
+            this.group.add(field);
+        }
+        // a split-rail fence either side of the track, broken here and there
+        const K = this.weld(), timber = this.skin('bark', { color: 0xb8a890 });
+        const y = this.ground(this.at(400).x, this.at(400).z);
+        for (let at = 358; at < 444; at += 3.2) for (const t of [-1.9, 1.9]) {
+            K.box(timber, t, 0, at, 0.16, 1.05 + rnd() * 0.2, 0.16, 1);
+            if (rnd() < 0.82) for (const h of [0.45, 0.85]) if (rnd() < 0.9) K.add(timber, new THREE.BoxGeometry(0.09, 0.11, 3.2), t, h + (rnd() - 0.5) * 0.08, at + 1.6, (rnd() - 0.5) * 0.04, 0, 0, 1);
+        }
+        K.finish(y);
         // the edge of the Capital's barrier
         const glow = new THREE.MeshBasicMaterial({ color: 0xd9360c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
         const mid = Math.atan2(this.U.x, this.U.z);
