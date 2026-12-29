@@ -369,6 +369,69 @@ const CapitalRise = {
         return geo;
     },
 
+    // One small fern, under 100 triangles: eight arching fronds of paired leaflets, coloured dark at the heart.
+    fern() {
+        const pos = [], col = [], nor = [];
+        const dark = new THREE.Color(0x2d3b19), light = new THREE.Color(0x687a39), c = new THREE.Color();
+        const tri = (...pts) => pts.forEach(([v, k]) => { pos.push(v.x, v.y, v.z); c.copy(dark).lerp(light, k); col.push(c.r, c.g, c.b); nor.push(v.x * 0.35, 1, v.z * 0.35); });
+        for (let f = 0; f < 8; f++) {
+            const a = f * 2.399, reach = 0.75 + 0.25 * Math.sin(f * 5.3), lift = 0.55 + 0.3 * Math.cos(f * 3.1);
+            const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), side = new THREE.Vector3(-dir.z, 0, dir.x);
+            const rib = (t) => dir.clone().multiplyScalar(t * reach).setY(lift * Math.sin(t * 2.2) - 0.18 * t * t);
+            for (let i = 0; i < 5; i++) {
+                const t = 0.08 + i * 0.18, w = 0.36 * (1 - t * 0.65), a0 = rib(t), a1 = rib(t + 0.17);
+                for (const q of [1, -1]) tri([a0, t], [rib(t + 0.2).addScaledVector(side, q * w), t + 0.2], [a1, t + 0.17]);
+            }
+        }
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        geo.computeBoundingSphere();
+        return geo;
+    },
+
+    // Ferns rooted where each ledge meets the hill (over the top, under the lip, at both ends) to soften the joins.
+    ferns(spots, slope) {
+        const places = [];
+        let seed = 29;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        for (const s of spots) {
+            const nx = Math.sin(s.yaw), nz = Math.cos(s.yaw);
+            // [along the ledge in half-widths, height in half-heights, chance]
+            for (const [along, up, chance] of [[-0.6, 0.6, 0.7], [0, 0.65, 0.55], [0.6, 0.6, 0.7], [-0.35, -0.75, 0.75], [0.35, -0.75, 0.75], [-0.95, -0.1, 0.65], [0.95, -0.1, 0.65]]) {
+                if (rnd() > chance) continue;
+                const a = (along + (rnd() - 0.5) * 0.3) * s.wide, y = s.h + up * s.high;
+                const bx = s.x + nz * a, bz = s.z - nx * a;
+                // walk out along the ledge's facing until the hillside is at the wanted height
+                let lo = -6, hi = 8;
+                for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (this.terrain(bx + nx * m, bz + nz * m) > y) lo = m; else hi = m; }
+                const x = bx + nx * lo, z = bz + nz * lo, h = this.terrain(x, z);
+                // bare stretches and thick patches, the way growth follows seeping water
+                if (Math.sin(x * 0.11 + z * 0.07) + Math.sin(z * 0.13 - x * 0.05) < -0.45) continue;
+                if (Math.abs(h - y) > 1 || h < 0.3 || h > this.HEIGHT - 0.4 || this.nearRoad(x, z).d < this.HALF + 1.2) continue;
+                places.push({ x, z, h, size: 1.1 + rnd() * rnd() * 2.2, spin: rnd() * 6.3, shade: 0.8 + rnd() * 0.4 });
+            }
+        }
+        const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        material.userData.seeThrough = false;
+        const inst = new THREE.InstancedMesh(this.fern(), material, places.length), dummy = new THREE.Object3D(), tint = new THREE.Color();
+        const up = new THREE.Vector3(0, 1, 0), lean = new THREE.Vector3(), turn = new THREE.Quaternion();
+        places.forEach((f, i) => {
+            const [gx, gz] = slope(f.x, f.z, 1);
+            lean.set(-gx, 1, -gz).normalize().lerp(up, 0.35).normalize();
+            dummy.quaternion.setFromUnitVectors(up, lean).multiply(turn.setFromAxisAngle(up, f.spin));
+            dummy.scale.setScalar(f.size);
+            dummy.position.set(f.x, f.h, f.z).addScaledVector(lean, 0.45);
+            dummy.updateMatrix();
+            inst.setMatrixAt(i, dummy.matrix);
+            inst.setColorAt(i, tint.setScalar(f.shade));
+        });
+        inst.name = 'hill_ferns';
+        inst.receiveShadow = true;
+        return inst;
+    },
+
     // Rock faces: that one boulder turned, resized and part buried wherever the hill is too steep to hold soil.
     crags(group) {
         const spots = [];
@@ -414,6 +477,7 @@ const CapitalRise = {
         };
         material.customProgramCacheKey = () => 'capital_crags';
         material.userData.seeThrough = false;
+        group.add(this.ferns(spots, slope));
         const inst = new THREE.InstancedMesh(this.boulder(), material, spots.length), dummy = new THREE.Object3D(), tint = new THREE.Color();
         spots.forEach((s, i) => {
             dummy.rotation.set(0, s.yaw + s.flip, s.roll, 'YXZ');
