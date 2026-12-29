@@ -1941,7 +1941,7 @@ function driveJumpArms(THREE, glbState, state) {
     if (!drive) drive = glbState.armDrive = { l: armSwing(THREE, glbState, state, 'l'), r: armSwing(THREE, glbState, state, 'r'), bend: 0.6, weight: 0 };
     let swing = null, bend = drive.bend;
     if (loading) { swing = -0.85; bend = 0.45; }
-    if (flying) { const p = glbState.air.p || 0; [swing, bend] = keyed([[0, 1.05, 0.9], [0.3, 1.1, 0.9], [0.6, 0.7, 0.9], [1, 0.15, 0.8]], p); }
+    if (flying) { const p = glbState.air.p || 0; [swing, bend] = keyed([[0, 0.45, 0.6], [0.22, 1.35, 1.25], [0.55, 0.75, 1.3], [0.8, 0.1, 0.9], [1, -0.35, 0.55]], p); }
     const most = 15 * dt;
     if (swing !== null) for (const S of ['l', 'r']) drive[S] += THREE.MathUtils.clamp(swing - drive[S], -most, most);
     drive.bend += (bend - drive.bend) * Math.min(1, dt * 12);
@@ -1949,7 +1949,7 @@ function driveJumpArms(THREE, glbState, state) {
     if (drive.weight <= 0) { glbState.armDrive = null; return; }
     for (const S of ['l', 'r']) {
         if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') continue;
-        swingArm(THREE, glbState, state, S, drive[S], drive.bend, 0.16, drive.weight);
+        swingArm(THREE, glbState, state, S, drive[S], drive.bend, flying ? 0.34 : 0.16, drive.weight); // out to the sides for balance
         // the collarbone lifts with an arm that is thrown high
         const sh = b[S + 'Shoulder'], lift = 0.22 * THREE.MathUtils.smoothstep(drive[S], 1.1, 2.3) * drive.weight;
         if (sh && lift > 0.001) rotateWorld(THREE, sh, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), (S === 'l' ? 1 : -1) * lift));
@@ -1999,6 +1999,8 @@ const STRIDE = {
 const AIR = {
     lFoot: [[0, 0.11, -0.66, 0.38], [0.3, 0.12, -0.48, 0.34], [0.55, 0.13, -0.56, 0.24], [0.8, 0.13, -0.74, 0.22], [1, 0.12, -0.88, 0.16]],
     rFoot: [[0, 0.11, -0.82, -0.40], [0.3, 0.12, -0.52, -0.34], [0.55, 0.13, -0.56, -0.12], [0.8, 0.13, -0.74, 0.0], [1, 0.12, -0.88, 0.02]],
+    // from a standstill: legs go straight as they leave the ground, fold only over the top, then reach for it again
+    standFoot: [[0, 0.12, -0.93, -0.04], [0.2, 0.12, -0.90, -0.02], [0.45, 0.13, -0.62, 0.16], [0.75, 0.13, -0.76, 0.16], [1, 0.12, -0.88, 0.10]],
     // from a standstill both arms drive up in front together, then settle forward for the landing
     stand: [[0, 0.20, -0.02, 0.40], [0.3, 0.22, 0.20, 0.38], [0.55, 0.30, 0.00, 0.26], [0.8, 0.30, -0.24, 0.24], [1, 0.26, -0.34, 0.34]]
 };
@@ -2031,7 +2033,7 @@ function poseAir(THREE, glbState, rig, state) {
     };
     const hips = wp(b.hips), floor = (glbState.groundY ?? state.pos.y) + 0.09;
     [['l', 1, 'r'], ['r', -1, 'l']].forEach(([S, side, O]) => {
-        const [x, y, z] = stride ? keyed(S === air.lead ? STRIDE.leadFoot : STRIDE.trailFoot, p) : at(S + 'Foot', O + 'Foot');
+        const [x, y, z] = stride ? keyed(S === air.lead ? STRIDE.leadFoot : STRIDE.trailFoot, p) : keyed(AIR.standFoot, p);
         const foot = hips.clone().addScaledVector(left, x * side).addScaledVector(up, y).addScaledVector(fwd, z);
         foot.y = Math.max(foot.y, floor);
         twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], foot, fwd.clone().addScaledVector(left, 0.2 * side));
@@ -2288,11 +2290,14 @@ function poseLand(THREE, glbState, rig, state) {
     const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
     const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
     glbState.root.updateWorldMatrix(true, true);
-    for (const bone of [b.neck, b.head]) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, -0.2 * weight));
+    // the trunk folds over the landing to soak it up, head still on the way ahead, arms low and a little out
+    if (b.spine) rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, 0.04 * weight));
+    glbState.root.updateWorldMatrix(true, true);
+    for (const bone of [b.neck, b.head]) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(left, -0.22 * weight));
     [['l', 1], ['r', -1]].forEach(([S, side]) => {
         if (S === 'r' && !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed') return;
         const arm = [b[S + 'UpperArm'], b[S + 'ForeArm']], before = arm.map((n) => n.quaternion.clone());
-        const hand = b[S + 'UpperArm'].getWorldPosition(V()).addScaledVector(left, 0.26 * side).addScaledVector(up, -0.24).addScaledVector(fwd, 0.40);
+        const hand = b[S + 'UpperArm'].getWorldPosition(V()).addScaledVector(left, 0.30 * side).addScaledVector(up, -0.46).addScaledVector(fwd, 0.10);
         twoBone(THREE, arm[0], arm[1], b[S + 'Hand'], hand, left.clone().multiplyScalar(0.3 * side).addScaledVector(fwd, -0.9).addScaledVector(up, -0.6));
         arm.forEach((n, i) => n.quaternion.copy(before[i].slerp(n.quaternion, weight)));
     });

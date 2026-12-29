@@ -2042,7 +2042,10 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.jumpPhase = 'AIR';
                 state.extAirTime = (state.extAirTime || 0) + clampedDt;
             } else {
-                if (state.jumpPhase === 'ANTIC' || state.jumpPhase === 'AIR') state.jumpPhase = 'NONE';
+                // coming down without much forward speed, the legs and trunk soak it up; on the run it carries straight on
+                const down = !wasExtGrounded && state.jumpPhase === 'AIR' && (state.extAirTime || 0) > 0.2 && Math.hypot(state.vel.x, state.vel.z) < 1.2;
+                if (down) { state.jumpPhase = 'LAND'; state.jumpTimerVal = 0; state.jumpLandDur = 0.45; state.landScale = 1; }
+                else if (state.jumpPhase === 'ANTIC' || state.jumpPhase === 'AIR') state.jumpPhase = 'NONE';
                 if (!wasExtGrounded) {
                     const landR = new THREE.Vector3(-Math.cos(state.yaw), 0, Math.sin(state.yaw));
                     const landL = resolveSafeFootTarget(THREE, state.pos, new THREE.Vector3(state.pos.x, state.posY, state.pos.z).addScaledVector(landR, -KINEMATICS_CONSTANTS.HIP_HALF_WIDTH), state.posY, sampleHeight);
@@ -2239,20 +2242,20 @@ export function createKinematicsController(THREE, opts = {}) {
                 state.posY = THREE.MathUtils.lerp(state.posY, Math.min(groundY, state.posY + KINEMATICS_CONSTANTS.MAX_STEP_UP), Math.min(1, clampedDt * 16));
                 state.vy = 0;
             }
-            if (state.jumpPhase === 'LAND') {
-                state.jumpTimerVal += clampedDt;
-                const u = kClamp(state.jumpTimerVal / state.jumpLandDur, 0, 1);
-                state.jumpPelvisOffsetY = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisY, u) * (state.landScale ?? 1);
-                state.jumpPelvisOffsetZ = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisZ, u);
-                state.jumpTorsoPitch = sampleHermiteTrack(JUMP_LAND_TRACKS.torso, u);
-                state.jumpArmLWorld = sampleHermiteTrack(JUMP_LAND_TRACKS.armL, u) * 0.62;
-                state.jumpArmRWorld = sampleHermiteTrack(JUMP_LAND_TRACKS.armR, u) * 0.62;
-                state.jumpElbowL = sampleHermiteTrack(JUMP_LAND_TRACKS.elbowL, u);
-                state.jumpElbowR = sampleHermiteTrack(JUMP_LAND_TRACKS.elbowR, u);
-                state.jumpSpineWave = sampleHermiteTrack(JUMP_LAND_TRACKS.spineWave, u);
-                state.telPhase = u < 0.48 ? 'JUMP: OVERSHOOT' : 'JUMP: RECOVERY';
-                if (u >= 1.0 || (u > 0.36 && wishMag > 0.25)) state.jumpPhase = 'NONE';
-            }
+        }
+        if (state.jumpPhase === 'LAND') {
+            state.jumpTimerVal += clampedDt;
+            const u = kClamp(state.jumpTimerVal / state.jumpLandDur, 0, 1);
+            state.jumpPelvisOffsetY = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisY, u) * (state.landScale ?? 1);
+            state.jumpPelvisOffsetZ = sampleHermiteTrack(JUMP_LAND_TRACKS.pelvisZ, u);
+            state.jumpTorsoPitch = sampleHermiteTrack(JUMP_LAND_TRACKS.torso, u);
+            state.jumpArmLWorld = sampleHermiteTrack(JUMP_LAND_TRACKS.armL, u) * 0.62;
+            state.jumpArmRWorld = sampleHermiteTrack(JUMP_LAND_TRACKS.armR, u) * 0.62;
+            state.jumpElbowL = sampleHermiteTrack(JUMP_LAND_TRACKS.elbowL, u);
+            state.jumpElbowR = sampleHermiteTrack(JUMP_LAND_TRACKS.elbowR, u);
+            state.jumpSpineWave = sampleHermiteTrack(JUMP_LAND_TRACKS.spineWave, u);
+            state.telPhase = u < 0.48 ? 'JUMP: OVERSHOOT' : 'JUMP: RECOVERY';
+            if (u >= 1.0 || (u > 0.36 && wishMag > 0.25)) state.jumpPhase = 'NONE';
         }
         state.landSpringVel += (-state.landSpringY * 140 - state.landSpringVel * 16) * clampedDt;
         state.landSpringY += state.landSpringVel * clampedDt;
