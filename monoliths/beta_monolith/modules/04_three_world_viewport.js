@@ -2986,6 +2986,7 @@ const World3D = {
         Meadow.sync(this, t);
         Market.sync();
         if (!Graphics.due()) return;
+        if (typeof Runecraft !== 'undefined') Runecraft.pose();
         this.renderer.render(this.scene, this.camera);
         if (typeof Lighting !== 'undefined') Lighting.finish(this);
     },

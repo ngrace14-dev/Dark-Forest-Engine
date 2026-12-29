@@ -43,7 +43,12 @@ const RuneArrays = {
         uruz: ['blood within heavy mind', 'veins me might focus', 'word skin breaths earth'],
         berkana: ['sap within gentle self', 'root me knit focus', 'word skin breaths earth'],
         hagalaz: ['sky above heavy footing', 'cloud patch batter focus', 'word circle waves earth'],
+        volley: ['heat line quick self', 'lung first burn focus', 'word breaths waves earth'],
+        cage: ['heat round still self', 'shell patch burn focus', 'word circle breaths earth'],
         // 81: the deep workings
+        blade: ['law round quick self', 'point first cut focus', 'word circle spent earth', 'heart shown bidding away'],
+        hand: ['law within heavy mind', 'hour first throw focus', 'word breaths spent earth', 'heart notrace bidding away'],
+        dread: ['dead round heavy self', 'lung around stop focus', 'word circle breaths earth', 'heart shown fade away'],
         veil: ['shade within gentle mind', 'fold me unseen focus', 'word skin breaths earth', 'unmarked notrace fade away'],
         fold: ['shade leap quick footing', 'fold beyond cut focus', 'word throwlen spent earth', 'bothends notrace bidding away'],
         sol: ['sun round heavy self', 'noon around burst focus', 'word circle spent earth', 'opensky shown fade away'],
@@ -93,6 +98,11 @@ const Runecraft = {
         { id: 'berkana', tier: 2, glyph: 'ᛒ', name: 'Berkana · Mending', cost: 24, cool: 14, colour: 0xf0c040, text: 'Stops bleeding and knits your wounds over a few seconds.' },
         { id: 'uruz', tier: 3, glyph: 'ᚢ', name: 'Uruz · Aurochs Blood', cost: 22, cool: 20, colour: 0xc8321e, text: 'Strength and speed for a while.' },
         { id: 'hagalaz', tier: 3, glyph: 'ᚺ', name: 'Hagalaz · Hail', cost: 30, cool: 12, colour: 0xd8e8f0, text: 'Hail hammers one patch of ground, slowing all under it.' },
+        { id: 'volley', tier: 3, glyph: 'ᚲ', name: 'Kenaz · Ember Volley', cost: 30, cool: 6, colour: 0xff7a1e, text: 'Six short lances of fire, one after another.' },
+        { id: 'cage', tier: 3, glyph: 'ᚾ', name: 'Naudiz · Need-Cage', cost: 32, cool: 14, colour: 0xff4a2a, text: 'Bars of need close round a group. Whoever pushes at them burns.' },
+        { id: 'blade', tier: 4, glyph: 'ᛃ', name: 'Jera · Blade Ring', cost: 36, cool: 10, colour: 0x9fd8ff, text: 'Spectral blades stand round one foe, then close.' },
+        { id: 'hand', tier: 4, glyph: 'ᚷ', name: 'Gebo · Unseen Hand', cost: 34, cool: 9, colour: 0x9a6cff, text: 'Lift a foe, then hurl it into another, or slam it down.' },
+        { id: 'dread', tier: 5, glyph: 'ᛈ', name: 'Perthro · Dread', cost: 38, cool: 18, colour: 0xa02040, text: 'The weak flee. The strong strike half as hard.' },
         { id: 'ansuz', tier: 4, glyph: 'ᚨ', name: 'Ansuz · Shout', cost: 22, cool: 9, colour: 0xf0a838, text: 'A spoken rune that throws back whoever is in front of you.' },
         { id: 'veil', tier: 4, glyph: 'ᛚ', name: 'Lost Illusion · Veil', cost: 28, cool: 18, colour: 0x8a8a9a, text: 'No eye or ear finds you. Leaves no Story Density.' },
         { id: 'fold', tier: 5, glyph: 'ᚱ', name: 'Aethelian Spatial-Fold', cost: 24, cool: 5, colour: 0xe8782a, text: 'Step through shadow, cutting what you pass.' },
@@ -389,10 +399,10 @@ const Runecraft = {
         // one lesson per cast, waiting on the result
         const fought = this.foes(GameState.x, GameState.z, 22).length > 0;
         this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1 + this.CAREER_BONUS : 1), until: performance.now() + 4000 };
-        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether', 'muster'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
+        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether', 'muster', 'cage', 'dread'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
         const x = GameState.x, z = GameState.z, p = this.power(id);
         // a misfired throw goes wide; anything else turns back on whoever wrote it
-        const thrown = !bind && ['kenaz', 'thurisaz', 'ansuz', 'hagalaz'].includes(id);
+        const thrown = !bind && ['kenaz', 'thurisaz', 'ansuz', 'hagalaz', 'volley'].includes(id);
         const h = GameState.heading + (misfire && thrown ? (this.roll() < 0.5 ? -1 : 1) * (1.2 + this.roll()) : 0);
         const gy = World3D?.sampleGroundHeight?.(x, z) || 0;
         if (id !== 'veil') this.witnessed(r);
@@ -426,6 +436,11 @@ const Runecraft = {
         else if (id === 'sol') { this.ring(x, z, r.colour, 11, 0.9); this.pillar(x, z, r.colour); for (const f of this.foes(x, z, 11)) this.harm(f, 70 * p); }
         else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
         else if (id === 'muster') this.muster();
+        else if (id === 'volley') this.volley(x, z, h, r.colour, 12 * p);
+        else if (id === 'cage') this.cage(x, z, h, r.colour, 9 * p);
+        else if (id === 'blade') this.bladeRing(x, z, h, r.colour, 62 * p);
+        else if (id === 'hand') this.seize(x, z, h, r.colour, 40 * p);
+        else if (id === 'dread') this.dread(x, z, r.colour);
         else if (id === 'champion') { this.still = 4 + this.level(id); Vitals.hurt(12, false, 'the Champion\'s code'); this.ring(x, z, r.colour, 30, 1.6); this.pillar(x, z, r.colour); }
         this.flourish(id, { x, z, h, p });
         if (teachesByUse) this.learn();
@@ -831,6 +846,122 @@ const Runecraft = {
         });
     },
 
+    // ---------- the middle arrays: each one takes hold of a fight in one way ----------
+    // the nearest foe ahead of the caster, else the nearest at all
+    ahead(x, z, h, radius = 18) {
+        const near = this.foes(x, z, radius);
+        return near.find((f) => Math.cos(Math.atan2(f.e.x - x, f.e.z - z) - h) > 0.5) || near[0] || null;
+    },
+    volley(x, z, h, colour, dmg) {
+        // the lances leave from either side of the caster and close on the mark
+        for (let i = 0; i < 6; i++) this.after(i * 0.14, () => {
+            const side = (i % 2 ? 1 : -1) * (1 + (i % 3) * 0.7);
+            this.bolt(GameState.x + Math.cos(h) * side, GameState.z - Math.sin(h) * side, h, colour, dmg);
+        });
+    },
+    cage(x, z, h, colour, dmg) {
+        const aim = this.ahead(x, z, h), cx = aim ? aim.e.x : x + Math.sin(h) * 7, cz = aim ? aim.e.z : z + Math.cos(h) * 7;
+        const radius = 3.2, held = this.foes(cx, cz, radius).map((f) => ({ f, burned: 0 }));
+        const gy = World3D?.sampleGroundHeight?.(cx, cz) || 0, g = new THREE.Group();
+        const bar = new THREE.CylinderGeometry(0.05, 0.08, 2.6, 5), m = this.mat(colour, 0.85);
+        for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, n = new THREE.Mesh(bar, m); n.position.set(Math.cos(a) * radius, 1.3, Math.sin(a) * radius); g.add(n); }
+        for (const y of [0.9, 2.5]) { const n = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.04, 4, 48), m); n.rotation.x = Math.PI / 2; n.position.y = y; g.add(n); }
+        g.position.set(cx, gy, cz);
+        // a group has no geometry or material of its own to free when the working ends
+        g.geometry = { dispose: () => g.children.forEach((n) => n.geometry.dispose()) }; g.material = m;
+        this.add(g, 5, (f, u, dt) => {
+            g.scale.y = Math.min(1, u * 8) * Math.min(1, (1 - u) * 8) + 0.01;
+            for (const h2 of held) {
+                const e = h2.f.e, dx = e.x - cx, dz = e.z - cz, d = Math.hypot(dx, dz), wall = radius - 0.5;
+                h2.burned -= dt;
+                if (e.isKO || d <= wall) continue;
+                e.x = cx + dx / d * wall; e.z = cz + dz / d * wall;
+                if (h2.burned <= 0) { h2.burned = 0.8; this.harm(h2.f, dmg); this.embers(e.x, gy + 1, e.z, colour, 14, 2.5); }
+            }
+        });
+        this.ring(cx, cz, colour, radius, 0.6);
+        if (!held.length) BetaUI.toast('The cage closes on nothing.');
+    },
+    bladeRing(x, z, h, colour, dmg) {
+        const aim = this.ahead(x, z, h);
+        if (!aim) { BetaUI.toast('The blades find no one.'); return; }
+        const e = aim.e, count = 10, blade = new THREE.ConeGeometry(0.09, 1.3, 4).rotateX(Math.PI / 2), m = this.mat(colour, 0.95), g = new THREE.Group();
+        for (let i = 0; i < count; i++) g.add(new THREE.Mesh(blade, m));
+        g.geometry = blade; g.material = m;
+        let struck = false;
+        this.add(g, 1.5, (f, u) => {
+            // stand out, turn, then drive in
+            const out = u < 0.6 ? 2.6 : Math.max(0.35, 2.6 - (u - 0.6) / 0.18 * 2.25), turn = u * 3.5;
+            g.position.set(e.x, (World3D.sampleGroundHeight?.(e.x, e.z) || 0) + 1.1, e.z);
+            g.children.forEach((n, i) => {
+                const a = i / count * Math.PI * 2 + turn, grow = Math.min(1, Math.max(0, u * 6 - i * 0.12));
+                n.position.set(Math.sin(a) * out, (i % 3 - 1) * 0.3, Math.cos(a) * out); n.rotation.y = a + Math.PI; n.scale.setScalar(grow + 0.01);
+            });
+            m.opacity = u > 0.85 ? (1 - u) / 0.15 : 0.95;
+            if (!struck && u >= 0.78) { struck = true; this.harm(aim, dmg); this.embers(e.x, g.position.y, e.z, colour, 40, 5); this.ring(e.x, e.z, colour, 2, 0.4); }
+        });
+    },
+    seize(x, z, h, colour, dmg) {
+        const aim = this.ahead(x, z, h, 14);
+        if (!aim) { BetaUI.toast('The hand closes on nothing.'); return; }
+        const e = aim.e, from = { x: e.x, z: e.z }, other = this.foes(e.x, e.z, 9).find((f) => f.e !== e);
+        const to = other ? { x: other.e.x, z: other.e.z } : from;
+        const geo = new THREE.TorusGeometry(0.75, 0.06, 5, 24), m = this.mat(colour, 0.9), band = new THREE.Mesh(geo, m);
+        band.rotation.x = Math.PI / 2;
+        let done = false;
+        this.add(band, 1.7, (f, u) => {
+            const gy = World3D.sampleGroundHeight?.(e.x, e.z) || 0;
+            // up, hang, then down hard: toward the other foe if there is one
+            const lift = u < 0.3 ? u / 0.3 : u < 0.65 ? 1 : Math.max(0, 1 - (u - 0.65) / 0.17), go = Math.max(0, Math.min(1, (u - 0.65) / 0.17));
+            if (!done) { e.x = from.x + (to.x - from.x) * go; e.z = from.z + (to.z - from.z) * go; }
+            const mesh = typeof FXDirector !== 'undefined' ? FXDirector.meshOf({ e, kind: aim.threat ? 'threat' : aim.wolf ? 'wolf' : aim.bear ? 'bear' : aim.snake ? 'snake' : aim.leaf ? 'leaf' : 'actor' }) : null;
+            this.lifted = mesh && !done ? { mesh, e, y: gy + lift * 2.4 } : null;
+            band.position.set(e.x, gy + lift * 2.4 + 1, e.z); band.rotation.z += 0.2; m.opacity = u > 0.85 ? (1 - u) / 0.15 : 0.9;
+            if (!done && u >= 0.82) {
+                done = true; this.lifted = null; if (mesh) mesh.position.y = gy;
+                this.harm(aim, dmg); if (other && !other.e.isKO) this.harm(other, dmg * 0.6);
+                this.ring(e.x, e.z, colour, 2.5, 0.5); this.embers(e.x, gy + 0.3, e.z, colour, 36, 4.5); this.miasma(e.x, e.z, 12);
+            }
+        });
+    },
+    // the world sets each model back on the ground every frame, so a held foe is raised again just before drawing
+    pose() {
+        const l = this.lifted;
+        if (l) l.mesh.position.set(l.e.x, l.y, l.e.z);
+    },
+    cowed: [],
+    dread(x, z, colour) {
+        const span = 6 + this.level('dread');
+        for (const f of this.foes(x, z, 11)) {
+            const e = f.e;
+            if (this.cowed.some((c) => c.e === e)) continue;
+            const weak = !f.bear && !e.alpha && (e.maxHp || e.hp || 100) <= 100;
+            const c = { e, f, weak, left: span, att: e.meleeAtt };
+            if (!weak && e.meleeAtt) e.meleeAtt = e.meleeAtt * 0.5;
+            if (f.wolf && weak && e.pack) { e.pack.state = 'flee'; e.pack.t = span; }
+            this.cowed.push(c);
+        }
+        this.ring(x, z, colour, 11, 0.9); this.miasma(x, z, 30);
+    },
+    stepDread(dt) {
+        this.cowed = this.cowed.filter((c) => {
+            const e = c.e;
+            c.left -= dt; c.mark = (c.mark || 0) - dt;
+            if (c.left <= 0 || e.isKO) { if (c.att !== undefined) e.meleeAtt = c.att; return false; }
+            if (c.mark <= 0) { c.mark = 0.7; this.mark(e.x, (World3D?.sampleGroundHeight?.(e.x, e.z) || 0) + 2.2, e.z, 'ᛈ', 0xc02850, 0.6, 0.7); }
+            if (c.weak) {
+                const dx = e.x - GameState.x, dz = e.z - GameState.z, d = Math.hypot(dx, dz) || 1;
+                const pos = { x: e.x + dx / d * 4.2 * dt, y: 0, z: e.z + dz / d * 4.2 * dt };
+                World3D?.resolveSolidCollisions?.(pos, null, 0.45);
+                e.x = pos.x; e.z = pos.z; e.atkCooldown = Math.max(e.atkCooldown || 0, 0.5);
+            } else {
+                // the strong hold their ground but hesitate
+                if (e.atkCooldown > 0) e.atkCooldown += dt * 0.5;
+            }
+            return true;
+        });
+    },
+
     // ---------- effects ----------
     mat(colour, opacity = 0.9) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); },
     add(mesh, life, tick) { World3D.scene.add(mesh); this.fx.push({ mesh, life, max: life, tick }); return mesh; },
@@ -959,6 +1090,7 @@ const Runecraft = {
         }
         this.stepEchoes(dt);
         this.stepArmy(dt);
+        this.stepDread(dt);
         this.fx = this.fx.filter((f) => {
             f.life -= dt;
             if (f.life > 0) f.tick(f, 1 - f.life / f.max, dt);
