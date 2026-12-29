@@ -1,3 +1,83 @@
+// Runic arrays: every spell is written out in Elder Futhark and read ring by ring. The centre names the spell. Each ring
+// holds four clauses, read clockwise from the top, and a clause's first rune says which kind it is: ᚠ what is drawn,
+// ᚱ where it goes, ᚾ what it does there, ᛉ what keeps the caster safe. A ring of 8n runes has clauses of 2n. The last
+// rune of the outermost ring is the seal, reckoned from every other rune, so an altered array will not hold.
+// Rule of the carvers: no rune stands beside its own twin.
+const RuneArrays = {
+    RUNES: 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ',
+    W: {
+        // ring one: source, road, measure, guard
+        heat: ['ᚠᚲ', 'draw heat'], thorn: ['ᚠᚦ', 'draw thorn'], breath: ['ᚠᚨ', 'draw breath'], cold: ['ᚠᛁ', 'draw cold'], sky: ['ᚠᚺ', 'draw sky-water'], sap: ['ᚠᛒ', 'draw sap'],
+        blood: ['ᚠᚢ', 'draw on the blood'], ward: ['ᚠᛉ', 'draw a shield'], shade: ['ᚠᛈ', 'draw shadow'], sun: ['ᚠᛊ', 'draw sunlight'], dead: ['ᚠᛇ', 'draw on the dead'], law: ['ᚠᛏ', 'draw on law'],
+        line: ['ᚱᛏ', 'send it straight'], ground: ['ᚱᛟ', 'send it through the ground'], round: ['ᚱᛚ', 'send it all round'], within: ['ᚱᛗ', 'send it inward'], above: ['ᚱᛞ', 'send it from above'], leap: ['ᚱᛖ', 'send it in one leap'],
+        quick: ['ᚾᛖ', 'quickly'], lasting: ['ᚾᛃ', 'and let it last'], heavy: ['ᚾᚢ', 'with weight'], gentle: ['ᚾᚹ', 'gently'], still: ['ᚾᛁ', 'and hold it still'],
+        self: ['ᛉᛗ', 'spare the caster'], footing: ['ᛉᛟ', 'keep my footing'], mind: ['ᛉᚨ', 'keep my mind'],
+        // ring two: form, target, effect, price
+        point: ['ᚠᛜᚲᛏ', 'pack it to a point'], seeds: ['ᚠᛜᚦᚢ', 'harden seeds of thorn'], lung: ['ᚠᛜᚨᛚ', 'gather a lungful'], shell: ['ᚠᛜᛉᛇ', 'shape a shell'], air: ['ᚠᛜᛁᛚ', 'chill the air'], veins: ['ᚠᛜᚢᛗ', 'quicken the veins'],
+        root: ['ᚠᛜᛒᛚ', 'call it up the root'], cloud: ['ᚠᛜᚺᛚ', 'seed a cloud'], fold: ['ᚠᛜᛈᛚ', 'fold the dark'], noon: ['ᚠᛜᛊᛞ', 'hold a noon'], soul: ['ᚠᛜᛇᛗ', 'call what has not yet left'], hour: ['ᚠᛜᛏᛃ', 'name the moment'],
+        first: ['ᚱᛏᚨᚲ', 'to the first thing I face'], path: ['ᚱᛏᛟᛖ', 'to all on the path'], front: ['ᚱᛗᛖᚹ', 'to all before me'], me: ['ᚱᛗᛟᚷ', 'to myself alone'], around: ['ᚱᛚᛟᛜ', 'to all around me'], patch: ['ᚱᛞᛏᛜ', 'to one patch of ground'], fallen: ['ᚱᛇᛗᛖ', 'to one who has fallen'], beyond: ['ᚱᛈᛏᛖ', 'to the far side'],
+        burn: ['ᚾᚲᛃᚢ', 'burn, and keep burning'], pierce: ['ᚾᚦᛁᛚ', 'pierce and hold'], throw: ['ᚾᚨᚱᚢ', 'strike and throw back'], take: ['ᚾᛉᛇᚢ', 'take the blow for me'], crawl: ['ᚾᛁᛃᚹ', 'slow them to a crawl'], might: ['ᚾᚢᛖᛏ', 'lend strength and speed'],
+        knit: ['ᚾᛒᛃᚹ', 'close wounds'], batter: ['ᚾᚺᛃᚢ', 'batter them in waves'], unseen: ['ᚾᛈᛁᚹ', 'hide from eye and ear'], cut: ['ᚾᛖᚦᛏ', 'cut what I pass'], burst: ['ᚾᛊᚢᛞ', 'burst like the sun'], serve: ['ᚾᛖᛗᚹ', 'let it fight beside me'], stop: ['ᚾᛁᛏᛃ', 'stop all motion'],
+        focus: ['ᛉᚷᚨᛗ', 'paid from focus, not flesh'], flesh: ['ᛉᚷᚢᛗ', 'paid in my own blood'],
+        // ring three: waking, bounds, time, the overflow
+        word: ['ᚠᚨᛗᛏᛁᚹ', 'wake on my spoken word'], struck: ['ᚠᚺᚢᛏᛉᚹ', 'wake again each time I am struck'], death: ['ᚠᛇᛗᚨᛏᛖ', 'wake where a death is fresh'],
+        circle: ['ᚱᛜᛟᛁᛏᛚ', 'no wider than the circle I set'], skin: ['ᚱᛗᛉᛟᛜᚨ', 'no further than my own skin'], throwlen: ['ᚱᛏᛟᛃᛚᛖ', "no further than a stone's throw"],
+        breaths: ['ᚾᛃᛖᚱᛁᛞ', 'for a few breaths'], spent: ['ᚾᛃᛊᛖᚱᛞ', 'until it is spent'], waves: ['ᚾᛃᚹᚨᛖᚱ', 'returning in waves'],
+        earth: ['ᛉᛟᚱᛚᛃᛞ', 'let the overflow run to ground'],
+        // ring four: anchor, witness, ending, breaking
+        unmarked: ['ᚠᛟᛈᚾᛇᛗᛖᛉ', 'anchor it in what others overlook'], bothends: ['ᚠᛟᛖᚱᛏᛈᛞᛗ', 'anchor both ends of the step'], opensky: ['ᚠᛟᛊᛏᛞᚨᛉᛜ', 'anchor it under open sky'], parting: ['ᚠᛟᛇᛗᚷᚾᛏᛖ', 'anchor it to the parting soul'], heart: ['ᚠᛟᛗᚢᛃᛏᛖᛇ', 'anchor it to my heartbeat'],
+        notrace: ['ᚱᛈᛁᛏᚨᚹᛖᛗ', 'leave no trace for the watch'], shown: ['ᚱᛊᛞᚨᚷᛏᛃᚹ', 'let it be seen for what it is'],
+        fade: ['ᚾᛃᛞᛁᚠᛚᛇᚹ', 'let it fade from the edge inward'], bidding: ['ᚾᚦᛖᛊᚨᛁᛞᛏ', 'end it at my bidding'],
+        away: ['ᛉᛗᛟᚾᛚᛖᛇᛟ', 'if it breaks, let it break away from me'],
+        // ring five: the oath
+        oath: ['ᚠᛏᛟᚷᚨᛗᛖᚹᛇᛉ', 'sworn only against what would kill'], exempt: ['ᚱᛏᛃᛞᛖᛈᛁᛜᛟᛚ', 'the stillness takes all but the caster'], measure: ['ᚾᚢᛃᚱᛁᛊᛚᛏᛖᚹ', 'a breath of stillness for a measure of blood'], whole: ['ᛉᛇᛗᛟᚨᚾᛞᛃᚷᛖ', 'and give time back unbroken']
+    },
+    SPELLS: {
+        // 25 runes: simple attacks
+        kenaz: ['heat line quick self', 'point first burn focus'],
+        thurisaz: ['thorn ground heavy footing', 'seeds path pierce focus'],
+        ansuz: ['breath line heavy footing', 'lung front throw focus'],
+        // 49: wards, mending and workings that stay
+        algiz: ['ward within lasting self', 'shell me take focus', 'struck skin spent earth'],
+        isa: ['cold round still self', 'air around crawl focus', 'word circle breaths earth'],
+        uruz: ['blood within heavy mind', 'veins me might focus', 'word skin breaths earth'],
+        berkana: ['sap within gentle self', 'root me knit focus', 'word skin breaths earth'],
+        hagalaz: ['sky above heavy footing', 'cloud patch batter focus', 'word circle waves earth'],
+        // 81: the deep workings
+        veil: ['shade within gentle mind', 'fold me unseen focus', 'word skin breaths earth', 'unmarked notrace fade away'],
+        fold: ['shade leap quick footing', 'fold beyond cut focus', 'word throwlen spent earth', 'bothends notrace bidding away'],
+        sol: ['sun round heavy self', 'noon around burst focus', 'word circle spent earth', 'opensky shown fade away'],
+        tether: ['dead within lasting mind', 'soul fallen serve focus', 'death throwlen breaths earth', 'parting shown bidding away'],
+        // 121: the Champion's Code
+        champion: ['law round still mind', 'hour around stop flesh', 'word circle breaths earth', 'heart shown bidding away', 'oath exempt measure whole']
+    },
+    seal(body, before, after) {
+        let n = body.reduce((t, r, i) => t + (this.RUNES.indexOf(r) + 1) * [1, 5, 7, 11, 13][i % 5], 0) % 24;
+        while (this.RUNES[n] === before || this.RUNES[n] === after) n = (n + 1) % 24;
+        return this.RUNES[n];
+    },
+    cache: {},
+    build(id, centre) {
+        if (this.cache[id]) return this.cache[id];
+        const spec = this.SPELLS[id];
+        if (!spec) return null;
+        const rings = spec.map((line, i) => line.split(' ').map((k, q) => ({ key: k, runes: [...this.W[k][0]], text: this.W[k][1], outer: i === spec.length - 1 && q === 3 })));
+        const flat = rings.map((r) => r.flatMap((c) => c.runes));
+        const last = flat[flat.length - 1];
+        last.pop();
+        const seal = this.seal([centre, ...flat.flat()], last[last.length - 1], last[0]);
+        last.push(seal);
+        return (this.cache[id] = { id, centre, rings: flat, clauses: rings.map((r) => r.map((c) => c.text)), seal, size: 1 + flat.reduce((n, r) => n + r.length, 0) });
+    },
+    // what the carvers check before trusting anyone's array, their own included
+    holds(a) {
+        if (!a) return false;
+        const shaped = a.rings.every((r, i) => r.length === 8 * (i + 1) && r.every((x, k) => this.RUNES.includes(x) && x !== r[(k + 1) % r.length]));
+        const last = a.rings[a.rings.length - 1], body = [a.centre, ...a.rings.flat()];
+        body.pop();
+        return shaped && last[last.length - 1] === this.seal(body, last[last.length - 2], last[0]);
+    }
+};
 // Runecraft: the Runebearer's path. Eight tiers, as the flesh ledger counts them; each opens a rune drawn from the
 // bible (Kenaz fire to the Champion's code). The Crow's Eye shows it to you alone: your tier, your trials, your runes.
 // Casting raises Story Density (the world notices power) except the Lost Illusion, which leaves no trace.
@@ -241,6 +321,8 @@ const Runecraft = {
         if ((this.cool[id] || 0) > 0) return false;
         const bind = s.bindWith && s.tier >= 4 && s.bindWith !== id ? this.bindKey(id, s.bindWith) : null;
         const cost = r.cost + (bind ? this.rune(s.bindWith).cost * 0.6 : 0);
+        const arrays = [this.arrayFor(id), bind ? this.arrayFor(s.bindWith) : null].filter(Boolean);
+        if (!arrays.every((a) => RuneArrays.holds(a))) { BetaUI.toast('The array does not hold.'); return false; }
         if (s.focus < cost) { BetaUI.toast('Not enough focus.'); return false; }
         s.focus -= cost; s.casts += s.study > 0 ? 2 : 1; this.cool[id] = r.cool;
         if (id !== 'veil') { GameState.storyDensity += r.mythic ? 1.5 : 0.25; this.veil = 0; }
@@ -251,7 +333,8 @@ const Runecraft = {
         const gy = World3D?.sampleGroundHeight?.(x, z) || 0;
         if (id !== 'veil') this.witnessed(r);
         this.glyphNow = r.glyph; this.colourNow = r.colour;
-        this.sigil(x, z, r.glyph, r.colour, r.mythic ? 4.2 : 2.6, r.mythic ? 1.8 : 1.3);
+        // the whole array is written out underfoot, ring by ring; a bindrune writes both, side by side
+        arrays.forEach((a, i) => { const off = arrays.length > 1 ? (i ? 1 : -1) * this.arrayRadius(a) * 0.55 : 0; this.inscribe(x + Math.cos(h) * off, z - Math.sin(h) * off, a, this.rune(a.id).colour); });
         if (id !== 'veil') this.mark(x, gy + 2.9, z, r.glyph, r.colour, r.mythic ? 2.4 : 1.5, 1.1);
         this.embers(x, gy + 1.2, z, r.colour, r.mythic ? 60 : 22, r.mythic ? 5 : 2.6);
         if (bind) { s.binds++; this.castBind(bind); return true; }
@@ -354,6 +437,61 @@ const Runecraft = {
         }
     },
 
+    // ---------- the arrays ----------
+    arrayFor(id) { const r = this.rune(id); return r ? RuneArrays.build(id, r.glyph) : null; },
+    arrayRadius(a) { return 1.6 + a.rings.length * 0.8; },
+    strokeRune(g, rune, size) {
+        for (const line of this.STROKES[rune] || []) { g.beginPath(); line.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x * size * 0.36, y * size * 0.5)); g.stroke(); }
+    },
+    // ring n of an array on its own sheet (0 is the centre), so each can be laid down and turned by itself
+    ringCanvas(a, n, px = 512) {
+        const c = document.createElement('canvas'); c.width = c.height = px;
+        const g = c.getContext('2d'), mid = px / 2, step = (mid - 6) / (a.rings.length + 0.6);
+        g.translate(mid, mid); g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
+        const circle = (r, w) => { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); };
+        if (!n) { circle(step * 0.55, px / 200); g.lineWidth = px / 70; this.strokeRune(g, a.centre, step * 0.75); return c; }
+        const ring = a.rings[n - 1], at = step * (n + 0.1), size = Math.min(step * 0.62, (Math.PI * 2 * at / ring.length) * 0.95);
+        circle(at + step * 0.45, px / 260);
+        ring.forEach((rune, i) => {
+            g.save(); g.rotate(i / ring.length * Math.PI * 2); g.translate(0, -at);
+            g.lineWidth = Math.max(2, size / 8); this.strokeRune(g, rune, size); g.restore();
+        });
+        // a short bar between clauses
+        for (let q = 0; q < 4; q++) {
+            g.save(); g.rotate((q / 4 - 0.5 / ring.length) * Math.PI * 2);
+            g.lineWidth = px / 200; g.beginPath(); g.moveTo(0, -(at - step * 0.36)); g.lineTo(0, -(at + step * 0.45)); g.stroke(); g.restore();
+        }
+        return c;
+    },
+    inscribe(x, z, a, colour) {
+        if (!World3D?.scene) return;
+        const cache = this.sheets || (this.sheets = {}), radius = this.arrayRadius(a), life = 1.2 + a.rings.length * 0.45;
+        const gy = World3D.sampleGroundHeight?.(x, z) || 0;
+        for (let n = 0; n <= a.rings.length; n++) {
+            const map = cache[`${a.id}:${n}`] || (cache[`${a.id}:${n}`] = new THREE.CanvasTexture(this.ringCanvas(a, n, a.rings.length > 2 ? 1024 : 512)));
+            map.anisotropy = 4;
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), this.mat(colour, 0));
+            m.material.map = map; m.rotation.x = -Math.PI / 2; m.position.set(x, gy + 0.1 + n * 0.004, z);
+            const wait = n * 0.09, turn = (n % 2 ? 1 : -1) * 0.25;
+            this.add(m, life, (f, u, dt) => { const t = u * life - wait; m.rotation.z += dt * turn; m.material.opacity = t < 0 ? 0 : Math.min(1, t * 9) * Math.min(0.9, (1 - u) * 2.5); });
+        }
+    },
+    // the array laid flat for reading, with what each clause says
+    arrayPage(id) {
+        const a = this.arrayFor(id), pages = this.pages || (this.pages = {});
+        if (!a) return '';
+        if (!pages[id]) {
+            const c = document.createElement('canvas'); c.width = c.height = 600;
+            const g = c.getContext('2d');
+            for (let n = 0; n <= a.rings.length; n++) g.drawImage(this.ringCanvas(a, n, 600), 0, 0);
+            const names = ['Source', 'Form', 'Waking', 'Anchor', 'Oath'];
+            pages[id] = `<div style="margin:4px 0 8px"><img alt="array" src="${c.toDataURL()}" style="width:100%">`
+                + a.clauses.map((r, i) => `<div style="opacity:.8"><b>${names[i]}</b> (${a.rings[i].length}): ${r.join('; ')}.</div>`).join('')
+                + `<div style="opacity:.6">${a.size} runes · seal ${a.seal}</div></div>`;
+        }
+        return pages[id];
+    },
+
     // ---------- the carved mark ----------
     glyphTexture(glyph) {
         const cache = this.marks || (this.marks = {});
@@ -424,7 +562,11 @@ const Runecraft = {
     mat(colour, opacity = 0.9) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); },
     add(mesh, life, tick) { World3D.scene.add(mesh); this.fx.push({ mesh, life, max: life, tick }); return mesh; },
     STROKES: {
-        'ᚲ': [[[1, -1], [-1, 0], [1, 1]]], 'ᚦ': [[[-0.6, -1], [-0.6, 1]], [[-0.6, -0.5], [0.8, 0], [-0.6, 0.5]]],
+        'ᚲ': [[[1, -1], [-1, 0], [1, 1]]],
+        'ᚠ': [[[-0.6, -1], [-0.6, 1]], [[-0.6, -0.2], [0.8, -1]], [[-0.6, 0.4], [0.8, -0.4]]], 'ᚷ': [[[-0.8, -1], [0.8, 1]], [[0.8, -1], [-0.8, 1]]],
+        'ᚹ': [[[-0.6, 1], [-0.6, -1], [0.6, -0.5], [-0.6, 0]]], 'ᚾ': [[[0, -1], [0, 1]], [[-0.7, -0.4], [0.7, 0.3]]], 'ᛃ': [[[0.2, -1], [-0.7, -0.45], [0.2, 0.1]], [[-0.2, -0.1], [0.7, 0.45], [-0.2, 1]]],
+        'ᛇ': [[[0.7, -0.55], [0, -1], [0, 1], [-0.7, 0.55]]], 'ᛈ': [[[0.8, -0.6], [0.2, -1], [-0.6, -0.5], [-0.6, 0.5], [0.2, 1], [0.8, 0.6]]], 'ᛖ': [[[-0.8, 1], [-0.8, -1], [0, -0.3], [0.8, -1], [0.8, 1]]],
+        'ᛗ': [[[-0.8, 1], [-0.8, -1], [0.8, 0]], [[-0.8, 0], [0.8, -1], [0.8, 1]]], 'ᛜ': [[[0, -0.8], [0.8, 0], [0, 0.8], [-0.8, 0], [0, -0.8]]], 'ᛞ': [[[-0.8, 1], [-0.8, -1], [0.8, 1], [0.8, -1], [-0.8, 1]]], 'ᚦ': [[[-0.6, -1], [-0.6, 1]], [[-0.6, -0.5], [0.8, 0], [-0.6, 0.5]]],
         'ᚺ': [[[-0.8, -1], [-0.8, 1]], [[0.8, -1], [0.8, 1]], [[-0.8, -0.35], [0.8, 0.35]]], 'ᚨ': [[[-0.5, 1], [-0.5, -1], [0.8, -0.35]], [[-0.5, -0.35], [0.8, 0.3]]],
         'ᛒ': [[[-0.6, 1], [-0.6, -1], [0.7, -0.5], [-0.6, 0], [0.7, 0.5], [-0.6, 1]]], 'ᛉ': [[[0, 1], [0, -1]], [[-1, -1], [0, 0], [1, -1]]], 'ᛁ': [[[0, -1], [0, 1]]],
         'ᚢ': [[[-1, 1], [-1, -1], [1, 0], [1, 1]]], 'ᛚ': [[[-0.5, 1], [-0.5, -1], [1, -0.2]]], 'ᚱ': [[[-1, 1], [-1, -1], [1, -0.6], [-1, 0], [1, 1]]],
@@ -585,6 +727,7 @@ const Runecraft = {
                 else if (act === 'up') this.upgrade(id);
                 else if (act === 'sel') this.s().sel = id;
                 else if (act === 'bind') this.s().bindWith = this.s().bindWith === id ? null : id;
+                else if (act === 'read') this.reading = this.reading === id ? null : id;
                 else if (act === 'close') return this.toggle(false);
                 this.draw(); this.hud();
             });
@@ -604,7 +747,7 @@ const Runecraft = {
 ${t ? `<div><b>Next trial</b> ${t.text}</div><div style="opacity:.75">${prog}</div>${btn('ascend', '', 'Carve the next tier', this.trialMet())}` : '<div>Every tier is carved.</div>'}
 <div style="margin-top:6px"><b>Daily trial</b> ${d.label}: ${Math.floor(Math.min(d.need, s[d.key] - d.from))}/${d.need}${d.done ? ' ✓' : ''}</div>
 <hr style="border-color:#1d3a5c">
-${this.RUNES.map((r) => r.tier > s.tier ? `<div style="opacity:.35">${r.glyph} Tier ${r.tier}: not yet carved</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}</div>`).join('')}
+${this.RUNES.map((r) => r.tier > s.tier ? `<div style="opacity:.35">${r.glyph} Tier ${r.tier}: not yet carved</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${btn('read', r.id, `array ${this.arrayFor(r.id).size}`, this.reading === r.id)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}${this.reading === r.id ? this.arrayPage(r.id) : ''}</div>`).join('')}
 <div style="opacity:.6">[;] next rune · ['] cast · [/] close</div>`;
         if (html !== this.lastHtml || !this.panel.firstChild) { this.panel.innerHTML = html; this.lastHtml = html; }
     }
