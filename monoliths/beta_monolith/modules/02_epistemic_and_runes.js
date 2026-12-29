@@ -163,6 +163,7 @@ const SkillEngine = {
     trainAtSeat(skillId, seatId, amount = 12) {
         const sk = this.getSkill(skillId);
         if (!sk) return { ok: false, msg: 'Unknown discipline.' };
+        if (skillId === 'RUNECRAFTING') return { ok: false, msg: 'Runic Casting cannot be bought. Only a rune that lands teaches it.' };
         if (sk.seat !== seatId) {
             const seatHouse = NOBLE_HOUSES_19.find(h => h.id === sk.seat);
             return { ok: false, msg: `True Master sits at ${seatHouse ? seatHouse.seat : sk.seat} (cannot train ${sk.name} to 150 here).` };
@@ -181,7 +182,9 @@ const SkillEngine = {
     evolveInField(skillId, gain = 1.5) {
         const sk = this.getSkill(skillId);
         if (!sk) return 0;
-        sk.points = Math.min(this.MAX_CEILING, Number((sk.points + gain).toFixed(2)));
+        // the hardest discipline there is: a tenth of the usual lesson, and each step dearer than the one before
+        if (skillId === 'RUNECRAFTING') gain = gain * 0.1 / (1 + sk.points / 20);
+        sk.points = Math.min(this.MAX_CEILING, Number((sk.points + gain).toFixed(skillId === 'RUNECRAFTING' ? 4 : 2)));
         sk.lastUsedDay = GameState.day;
         this.evaluateBreakthrough();
         this.checkBaseBuildingUnlock();

@@ -112,13 +112,13 @@ const Runecraft = {
     TRIALS: [
         null,
         { casts: 0, text: 'Carve your first stave (cost 5 tallies).' },
-        { casts: 15, kills: 1, text: 'Cast 15 times and fell a foe.' },
-        { casts: 40, kills: 4, text: 'Cast 40 times and fell 4 foes.' },
-        { casts: 80, kills: 8, sneak: 120, text: '80 casts, 8 foes, two minutes unseen near watchers.' },
-        { casts: 140, kills: 15, binds: 5, text: '140 casts, 15 foes, 5 bindrunes.' },
-        { casts: 220, kills: 25, binds: 15, text: '220 casts, 25 foes, 15 bindrunes.' },
-        { casts: 320, kills: 40, echoes: 5, text: '320 casts, 40 foes, raise 5 echoes.' },
-        { casts: 450, kills: 60, echoes: 15, text: '450 casts, 60 foes, raise 15 echoes.' }
+        { casts: 15, kills: 1, skill: 3, text: 'Cast 15 times and fell a foe.' },
+        { casts: 40, kills: 4, skill: 8, text: 'Cast 40 times and fell 4 foes.' },
+        { casts: 80, kills: 8, skill: 14, sneak: 120, text: '80 casts, 8 foes, two minutes unseen near watchers.' },
+        { casts: 140, kills: 15, skill: 22, binds: 5, text: '140 casts, 15 foes, 5 bindrunes.' },
+        { casts: 220, kills: 25, skill: 32, binds: 15, text: '220 casts, 25 foes, 15 bindrunes.' },
+        { casts: 320, kills: 40, skill: 45, echoes: 5, text: '320 casts, 40 foes, raise 5 echoes.' },
+        { casts: 450, kills: 60, skill: 60, echoes: 15, text: '450 casts, 60 foes, raise 15 echoes.' }
     ],
     fx: [], echoes: [], later: [], mend: 0, cool: {}, ward: 0, wardKind: '', veil: 0, still: 0, forge: 0, panel: null, bound: false,
 
@@ -132,13 +132,25 @@ const Runecraft = {
     rune(id) { return this.RUNES.find((r) => r.id === id); },
     known() { return this.RUNES.filter((r) => r.tier <= this.s().tier); },
     level(id) { return this.s().levels[id] || 0; },
-    power(id) { return (1 + this.level(id) * 0.3) * (GameState.foundationFireTimer > 0 ? 2 : 1); },
+    power(id) { return (1 + this.level(id) * 0.3) * (GameState.foundationFireTimer > 0 ? 2 : 1) * (1 + this.skill() / 400); },
+
+    // ---------- Runic Casting ----------
+    // Learned only when a working does something: it lands, a ward soaks a blow, a wound closes. Bigger arrays teach
+    // more. It makes runes up to half again as strong and up to a quarter cheaper.
+    skill() { return SkillEngine.getSkill('RUNECRAFTING')?.points || 0; },
+    costOf(cost) { return cost * (1 - Math.min(200, this.skill()) / 800); },
+    learn() {
+        const l = this.lesson;
+        if (!l || performance.now() > l.until) return;
+        this.lesson = null;
+        SkillEngine.evolveInField('RUNECRAFTING', l.gain);
+    },
 
     // ---------- the path ----------
     trialMet(t = this.TRIALS[this.s().tier + 1]) {
         const s = this.s();
         return Boolean(t) && s.casts >= t.casts && s.kills >= (t.kills || 0) && s.binds >= (t.binds || 0)
-            && s.raised >= (t.echoes || 0) && s.sneak >= (t.sneak || 0);
+            && s.raised >= (t.echoes || 0) && s.sneak >= (t.sneak || 0) && this.skill() >= (t.skill || 0);
     },
     ascend() {
         const s = this.s();
@@ -196,6 +208,7 @@ const Runecraft = {
     harm(foe, dmg) {
         const e = foe.e;
         if (e.isKO) return;
+        if (!this.echoing && dmg >= 8) this.learn();
         const now = performance.now();
         if (this.glyphNow && dmg >= 8 && !(e.branded > now)) { e.branded = now + 500; this.mark(e.x, (World3D?.sampleGroundHeight?.(e.x, e.z) || 0) + 2.1, e.z, this.glyphNow, this.colourNow, 0.8, 0.6); }
         const count = (kind) => { const s = this.s(); s.kills++; if (kind) (s.byKind ||= {})[kind] = (s.byKind[kind] || 0) + 1; };
@@ -320,7 +333,7 @@ const Runecraft = {
         if (r.tier > s.tier) { BetaUI.toast(s.tier ? `${r.name} is not yet carved.` : "No rune is carved on you yet. [/] opens the Crow's Eye."); return false; }
         if ((this.cool[id] || 0) > 0) return false;
         const bind = s.bindWith && s.tier >= 4 && s.bindWith !== id ? this.bindKey(id, s.bindWith) : null;
-        const cost = r.cost + (bind ? this.rune(s.bindWith).cost * 0.6 : 0);
+        const cost = this.costOf(r.cost + (bind ? this.rune(s.bindWith).cost * 0.6 : 0));
         const arrays = [this.arrayFor(id), bind ? this.arrayFor(s.bindWith) : null].filter(Boolean);
         if (!arrays.every((a) => RuneArrays.holds(a))) { BetaUI.toast('The array does not hold.'); return false; }
         if (s.focus < cost) { BetaUI.toast('Not enough focus.'); return false; }
@@ -328,7 +341,10 @@ const Runecraft = {
         if (id !== 'veil') { GameState.storyDensity += r.mythic ? 1.5 : 0.25; this.veil = 0; }
         World3D?.playerKinematics?.triggerMagicCast?.(id);
         BetaSFX?.playSpellCast?.('rune');
-        SkillEngine.evolveInField('RUNECRAFTING', 0.6);
+        // one lesson per cast, waiting on the result
+        const fought = this.foes(GameState.x, GameState.z, 22).length > 0;
+        this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1.5 : 1), until: performance.now() + 4000 };
+        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
         const x = GameState.x, z = GameState.z, h = GameState.heading, p = this.power(id);
         const gy = World3D?.sampleGroundHeight?.(x, z) || 0;
         if (id !== 'veil') this.witnessed(r);
@@ -338,6 +354,7 @@ const Runecraft = {
         if (id !== 'veil') this.mark(x, gy + 2.9, z, r.glyph, r.colour, r.mythic ? 2.4 : 1.5, 1.1);
         this.embers(x, gy + 1.2, z, r.colour, r.mythic ? 60 : 22, r.mythic ? 5 : 2.6);
         if (bind) { s.binds++; this.castBind(bind); return true; }
+        if (id === 'berkana' && wounded) this.learn();
         if (id === 'kenaz') this.bolt(x, z, h, r.colour, 34 * p);
         else if (id === 'algiz') { this.ward = 40 * p; this.wardKind = 'algiz'; this.shell(r.colour); }
         else if (id === 'isa') { this.ring(x, z, r.colour, 7, 0.8); for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, d = 2.2 + (i % 3) * 1.6; this.spike(x + Math.cos(a) * d, z + Math.sin(a) * d, i % 2 ? 0xdcefff : 0x9cc4e0, 0.7 + Math.random() * 0.9, 1.8); } for (const f of this.foes(x, z, 7)) { f.e.chill = 4 + this.level(id); this.harm(f, 8 * p); } }
@@ -351,6 +368,7 @@ const Runecraft = {
         else if (id === 'sol') { this.ring(x, z, r.colour, 11, 0.9); this.pillar(x, z, r.colour); for (const f of this.foes(x, z, 11)) this.harm(f, 70 * p); }
         else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= s.study > 0 ? 2 : 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
         else if (id === 'champion') { this.still = 4 + this.level(id); Vitals.hurt(12, false, 'the Champion\'s code'); this.ring(x, z, r.colour, 30, 1.6); this.pillar(x, z, r.colour); }
+        if (teachesByUse) this.learn();
         return true;
     },
     bindKey(a, b) { return [`${a}+${b}`, `${b}+${a}`].find((k) => this.BINDS[k]) || null; },
@@ -372,6 +390,7 @@ const Runecraft = {
         if (!(this.ward > 0)) return damage;
         const took = Math.min(this.ward, damage);
         this.ward -= took;
+        if (took > 0) this.learn();
         for (const f of this.foes(GameState.x, GameState.z, 3)) {
             if (this.wardKind === 'algiz+kenaz') f.e.burn = 3;
             if (this.wardKind === 'isa+algiz') f.e.chill = 3;
@@ -548,7 +567,7 @@ const Runecraft = {
             const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz), reach = foe ? 1.6 : 0.3;
             if (d > 60) { c.x = tx; c.z = tz; }
             else if (d > reach) { const step = Math.min(d - reach, (d > 8 ? 9 : 4.5) * dt); c.x += dx / d * step; c.z += dz / d * step; }
-            else if (foe && c.swing <= 0) { c.swing = 1.1; this.harm(foe, 14 + this.s().tier * 2); }
+            else if (foe && c.swing <= 0) { c.swing = 1.1; this.echoing = true; this.harm(foe, 14 + this.s().tier * 2); this.echoing = false; }
             c.mesh.position.set(c.x, (World3D.sampleGroundHeight?.(c.x, c.z) || 0) + Math.sin(c.life * 3 + i) * 0.04, c.z);
             if (d > 0.1) c.mesh.rotation.y = Math.atan2(dx, dz);
             c.mesh.rotation.x = c.swing > 0.85 ? 0.35 : 0;
@@ -743,6 +762,7 @@ const Runecraft = {
         const html = `<div style="letter-spacing:.14em;color:#7fd0ff">THE CROW'S EYE ${btn('close', '', '×')}</div>
 <div style="font-size:17px">Tier ${s.tier} · ${this.RANKS[s.tier]}</div>
 <div>Focus ${Math.floor(s.focus)}/${this.maxFocus()} · Carving points ${s.points}</div>
+<div><b>Runic Casting</b> ${this.skill().toFixed(1)}/200${t?.skill ? ` · next tier needs ${t.skill}` : ''}</div>
 <hr style="border-color:#1d3a5c">
 ${t ? `<div><b>Next trial</b> ${t.text}</div><div style="opacity:.75">${prog}</div>${btn('ascend', '', 'Carve the next tier', this.trialMet())}` : '<div>Every tier is carved.</div>'}
 <div style="margin-top:6px"><b>Daily trial</b> ${d.label}: ${Math.floor(Math.min(d.need, s[d.key] - d.from))}/${d.need}${d.done ? ' ✓' : ''}</div>

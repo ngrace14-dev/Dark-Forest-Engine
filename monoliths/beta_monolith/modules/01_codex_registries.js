@@ -151,6 +151,7 @@ const SKILLS_RAW = [
     'STEALTH|Shadow Concealment|CORE|1|crow|COMBAT|',
     'SURVIVAL|Frost-Starvation Survival|CORE|1|cull|PRACTICAL|',
     'LORE|Runic Syntax & Epistemic Lore|CORE|1|aethel|PRACTICAL|',
+    'RUNECRAFTING|Runic Casting|CORE|1|aethel|PRACTICAL|',
     'POISE|Will-to-Live Poise|CORE|1|aethel|COMBAT|',
     'FOCUS|Seeker Sensory Focus|CORE|1|gloom|PRACTICAL|',
     'heavy_cleaver_mastery|Heavy Cleaver & Great-Blade|COMBAT|1|grim|COMBAT|',
@@ -211,7 +212,7 @@ const SKILL_MATRIX_56 = SKILLS_RAW.map(line => {
     const [id, name, group, tier, seat, atrophyClass, prereq] = line.split('|');
     return {
         id, name, group, tier: Number(tier), seat, atrophyClass, prereq: prereq || '',
-        points: group === 'CORE' ? 20 : 0, lastUsedDay: 1
+        points: group === 'CORE' && id !== 'RUNECRAFTING' ? 20 : 0, lastUsedDay: 1
     };
 });
 
