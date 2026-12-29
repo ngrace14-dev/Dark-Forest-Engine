@@ -3501,7 +3501,7 @@ function readyArms(THREE, glbState, rig, state) {
     const chest = at(b.lUpperArm).add(at(b.rUpperArm)).multiplyScalar(0.5);
     // [forward, to his left, down] from the right shoulder, or from between the shoulders when both hands are on it
     const from = heavy ? chest : at(b.rUpperArm);
-    const [f, l, d] = spear ? [0.04, -0.06, 0.40] : heavy ? [0.30, -0.05, 0.34] : [0.30, -0.02, 0.28];
+    const [f, l, d] = spear ? [0.13, -0.13, 0.38] : heavy ? [0.30, -0.05, 0.34] : [0.30, -0.02, 0.28];
     const goal = from.clone().addScaledVector(fwd, f).addScaledVector(left, l).addScaledVector(up, -d);
     const pole = left.clone().multiplyScalar(-0.7).addScaledVector(up, -1).addScaledVector(fwd, spear ? -0.6 : 0).normalize();
     twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, at(b.rHand).lerp(goal, w), pole);
@@ -3664,6 +3664,43 @@ function blendStances(THREE, glbState, state) {
 
 // The weapon is put in the fist early on, and the passes after that move the arms. Once the pose is final, turn the
 // edge into the cut, bring the weapon back to the fist, and for two hands put the left on the lower grip.
+// Carried in one hand, a weapon stands off the forearm: a fist cannot hold a hilt in line with the arm. Spears, maces
+// and hammers are also brought back into the fist here, since the passes above move the arm after placing them.
+const CARRY_ANGLE = 62 * Math.PI / 180;
+function cockWrist(THREE, glbState, rig, state, held) {
+    const b = glbState.bones, hafted = /spear|mace|hammer/.test(state.weaponType);
+    const fighting = state.combo?.active || state.actionAttack?.active || state.guardHold || state.parry?.active;
+    // only the run needs it: standing on guard and walking already hold the blade well clear of the arm
+    const want = fighting || held !== rig.oneHandWeaponRoot ? 0 : THREE.MathUtils.smoothstep(glbState.runBlend || 0, 0, 0.17) * (1 - (glbState.readyW || 0));
+    const rate = (glbState.dt || 1 / 60) * 5;
+    const w = glbState.carryW = (glbState.carryW || 0) + THREE.MathUtils.clamp(want - (glbState.carryW || 0), -rate, rate);
+    if (!b.rHand || !b.rForeArm || (w < 0.01 && !hafted)) return;
+    glbState.root.updateMatrixWorld(true);
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    if (w >= 0.01) {
+        const fore = b.rHand.getWorldPosition(new THREE.Vector3()).sub(b.rForeArm.getWorldPosition(new THREE.Vector3())).normalize();
+        // tipped up and forward off the forearm, a little clear of the leg
+        const off = new THREE.Vector3(Math.sin(state.yaw) - 0.12 * Math.cos(state.yaw), 1, Math.cos(state.yaw) + 0.12 * Math.sin(state.yaw));
+        off.addScaledVector(fore, -off.dot(fore)).normalize();
+        const aim = fore.multiplyScalar(Math.cos(CARRY_ANGLE)).addScaledVector(off, Math.sin(CARRY_ANGLE));
+        held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), w));
+        axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    }
+    wrapHilt(THREE, glbState, 'r', axis);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+}
+
+// Is the left fist on the weapon? If so it closes round it.
+function leftOnHilt(THREE, glbState, rig, state) {
+    const held = rig.twoHandWeaponRoot, type = state.weaponType || '';
+    if (!held?.visible || state.swordIsSheathed || !glbState.grips || !glbState.bones.lHand || !/_2h|spear/.test(type)) return false;
+    glbState.root.updateMatrixWorld(true);
+    const rel = gripPoint(THREE, glbState, 'l').sub(held.position), axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    const along = rel.dot(axis);
+    return rel.addScaledVector(axis, -along).length() < (glbState.onHilt ? 0.07 : 0.045) && along > -0.3 && along < 0.65;
+}
+
 function seatWeapon(THREE, glbState, rig, state) {
     const held = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible);
     const b = glbState.bones;
@@ -3673,6 +3710,7 @@ function seatWeapon(THREE, glbState, rig, state) {
         return;
     }
     glbState.bladeDir = null;
+    if (held && !state.swordIsSheathed && glbState.grips && /sword|mace|axe|dagger|hammer|spear/.test(state.weaponType)) cockWrist(THREE, glbState, rig, state, held);
     // a crossbow or rifle at the ready sits in the right fist, with the left under the fore-end
     if (held === rig.twoHandWeaponRoot && glbState.grips && /crossbow|rifle/.test(state.weaponType) && !(glbState.aimW > 0) && !state.combo?.active && !state.actionAttack?.active && b.lHand) {
         glbState.root.updateMatrixWorld(true);
@@ -3730,7 +3768,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         const onSaya = state.swordIsSheathed && state.offHandType === 'scabbard' && (glbState.runBlend || 0) > 0.4;
         // in a swing or a guard the hands close: the free one, and both when they are all he has
         const fighting = ((glbState.clipW || 0) > 0.4 && glbState.clip?.move !== 'cast') || (state.dodge?.active && state.dodge.kind === 'back');
-        setGrip(glbState, Boolean(fighting || onSaya || bothOn || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed) || (fighting && !armed)
+        setGrip(glbState, Boolean(fighting || onSaya || bothOn || glbState.onHilt || (rig.offHandRoot?.visible && state.offHandType !== 'scabbard')), (armed && !state.swordIsSheathed) || (fighting && !armed)
             || Boolean(state.pickup?.active && evalPickup(state.pickup.time).holding), (glbState.runBlend || 0) > 0.6 && state.jumpPhase !== 'AIR' && state.jumpPhase !== 'LAND');
         glbState.runBlend = Math.min(1, state.runBlend || 0);
         glbState.dt = opts.dt;
@@ -3786,6 +3824,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             clearHead(THREE, glbState, rig, state);
             keepBothHands(THREE, glbState, rig, state);
             placeElbows(THREE, glbState, state);
+            glbState.onHilt = leftOnHilt(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
