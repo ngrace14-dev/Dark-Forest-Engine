@@ -994,21 +994,49 @@ const Runecraft = {
     charge: null,
     might() { return this.charge && this.charge.kind !== 'swift' ? 1.5 : 1; },
     haste() { return this.charge && this.charge.kind !== 'rage' ? 1.4 : 1; },
+    // Bolts run along the bones: a wide soft sheath with a thin hot core, forks, thrown sparks, crackle underfoot and,
+    // for speed, a streak left behind. Each is one camera-facing strip, all drawn in two calls.
+    LIMBS: {
+        rage: [['Spine', 'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand'], ['Spine', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand'], ['Hips', 'Spine02', 'Spine', 'neck', 'Head']],
+        swift: [['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase'], ['Hips', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'], ['Spine', 'Spine02', 'Hips']]
+    },
+    MAXSEG: 420,
     enchant(kind, colour) {
         this.discharge();
         if (!World3D?.scene) return;
-        const g = new THREE.Group(), mat = this.mat(colour, 0.95), core = this.mat(0xffffff, 0.9), bit = new THREE.BoxGeometry(1, 1, 1);
-        // six arcs of five short lengths each, thrown afresh many times a second
-        for (let i = 0; i < 30; i++) { const n = new THREE.Mesh(bit, mat); if (i % 5 === 0) n.add(new THREE.Mesh(bit, core)).children[0].scale.set(0.22, 0.22, 1.02); g.add(n); }
-        const glow = new THREE.Mesh(new THREE.RingGeometry(0.35, 1.05, 32), this.mat(colour, 0.35));
-        glow.rotation.x = -Math.PI / 2; glow.position.y = 0.14; g.add(glow);
-        World3D.scene.add(g);
-        this.charge = { kind, left: 20 + 3 * this.level(kind), mesh: g, mat, core, bit, glow, t: 0 };
+        const layer = (tint, opacity) => {
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.MAXSEG * 18), 3));
+            const mesh = new THREE.Mesh(geo, this.mat(tint, opacity));
+            mesh.frustumCulled = false; mesh.renderOrder = 6;
+            World3D.scene.add(mesh);
+            return mesh;
+        };
+        const hot = new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.55);
+        const limbs = kind === 'storm' ? [...this.LIMBS.rage, ...this.LIMBS.swift.slice(0, 2)] : this.LIMBS[kind];
+        const sheath = layer(colour, 0.8);
+        sheath.material.blending = THREE.AdditiveBlending;
+        sheath.material.map = this.softEdge();
+        // every strip reads the same way across its width: edge, middle, edge
+        const uv = new Float32Array(this.MAXSEG * 12);
+        for (let i = 0; i < this.MAXSEG; i++) uv.set([0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1], i * 12);
+        sheath.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        this.charge = { kind, colour, limbs, left: 20 + 3 * this.level(kind), glow: sheath, core: layer(hot, 0.95), t: 0, age: 0, paths: [], sparks: [], trail: [] };
+        this.ring(GameState.x, GameState.z, colour, 2.4, 0.45);
+        this.charge.strike = 0.3;
+    },
+    softEdge() {
+        if (this.soft) return this.soft;
+        const cv = document.createElement('canvas'); cv.width = 4; cv.height = 64;
+        const g = cv.getContext('2d'), fade = g.createLinearGradient(0, 0, 0, 64);
+        for (const [at, a] of [[0, 0], [0.25, 0.12], [0.5, 1], [0.75, 0.12], [1, 0]]) fade.addColorStop(at, `rgba(255,255,255,${a})`);
+        g.fillStyle = fade; g.fillRect(0, 0, 4, 64);
+        return (this.soft = new THREE.CanvasTexture(cv));
     },
     discharge() {
         const c = this.charge;
         if (!c) return;
-        World3D.scene.remove(c.mesh); c.mat.dispose(); c.core.dispose(); c.bit.dispose(); c.glow.geometry.dispose(); c.glow.material.dispose();
+        for (const m of [c.glow, c.core]) { World3D.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
         this.charge = null;
         const k = World3D?.playerKinematics?.state; if (k) k.timeScale = 1;
     },
@@ -1017,27 +1045,99 @@ const Runecraft = {
         if (!c) return;
         if ((c.left -= dt) <= 0 || GameState.down || GameState.dead) { this.discharge(); return; }
         const k = World3D?.playerKinematics?.state; if (k) k.timeScale = this.haste() > 1 ? 1.25 : 1;
-        c.mesh.position.set(GameState.x, World3D.playerMesh?.position.y || World3D.sampleGroundHeight?.(GameState.x, GameState.z) || 0, GameState.z);
-        c.glow.material.opacity = 0.28 + Math.random() * 0.2;
-        if ((c.t -= dt) > 0) return;
-        c.t = 0.07;
-        const a = new THREE.Vector3(), b = new THREE.Vector3();
-        for (let arc = 0; arc < 6; arc++) {
-            // red keeps to the arms and chest, blue to the legs, violet goes everywhere
-            const low = c.kind === 'rage' ? 0.9 : 0.1, span = c.kind === 'swift' ? 0.9 : c.kind === 'rage' ? 0.9 : 1.7;
-            let ang = Math.random() * 6.283, y = low + Math.random() * span;
-            a.set(Math.cos(ang) * 0.34, y, Math.sin(ang) * 0.34);
-            for (let s = 0; s < 5; s++) {
-                ang += (Math.random() - 0.5) * 1.6; y += (Math.random() - 0.45) * 0.34;
-                const r = 0.25 + Math.random() * 0.3;
-                b.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-                const n = c.mesh.children[arc * 5 + s];
-                n.position.copy(a).add(b).multiplyScalar(0.5);
-                n.scale.set(0.055, 0.055, a.distanceTo(b));
-                n.lookAt(b.x + c.mesh.position.x, b.y + c.mesh.position.y, b.z + c.mesh.position.z);
-                a.copy(b);
+        c.age += dt; c.t -= dt; c.dt = dt; c.strike = Math.max(0, (c.strike || 0) - dt);
+        for (const p of c.sparks) { p.life -= dt; p.v.y -= 9 * dt; p.at.addScaledVector(p.v, dt); }
+        c.sparks = c.sparks.filter((p) => p.life > 0);
+        for (const t of c.trail) t.life -= dt;
+        c.trail = c.trail.filter((t) => t.life > 0);
+    },
+    // throw the bolts afresh: shape is kept as offsets along the limb, so it rides the body until the next throw
+    rollBolts(c) {
+        const jit = (r) => new THREE.Vector3((Math.random() - 0.5) * r, (Math.random() - 0.5) * r, (Math.random() - 0.5) * r);
+        c.paths = [];
+        for (const chain of c.limbs) {
+            if (Math.random() < 0.18) continue; // a limb goes dark now and then: the flicker sells it
+            // the bolt winds round the outside of the limb, clear of skin and armour
+            const points = [];
+            let ang = Math.random() * 6.283;
+            const wind = () => { ang += 0.3 + Math.random() * 0.9; const r = 0.12 + Math.random() * 0.12; return new THREE.Vector3(Math.cos(ang) * r, (Math.random() - 0.5) * 0.2, Math.sin(ang) * r); };
+            for (let j = 0; j < chain.length - 1; j++) for (let s = 0; s < 4; s++) points.push({ a: chain[j], b: chain[j + 1], f: s / 4, off: wind() });
+            points.push({ a: chain[chain.length - 2], b: chain[chain.length - 1], f: 1, off: jit(0.1) });
+            const forks = [];
+            for (let i = 0; i < 2; i++) {
+                const out = jit(1).normalize(); out.y = Math.abs(out.y) * 0.6;
+                forks.push({ from: 1 + Math.floor(Math.random() * (points.length - 2)), steps: [1, 2, 3].map((n) => out.clone().multiplyScalar(0.18 * n).add(jit(0.18))) });
+            }
+            c.paths.push({ points, forks, width: 0.6 + Math.random() * 0.6 });
+        }
+        c.feet = Array.from({ length: 3 }, () => {
+            const ang = Math.random() * 6.283;
+            return [0.15, 0.45, 0.75, 1.1].map((d) => [Math.cos(ang) * d + (Math.random() - 0.5) * 0.22, Math.sin(ang) * d + (Math.random() - 0.5) * 0.22]);
+        });
+    },
+    drawBolts() {
+        const c = this.charge, body = World3D?.playerKinematics?.state?.glbTarget;
+        if (!c || !body?.root || !World3D.camera) return;
+        body.root.updateWorldMatrix(true, true);
+        const bones = c.bones?.root === body.root ? c.bones : (c.bones = { root: body.root });
+        const at = (name) => {
+            if (bones[name] === undefined) bones[name] = body.root.getObjectByName(name) || null;
+            return bones[name] ? bones[name].getWorldPosition(new THREE.Vector3()) : null;
+        };
+        const hips = at('Hips'), eye = World3D.camera.position;
+        if (!hips) return;
+        const thrown = c.t <= 0;
+        if (thrown) { c.t = 0.055; this.rollBolts(c); }
+        const G = c.glow.geometry.attributes.position, C = c.core.geometry.attributes.position;
+        let n = 0;
+        const d = new THREE.Vector3(), side = new THREE.Vector3(), look = new THREE.Vector3();
+        const strip = (layer, v, p, q, wp, wq) => {
+            d.subVectors(q, p); look.subVectors(eye, p); side.crossVectors(d, look).normalize();
+            const x = side.x, y = side.y, z = side.z;
+            layer.setXYZ(v, p.x + x * wp, p.y + y * wp, p.z + z * wp); layer.setXYZ(v + 1, p.x - x * wp, p.y - y * wp, p.z - z * wp);
+            layer.setXYZ(v + 2, q.x + x * wq, q.y + y * wq, q.z + z * wq); layer.setXYZ(v + 3, q.x + x * wq, q.y + y * wq, q.z + z * wq);
+            layer.setXYZ(v + 4, p.x - x * wp, p.y - y * wp, p.z - z * wp); layer.setXYZ(v + 5, q.x - x * wq, q.y - y * wq, q.z - z * wq);
+        };
+        const bolt = (pts, width) => {
+            for (let i = 0; i < pts.length - 1 && n < this.MAXSEG; i++, n++) {
+                const taper = (j) => width * (0.3 + 0.7 * Math.sin(Math.PI * (0.12 + 0.76 * j / (pts.length - 1))));
+                strip(G, n * 6, pts[i], pts[i + 1], taper(i) * 0.11, taper(i + 1) * 0.11);
+                strip(C, n * 6, pts[i], pts[i + 1], taper(i) * 0.016, taper(i + 1) * 0.016);
+            }
+        };
+        const thick = c.kind === 'rage' ? 1.25 : c.kind === 'storm' ? 1.1 : 0.9;
+        for (const path of c.paths) {
+            const pts = [];
+            for (const q of path.points) { const a = at(q.a), b = at(q.b); if (a && b) pts.push(a.lerp(b, q.f).add(q.off)); }
+            if (pts.length < 2) continue;
+            bolt(pts, thick * path.width);
+            for (const f of path.forks) { const root = pts[Math.min(f.from, pts.length - 1)]; bolt([root, ...f.steps.map((o) => root.clone().add(o))], thick * path.width * 0.55); }
+        }
+        // crackle along the ground
+        const ground = (x, z) => (World3D.sampleGroundHeight?.(x, z) || 0) + 0.12;
+        for (const line of c.feet || []) bolt(line.map(([x, z]) => new THREE.Vector3(hips.x + x, ground(hips.x + x, hips.z + z), hips.z + z)), 0.55);
+        // sparks off the hands and feet
+        if (thrown) {
+            const tips = c.kind === 'rage' ? ['LeftHand', 'RightHand'] : c.kind === 'swift' ? ['LeftFoot', 'RightFoot'] : ['LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'];
+            const from = at(tips[Math.floor(Math.random() * tips.length)]);
+            if (from) for (let i = 0; i < 2; i++) c.sparks.push({ at: from.clone(), v: new THREE.Vector3((Math.random() - 0.5) * 3.4, Math.random() * 2.6, (Math.random() - 0.5) * 3.4), life: 0.18 + Math.random() * 0.22 });
+            // speed leaves a streak where the body has just been
+            if (c.kind !== 'rage') {
+                if (c.last && c.last.distanceTo(hips) > 0.12) for (const h of [0.35, -0.1, -0.55]) c.trail.push({ a: c.last.clone().setY(c.last.y + h + (Math.random() - 0.5) * 0.2), b: hips.clone().setY(hips.y + h + (Math.random() - 0.5) * 0.2), life: 0.3 });
+                c.last = hips.clone();
             }
         }
+        for (const p of c.sparks) bolt([p.at, p.at.clone().addScaledVector(p.v, -0.035)], 0.7);
+        for (const t of c.trail) bolt([t.a, t.a.clone().lerp(t.b, 0.5).add(new THREE.Vector3(0, (Math.random() - 0.5) * 0.16, 0)), t.b], t.life * 4);
+        // the strike that wakes the runes
+        if (c.strike > 0) {
+            const pts = [];
+            for (let i = 0; i <= 9; i++) pts.push(new THREE.Vector3(hips.x + (i % 9 ? (Math.random() - 0.5) * 0.7 : 0), hips.y + 7 * (1 - i / 9), hips.z + (i % 9 ? (Math.random() - 0.5) * 0.7 : 0)));
+            bolt(pts, 3.2 * c.strike / 0.3 + 0.6);
+        }
+        for (const layer of [G, C]) layer.needsUpdate = true;
+        c.glow.geometry.setDrawRange(0, n * 6); c.core.geometry.setDrawRange(0, n * 6);
+        c.segments = n;
     },
 
     // ---------- the Black Tide: an army of one ----------
@@ -1208,6 +1308,7 @@ const Runecraft = {
     },
     // the world sets each model back on the ground every frame, so a held foe is raised again just before drawing
     pose() {
+        this.drawBolts();
         // foes caught in the tide sink into it
         for (const c of this.tideHeld || []) if (c.mesh) c.mesh.position.y = c.gy + 0.14 - c.sunk;
         const w = this.wing3d, body = World3D?.playerKinematics?.state?.glbTarget?.root;
