@@ -347,7 +347,7 @@ export const CombatVfxEngine = {
         a.active = true; a.timer = 0;
         a.swingDur = opts.swingDur ?? 0.24; a.lingerDur = opts.lingerDur ?? 0.20;
         a.impactAt = opts.impactAt ?? 0.42;
-        a.impactFired = false; a.impactTimer = 0; a.sparksSpawned = false;
+        a.impactFired = opts.contact === false; a.impactTimer = 0; a.sparksSpawned = opts.contact === false;
         a.isCrit = Boolean(opts.isCrit);
         a.hdrBoost = opts.hdrBoost ?? (a.isCrit ? 1.95 : 1.35);
         a.swingDir = opts.swingDir ?? ((a.swingDir || 1) * -1);

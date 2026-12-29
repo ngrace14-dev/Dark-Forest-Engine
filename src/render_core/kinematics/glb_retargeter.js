@@ -2122,9 +2122,9 @@ const DODGE_SIDE = [
 ];
 const DODGE_BACK = [
     [0.00, 0.95, 0.00, 0, 0.12, 0, 0.00, 0, -0.13, 0.04, 0, 0.13, 0.24, 1.04, 0.22, 0.26, 1.04, -0.20],
-    [0.18, 0.76, 0.06, 0, 0.38, 0, -0.08, 0, -0.15, 0.10, 0, 0.15, 0.18, 0.80, 0.30, 0.18, 0.80, -0.28],
-    [0.45, 0.88, -0.12, 0, 0.42, 0, -0.26, 0.14, -0.15, 0.34, 0.16, 0.15, 0.46, 1.16, 0.22, 0.42, 1.12, -0.20],
-    [0.70, 0.66, -0.04, 0, 0.48, 0, -0.34, 0, -0.17, 0.24, 0, 0.17, 0.42, 0.92, 0.30, 0.34, 0.86, -0.30],
+    [0.18, 0.76, 0.06, 0, 0.38, 0, -0.08, 0, -0.15, 0.10, 0, 0.15, 0.34, 0.92, 0.26, -0.06, 0.74, -0.34],
+    [0.45, 0.88, -0.12, 0, 0.42, 0, -0.26, 0.14, -0.15, 0.34, 0.16, 0.15, 0.50, 1.20, 0.18, 0.02, 1.00, -0.42],
+    [0.70, 0.66, -0.04, 0, 0.48, 0, -0.34, 0, -0.17, 0.24, 0, 0.17, 0.44, 0.96, 0.30, 0.14, 0.74, -0.36],
     [1.00, 0.94, 0.00, 0, 0.14, 0, -0.10, 0, -0.14, 0.08, 0, 0.14, 0.26, 1.02, 0.24, 0.26, 1.02, -0.20]
 ];
 function poseDodge(THREE, glbState, rig, state) {
@@ -3008,6 +3008,8 @@ const CLIP_MOVES = {
 
 function clipWanted(glbState, state) {
     const aa = state.actionAttack, c = state.combo, dt = glbState.dt || 1 / 60;
+    // one knife jabs: the crossed two-knife cut and the sword cuts throw it up over the head
+    if (state.weaponType === 'dagger_1h' && (aa?.active || c?.active)) return { move: 'thrust', u: aa?.active ? aa.u || 0 : c.time / Math.max(0.01, c.duration) };
     if (aa?.active) return CLIP_MOVES[aa.moveId] ? { move: aa.moveId, u: aa.u || 0 } : null;
     if (c?.active) {
         const u = c.time / Math.max(0.01, c.duration), step = Math.min(3, c.step || 1), kind = c.kind || '';
@@ -3255,10 +3257,11 @@ function guardOffHand(THREE, glbState, state) {
             twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, wp(b.lHand).lerp(back, w), across.clone().multiplyScalar(0.8).addScaledVector(ahead, -0.6).normalize());
             continue;
         }
+        // with a one-handed blade the free hand stays wide at the ribs, so it never reads as a second grip
         const goal = wp(b[S + 'UpperArm'])
-            .addScaledVector(ahead, high ? 0.27 : 0.28 - 0.18 * pull)
-            .addScaledVector(across, sgn * (high ? (sides.length > 1 ? 0.0 : 0.05) : 0.11 + 0.08 * pull))
-            .addScaledVector(up, high ? -0.13 : -0.20 - 0.12 * pull);
+            .addScaledVector(ahead, high ? 0.27 : 0.12 - 0.12 * pull)
+            .addScaledVector(across, sgn * (high ? (sides.length > 1 ? 0.0 : 0.05) : 0.24 + 0.08 * pull))
+            .addScaledVector(up, high ? -0.13 : -0.36 - 0.08 * pull);
         // never up over the face: the fist stays under the chin however far the head has dipped
         if (b.head) goal.y = Math.min(goal.y, wp(b.head).y - 0.2);
         const pole = across.clone().multiplyScalar(sgn * 0.7).addScaledVector(up, -1).addScaledVector(ahead, -0.15).normalize();
@@ -3390,6 +3393,8 @@ function seatClipWeapon(THREE, glbState, rig, state, held) {
     const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
     // steel has weight: it swings round, it never jumps to a new direction between two frames
     let blade = glbState.clipBlade.clone();
+    // the stab borrows a polearm's arm motion, but a knife points where it is going
+    if (state.weaponType === 'dagger_1h' && glbState.clip?.move === 'thrust') blade.set(Math.sin(state.yaw), 0.12, Math.cos(state.yaw)).normalize();
     const was = glbState.bladeDir, most = 0.3 * (glbState.dt || 1 / 60) * 60;
     if (was && was.angleTo(blade) > most) blade = was.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(was, blade), most / was.angleTo(blade)));
     glbState.bladeDir = blade.clone();
@@ -3475,13 +3480,29 @@ function aimRanged(THREE, glbState, rig, state) {
         // the cheek comes down on the stock
         if (b.neck) rotateWorld(THREE, b.neck, new THREE.Quaternion().setFromAxisAngle(fwd, 0.16 * w).multiply(new THREE.Quaternion().setFromAxisAngle(left, 0.12 * w)));
         glbState.root.updateMatrixWorld(true);
+        // left foot forward, right foot back, knees soft: the stance takes the kick
+        const legs = ['l', 'r'].filter((S) => b[S + 'UpLeg'] && b[S + 'Leg'] && b[S + 'Foot']).map((S) => {
+            const foot = b[S + 'Foot'], sgn = S === 'l' ? 1 : -1;
+            return { S, sgn, foot, to: at(foot).addScaledVector(left, sgn * 0.05 * w).addScaledVector(fwd, sgn * 0.10 * w), turn: foot.getWorldQuaternion(new THREE.Quaternion()) };
+        });
+        const hips = at(b.hips);
+        hips.y -= 0.06 * w;
+        b.hips.position.copy(b.hips.parent.worldToLocal(hips));
+        b.hips.updateWorldMatrix(true, true);
+        legs.forEach((leg) => {
+            twoBone(THREE, b[leg.S + 'UpLeg'], b[leg.S + 'Leg'], leg.foot, leg.to, fwd.clone().addScaledVector(left, leg.sgn * 0.35).normalize());
+            leg.foot.quaternion.copy(leg.foot.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(leg.turn));
+        });
+        glbState.root.updateMatrixWorld(true);
     }
-    const kick = state.combo?.active ? Math.exp(-state.combo.time * 14) * Math.min(1, state.combo.time * 60) : 0;
+    const kick = state.combo?.active ? Math.exp(-state.combo.time * 9) * Math.min(1, state.combo.time * 60) : 0;
+    // the shot shoves the shoulders back
+    if (kick > 0.01 && b.spine) { rotateWorld(THREE, b.spine, new THREE.Quaternion().setFromAxisAngle(left, -0.16 * kick)); glbState.root.updateMatrixWorld(true); }
     const shoulder = at(b.rUpperArm);
     const low = shoulder.clone().addScaledVector(fwd, 0.20).addScaledVector(left, 0.05).addScaledVector(up, -0.33);
-    const high = shoulder.clone().addScaledVector(fwd, 0.32 - 0.05 * kick).addScaledVector(left, 0.08).addScaledVector(up, -0.05);
+    const high = shoulder.clone().addScaledVector(fwd, 0.32 - 0.11 * kick).addScaledVector(left, 0.08).addScaledVector(up, -0.05);
     const grip = low.lerp(high, w);
-    const aim = fwd.clone().addScaledVector(left, 0.3 * (1 - w)).addScaledVector(up, -0.22 * (1 - w) + 0.16 * kick).normalize();
+    const aim = fwd.clone().addScaledVector(left, 0.3 * (1 - w)).addScaledVector(up, -0.22 * (1 - w) + 0.34 * kick).normalize();
     twoBone(THREE, b.rUpperArm, b.rForeArm, b.rHand, grip, left.clone().multiplyScalar(-0.45).addScaledVector(up, -0.9).normalize());
     // sights up: the roll is set from the sky, so nothing can turn the gun on its side
     const side = up.clone().cross(aim).normalize();

@@ -1997,8 +1997,11 @@ const World3D = {
             c.lastImpactPos = null;
         }
         if (this._muzzle?.visible) { this._muzzle.userData.left -= dt; if (this._muzzle.userData.left <= 0) this._muzzle.visible = false; }
+        // sparks mean steel met something: a swing through empty air gets none (real hits raise their own),
+        // only a hammer coming down on the ground, or a foe standing where the blow lands
         if (c?.lastImpactPos) {
-            this.triggerImpactVfx(c.lastImpactPos, c.hitDamage || 48);
+            const at = c.lastImpactPos, met = c.kind === 'juicy_hammer' || (typeof FXDirector !== 'undefined' && FXDirector.foes(at.x, at.z, 1.6).length > 0);
+            if (met) this.triggerImpactVfx(at, c.hitDamage || 48);
             c.lastImpactPos = null;
         }
 
@@ -2021,7 +2024,9 @@ const World3D = {
                 lingerDur: slashEv.lingerDur ?? 0.20,
                 impactAt: slashEv.impactAt ?? 0.42,
                 tilt: slashEv.tilt ?? 0.16,
-                isCrit: Boolean(slashEv.isCrit)
+                isCrit: Boolean(slashEv.isCrit),
+                // the arc is the blade's path; sparks and the flash of a hit need something in reach to hit
+                contact: typeof FXDirector === 'undefined' || FXDirector.foes(GameState.x, GameState.z, 2.8).length > 0
             });
         }
         const crowBlade = typeof Leafborn !== 'undefined' && Leafborn.left > 0;      // the feather sword draws its own cut
