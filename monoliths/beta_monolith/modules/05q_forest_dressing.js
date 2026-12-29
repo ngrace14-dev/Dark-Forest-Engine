@@ -74,6 +74,7 @@ const ForestDressing = {
                 const scale = 0.75 + h(5) * 0.6;
                 // nothing solid through a trunk
                 if (OldGrowth.trees.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + (kind[0] === 'log' ? 3.5 : 1.0))) continue;
+                if (!kind[3] && h(7) >= Graphics.share()) continue;   // walk-through growth can be thinned or left out
                 if (put(kind[0], x, z, h(6) * Math.PI * 2, scale) && kind[3]) this.solid.push({ x, z, r: kind[3] * scale });
             }
         }

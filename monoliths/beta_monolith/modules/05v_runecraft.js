@@ -629,10 +629,10 @@ const Runecraft = {
     },
     inscribe(x, z, a, colour) {
         if (!World3D?.scene) return;
-        this.flourish('array', { x, z, colour, radius: this.arrayRadius(a), wait: a.rings.length * 0.09 + 0.1 });
+        if (this.fxLevel() !== 'off') this.flourish('array', { x, z, colour, radius: this.arrayRadius(a), wait: a.rings.length * 0.09 + 0.1 });
         const cache = this.sheets || (this.sheets = {}), radius = this.arrayRadius(a), life = 1.2 + a.rings.length * 0.45;
         const gy = World3D.sampleGroundHeight?.(x, z) || 0;
-        for (let n = 0; n <= a.rings.length; n++) {
+        for (let n = 0; n <= (this.fxLevel() === 'off' ? 0 : a.rings.length); n++) {
             const map = cache[`${a.id}:${n}`] || (cache[`${a.id}:${n}`] = new THREE.CanvasTexture(this.ringCanvas(a, n, a.rings.length > 2 ? 1024 : 512)));
             map.anisotropy = 4;
             const m = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), this.mat(colour, 0));
@@ -773,8 +773,11 @@ const Runecraft = {
         BetaUI.toast(`${u.name} is let go.`);
     },
     disband() { for (const c of this.legion) World3D?.scene?.remove(c.mesh); this.legion = []; },
+    // the graphics menu's magic effects choice: 'off' keeps only what you need to play, 'cheap' thins the rest
+    fxLevel() { return Graphics.get().effects; },
+    thinned(count) { return this.fxLevel() === 'full' ? count : this.fxLevel() === 'cheap' ? Math.ceil(count / 3) : 0; },
     miasma(x, z, count) {
-        if (!World3D?.scene) return;
+        if (!World3D?.scene || !(count = this.thinned(count))) return;
         const y = (World3D.sampleGroundHeight?.(x, z) || 0) + 0.2;
         if (typeof FXParticles !== 'undefined') FXParticles.burst(count, x, y, z, { kind: 'smoke', color: [0.07, 0.03, 0.14], occ: 0.7, speed: 0.8, up: 1.1, gravity: -0.5, size: 0.4, grow: 1.9, life: 0.9 });
         else this.embers(x, y, z, 0x5a3aa8, count, 1.6);
@@ -1014,6 +1017,15 @@ const Runecraft = {
         };
         const hot = new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.55);
         const limbs = kind === 'storm' ? [...this.LIMBS.rage, ...this.LIMBS.swift.slice(0, 2)] : this.LIMBS[kind];
+        const level = this.fxLevel(), left = 20 + 3 * this.level(kind);
+        this.ring(GameState.x, GameState.z, colour, 2.4, 0.45);
+        // off: the power works the same, with a plain ring underfoot to say it is awake
+        if (level === 'off') {
+            const halo = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 32), this.mat(colour, 0.7));
+            halo.rotation.x = -Math.PI / 2; World3D.scene.add(halo);
+            this.charge = { kind, colour, left, halo, t: 0, age: 0, sparks: [], trail: [] };
+            return;
+        }
         const sheath = layer(colour, 0.8);
         sheath.material.blending = THREE.AdditiveBlending;
         sheath.material.map = this.softEdge();
@@ -1021,8 +1033,7 @@ const Runecraft = {
         const uv = new Float32Array(this.MAXSEG * 12);
         for (let i = 0; i < this.MAXSEG; i++) uv.set([0, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1], i * 12);
         sheath.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-        this.charge = { kind, colour, limbs, left: 20 + 3 * this.level(kind), glow: sheath, core: layer(hot, 0.95), t: 0, age: 0, paths: [], sparks: [], trail: [] };
-        this.ring(GameState.x, GameState.z, colour, 2.4, 0.45);
+        this.charge = { kind, colour, limbs, left, lean: level === 'cheap', glow: sheath, core: layer(hot, 0.95), t: 0, age: 0, paths: [], sparks: [], trail: [] };
         this.charge.strike = 0.3;
         this.charge.cracks = this.crackSkin(kind, colour);
     },
@@ -1031,22 +1042,28 @@ const Runecraft = {
     // is cut in the model's resting pose, so it stays put on the body as it moves.
     crackSkin(kind, colour) {
         const root = World3D?.playerKinematics?.state?.glbTarget?.root;
+        const lean = this.fxLevel() === 'cheap';
         const uniforms = { uGrow: { value: 0 }, uGlow: { value: 1 }, uLow: { value: kind === 'rage' ? 0.85 : -1 }, uHigh: { value: kind === 'swift' ? 1.15 : 3 } };
         const material = this.solid(new THREE.MeshBasicMaterial({ color: colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-        material.customProgramCacheKey = () => 'runecracks';
+        material.customProgramCacheKey = () => (lean ? 'runecracks-lean' : 'runecracks');
         material.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms);
             shader.vertexShader = 'varying vec3 vRest;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
-            shader.fragmentShader = `varying vec3 vRest; uniform float uGrow, uGlow, uLow, uHigh;
+            shader.fragmentShader = `${lean ? '#define LEAN_CRACKS' : ''}
+                varying vec3 vRest; uniform float uGrow, uGlow, uLow, uHigh;
                 vec3 cellAt(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
                 // how far from the border between two cells: the borders are the cracks
                 float crackAt(vec3 p) {
+                #ifdef LEAN_CRACKS
+                    return abs(sin(p.x * 1.7 + sin(p.y * 2.3)) + sin(p.y * 1.9 + sin(p.z * 2.9)) + sin(p.z * 2.1 + sin(p.x * 2.7))) * 0.3;
+                #else
                     vec3 i = floor(p), f = fract(p); float a = 8.0, b = 8.0;
                     for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
                         vec3 g = vec3(float(x), float(y), float(z)); float d = length(g + cellAt(i + g) - f);
                         if (d < a) { b = a; a = d; } else if (d < b) b = d;
                     }
                     return b - a;
+                #endif
                 }
             ` + shader.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
                 vec3 q = vRest + 0.028 * sin(vRest.yzx * 41.0) + 0.012 * sin(vRest.zxy * 97.0);
@@ -1083,7 +1100,7 @@ const Runecraft = {
     discharge() {
         const c = this.charge;
         if (!c) return;
-        for (const m of [c.glow, c.core]) { World3D.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+        for (const m of [c.glow, c.core, c.halo].filter(Boolean)) { World3D.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
         for (const k of c.cracks?.skins || []) k.over.parent?.remove(k.over);
         c.cracks?.material.dispose();
         this.charge = null;
@@ -1121,20 +1138,21 @@ const Runecraft = {
             for (let j = 0; j < chain.length - 1; j++) for (let s = 0; s < 4; s++) points.push({ a: chain[j], b: chain[j + 1], f: s / 4, off: wind() });
             points.push({ a: chain[chain.length - 2], b: chain[chain.length - 1], f: 1, off: jit(0.1) });
             const forks = [];
-            for (let i = 0; i < 2; i++) {
+            for (let i = 0; i < (c.lean ? 0 : 2); i++) {
                 const out = jit(1).normalize(); out.y = Math.abs(out.y) * 0.6;
                 forks.push({ from: 1 + Math.floor(Math.random() * (points.length - 2)), steps: [1, 2, 3].map((n) => out.clone().multiplyScalar(0.18 * n).add(jit(0.18))) });
             }
             c.paths.push({ points, forks, width: 0.6 + Math.random() * 0.6 });
         }
-        c.feet = Array.from({ length: 3 }, () => {
+        c.feet = Array.from({ length: c.lean ? 0 : 3 }, () => {
             const ang = Math.random() * 6.283;
             return [0.15, 0.45, 0.75, 1.1].map((d) => [Math.cos(ang) * d + (Math.random() - 0.5) * 0.22, Math.sin(ang) * d + (Math.random() - 0.5) * 0.22]);
         });
     },
     drawBolts() {
         const c = this.charge, body = World3D?.playerKinematics?.state?.glbTarget;
-        if (!c || !body?.root || !World3D.camera) return;
+        if (c?.halo) c.halo.position.set(GameState.x, (World3D.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + 0.12, GameState.z);
+        if (!c?.glow || !body?.root || !World3D.camera) return;
         body.root.updateWorldMatrix(true, true);
         const bones = c.bones?.root === body.root ? c.bones : (c.bones = { root: body.root });
         const at = (name) => {
@@ -1179,7 +1197,7 @@ const Runecraft = {
             const from = at(tips[Math.floor(Math.random() * tips.length)]);
             if (from) for (let i = 0; i < 2; i++) c.sparks.push({ at: from.clone(), v: new THREE.Vector3((Math.random() - 0.5) * 3.4, Math.random() * 2.6, (Math.random() - 0.5) * 3.4), life: 0.18 + Math.random() * 0.22 });
             // speed leaves a streak where the body has just been
-            if (c.kind !== 'rage') {
+            if (c.kind !== 'rage' && !c.lean) {
                 if (c.last && c.last.distanceTo(hips) > 0.12) for (const h of [0.35, -0.1, -0.55]) c.trail.push({ a: c.last.clone().setY(c.last.y + h + (Math.random() - 0.5) * 0.2), b: hips.clone().setY(hips.y + h + (Math.random() - 0.5) * 0.2), life: 0.3 });
                 c.last = hips.clone();
             }
@@ -1218,7 +1236,7 @@ const Runecraft = {
         const sheen = new THREE.LineBasicMaterial({ color: 0x8a4ad0, transparent: true, opacity: 0.9 });
         const edge = new THREE.LineLoop(lip, sheen); edge.frustumCulled = false;
         const bubble = new THREE.SphereGeometry(1, 7, 5), skin = new THREE.MeshBasicMaterial({ color: 0x1d0c33 });
-        const bubbles = Array.from({ length: 70 }, () => { const n = new THREE.Mesh(bubble, skin); n.userData = { a: Math.random() * 6.283, d: Math.sqrt(Math.random()), p: Math.random() * 6.283, s: 0.16 + Math.random() * 0.36 }; return n; });
+        const bubbles = Array.from({ length: this.thinned(70) }, () => { const n = new THREE.Mesh(bubble, skin); n.userData = { a: Math.random() * 6.283, d: Math.sqrt(Math.random()), p: Math.random() * 6.283, s: 0.16 + Math.random() * 0.36 }; return n; });
         const rim = new THREE.MeshBasicMaterial({ color: 0x4a1c80, transparent: true, opacity: 0.45, side: THREE.BackSide, depthWrite: false });
         for (const m of [black, sheen, skin, rim]) this.solid(m);
         g.add(disc, edge, ...bubbles);
@@ -1451,7 +1469,7 @@ const Runecraft = {
     },
     // a spray of sparks that rises, falls and dies
     embers(x, y, z, colour, count = 24, speed = 3.5, life = 0.7) {
-        if (!World3D?.scene) return;
+        if (!World3D?.scene || !(count = this.thinned(count))) return;
         const at = new Float32Array(count * 3), vel = new Float32Array(count * 3);
         for (let i = 0; i < count; i++) {
             at.set([x, y, z], i * 3);

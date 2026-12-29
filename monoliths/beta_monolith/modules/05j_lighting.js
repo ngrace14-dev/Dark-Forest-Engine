@@ -147,14 +147,18 @@ const Lighting = {
     },
 
     // models arrive over time, so new ones are given their shadows as they appear
+    // scenery: the things that only cast shadows if asked to; buildings and people always do
+    SCENERY: /^(street_|dressing_|hill_ferns|old_growth|redwood|highway_|far_detail_|capital_(torches|braziers|market))/,
+    scenery(n) { for (; n; n = n.parent) if (this.SCENERY.test(n.name)) return true; return false; },
     sweep() {
+        const items = Graphics.get().itemShadows;
         this.world.scene.traverse((n) => {
             if (!n.isMesh || n.userData.noShadowCast || n.userData.isPlanarShadowProxy) return;
             const m = Array.isArray(n.material) ? n.material[0] : n.material;
             if (!m || m.transparent || !(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
             if (!n.geometry.boundingSphere) n.geometry.computeBoundingSphere();
             const flat = n.name === 'capital_paving' || n.geometry.boundingSphere.radius > 200;
-            n.castShadow = !flat; n.receiveShadow = true;
+            n.castShadow = !flat && (items || !this.scenery(n)); n.receiveShadow = true;
         });
     },
 

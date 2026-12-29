@@ -3,10 +3,10 @@
 const Graphics = {
     KEY: 'dfe_graphics',
     PRESETS: {
-        lowest: { label: 'Lowest', scale: 0.6, shadows: 0, glow: false, view: 'near', sky: false, fps: 30, edges: false, grass: 1 },
-        low: { label: 'Low', scale: 0.85, shadows: 0, glow: false, view: 'mid', sky: false, fps: 0, edges: false, grass: 1 },
-        medium: { label: 'Medium', scale: 1, shadows: 1024, glow: false, view: 'far', sky: true, fps: 0, edges: true, grass: 2 },
-        high: { label: 'High', scale: 1.5, shadows: 2048, glow: true, view: 'all', sky: true, fps: 0, edges: true, grass: 3 }
+        lowest: { label: 'Lowest', scale: 0.6, shadows: 0, glow: false, view: 'near', sky: false, fps: 30, edges: false, grass: 1, clutter: 1, itemShadows: false, effects: 'cheap' },
+        low: { label: 'Low', scale: 0.85, shadows: 0, glow: false, view: 'mid', sky: false, fps: 0, edges: false, grass: 1, clutter: 1, itemShadows: false, effects: 'cheap' },
+        medium: { label: 'Medium', scale: 1, shadows: 1024, glow: false, view: 'far', sky: true, fps: 0, edges: true, grass: 2, clutter: 2, itemShadows: false, effects: 'full' },
+        high: { label: 'High', scale: 1.5, shadows: 2048, glow: true, view: 'all', sky: true, fps: 0, edges: true, grass: 3, clutter: 2, itemShadows: true, effects: 'full' }
     },
     VIEW: { near: 75, mid: 140, far: 260, all: Infinity },
     saved: null, world: null, sets: [], reach: Infinity, at: null, last: 0, hidden: new Set(), panel: null, shown: 0, frames: 0, since: 0,
@@ -16,7 +16,7 @@ const Graphics = {
         let kept = null;
         try { kept = JSON.parse(localStorage.getItem(this.KEY)); } catch (e) { /* private browsing */ }
         // phone screens are dense: at the desktop's lightest scale they look smeared
-        return (this.saved = { preset: 'lowest', ...this.PRESETS.lowest, ...(Touch.on ? { scale: 1 } : {}), ...(kept || {}) });
+        return (this.saved = { preset: 'lowest', ...this.PRESETS.lowest, ...(Touch.on ? { scale: 1 } : {}), ...(this.PRESETS[kept?.preset] || {}), ...(kept || {}) });
     },
     store() { try { localStorage.setItem(this.KEY, JSON.stringify(this.saved)); } catch (e) { /* kept for this visit only */ } },
     preset(name) { this.saved = { preset: name, ...this.PRESETS[name] }; this.store(); this.apply(); },
@@ -56,6 +56,9 @@ const Graphics = {
         }
         this.at = null;
         DistanceDetail.at = null;
+        // lay the forest floor again and hand out shadows again, to suit the new choice
+        if (typeof OldGrowth !== 'undefined') OldGrowth.origin = null;
+        if (typeof Lighting !== 'undefined') Lighting.nextSweep = 0;
         this.draw();
     },
 
@@ -87,6 +90,9 @@ const Graphics = {
         const sky = world.scene.getObjectByName('alaskan_night_sky_root');
         if (sky) sky.visible = g.sky;
 
+        const ferns = this.ferns || (this.ferns = world.scene.getObjectByName('hill_ferns'));
+        if (ferns) { ferns.userData.full ??= ferns.count; ferns.count = Math.round(ferns.userData.full * this.share()); }
+        for (const part of Object.values(world._wildflowers || {})) if (part?.isObject3D) part.visible = g.clutter > 0;
         const limit = this.VIEW[g.view] ?? Infinity;
         const seen = limit === Infinity ? Infinity : Math.min(limit, Math.max(45, this.visible(world) + 14));
         const reach = seen === Infinity ? limit : Math.ceil(seen / 10) * 10;
@@ -124,6 +130,9 @@ const Graphics = {
         }
     },
 
+    // how much of the loose greenery and stones is laid; anything you can bump into stays
+    share() { return [0, 0.35, 1][this.get().clutter] ?? 1; },
+
     // is it time to draw again? the simulation keeps running either way
     due() {
         const fps = this.get().fps, now = performance.now();
@@ -146,7 +155,7 @@ const Graphics = {
                 if (key === 'close') return this.toggle(false);
                 if (key === 'preset') this.preset(value);
                 else if (key === 'restart') location.reload();
-                else this.change(key, ['view'].includes(key) ? value : (value === 'true' ? true : value === 'false' ? false : Number(value)));
+                else this.change(key, ['view', 'effects'].includes(key) ? value : (value === 'true' ? true : value === 'false' ? false : Number(value)));
             });
             document.body.appendChild(this.panel);
         }
@@ -164,6 +173,9 @@ ${row('Shadows', 'shadows', [[0, 'Off'], [1024, 'Soft'], [2048, 'Fine']])}
 ${Lighting.glow ? row('Glow', 'glow', [[false, 'Off'], [true, 'On']]) : ''}
 ${row('View distance', 'view', [['near', 'Near'], ['mid', 'Middle'], ['far', 'Far'], ['all', 'Everything']])}
 ${row('Grass', 'grass', [[0, 'Off'], [1, 'Sparse'], [2, 'Medium'], [3, 'Lush']])}
+${row('Ferns, brush and flowers', 'clutter', [[0, 'Off'], [1, 'Some'], [2, 'All']])}
+${row('Scenery shadows (buildings and people keep theirs)', 'itemShadows', [[false, 'Off'], [true, 'On']])}
+${row('Magic effects', 'effects', [['off', 'Off'], ['cheap', 'Cheap'], ['full', 'Full']])}
 ${row('Night sky', 'sky', [[false, 'Off'], [true, 'On']])}
 ${row('Frame limit', 'fps', [[30, '30'], [60, '60'], [0, 'None']])}
 ${row('Smooth edges (after restart)', 'edges', [[false, 'Off'], [true, 'On']])}
