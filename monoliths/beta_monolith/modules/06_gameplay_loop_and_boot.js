@@ -359,15 +359,16 @@ function executeBetaStrikeHit(comboStep = 1) {
     if (typeof Leafborn !== 'undefined') {
         const ld1 = ensurePlayerLoadout();
         const hit = typeof ItemAndMagicCatalog !== 'undefined' && ld1 ? ItemAndMagicCatalog.computeWeaponDamage(ld1, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
-        if (Leafborn.strike(GameState.x, GameState.z, GameState.heading, Math.round(hit * Leafborn.power() * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+        if (Leafborn.strike(GameState.x, GameState.z, GameState.heading, Math.round(hit * Leafborn.power() * (typeof Runecraft !== 'undefined' ? Runecraft.might() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
     }
     if (typeof Wolves !== 'undefined') {
         const ld0 = ensurePlayerLoadout();
         const wd = typeof ItemAndMagicCatalog !== 'undefined' && ld0 ? ItemAndMagicCatalog.computeWeaponDamage(ld0, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
-        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
+        const might = typeof Runecraft !== 'undefined' ? Runecraft.might() : 1;
+        const w = Wolves.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * might * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))));
         if (w) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
-        if (typeof Bears !== 'undefined' && Bears.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
-        const sn = typeof Snakes !== 'undefined' ? Snakes.strike(GameState.x, GameState.z, GameState.heading, wd) : null;
+        if (typeof Bears !== 'undefined' && Bears.strike(GameState.x, GameState.z, GameState.heading, Math.round(wd * might * (typeof Leafborn !== 'undefined' ? Leafborn.power() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
+        const sn = typeof Snakes !== 'undefined' ? Snakes.strike(GameState.x, GameState.z, GameState.heading, wd * might) : null;
         if (sn) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1); return true; }
     }
     const dmgScale = comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1.0);
@@ -376,8 +377,9 @@ function executeBetaStrikeHit(comboStep = 1) {
     const baseWpnDmg = (typeof ItemAndMagicCatalog !== 'undefined' && ld)
         ? ItemAndMagicCatalog.computeWeaponDamage(ld, GameState.str || 12, mAtt)
         : 38;
-    const threatDmg = Math.round(baseWpnDmg * dmgScale);
-    const actorDmg = Math.round(baseWpnDmg * 0.9 * dmgScale);
+    const might = typeof Runecraft !== 'undefined' ? Runecraft.might() : 1;
+    const threatDmg = Math.round(baseWpnDmg * might * dmgScale);
+    const actorDmg = Math.round(baseWpnDmg * might * 0.9 * dmgScale);
     const floraDmg = Math.round(25 * dmgScale);
     const thHit = (typeof HostileThreatsSystem !== 'undefined') ? HostileThreatsSystem.strikeNearestThreat(GameState.x, GameState.z, threatDmg) : null;
     if (typeof CoopSessionManager !== 'undefined') {
@@ -905,7 +907,7 @@ function stepSimulation(dt) {
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
             // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
-            const spd = (sprint > 1 ? 6.6 : 3.6 * paceMult) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (GameState._crouched && !canSprint ? 0.55 : 1);
+            const spd = (sprint > 1 ? 6.6 : 3.6 * paceMult) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (typeof Runecraft !== 'undefined' ? Runecraft.haste() : 1) * (GameState._crouched && !canSprint ? 0.55 : 1);
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;

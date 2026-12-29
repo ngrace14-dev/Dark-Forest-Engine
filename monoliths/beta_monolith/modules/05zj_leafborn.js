@@ -45,6 +45,7 @@ const Leafborn = {
         this.hide(w.ctrl);
         this.heap(w);
         LeafHive.fell();
+        this.state().felled = (this.state().felled || 0) + 1;
         GameState.tallies += 40;
         Chronicle.note('slain', { name: w.name });
         BetaUI.toast('The Leafborn falls into a pile of leaves. +40 tallies.');
@@ -135,10 +136,11 @@ const Leafborn = {
         });
     },
 
-    change() {
-        if (!this.legend() || this.left > 0 || this.rest > 0 || GameState.down || GameState.dead) return false;
+    // `secs` is given by the Crow's full union, which opens the Mantle by array rather than by legend
+    change(secs) {
+        if (this.left > 0 || GameState.down || GameState.dead || (secs === undefined && (!this.legend() || this.rest > 0))) return false;
         if (!this.form) this.form = this.rig(true);
-        this.left = this.FORM_SECS;
+        this.left = secs || this.FORM_SECS;
         this.form.setVisible(true);
         this.form.triggerSlam(2.05);
         this.burstAt = 1.0;                 // the flock lands a second after it lifts

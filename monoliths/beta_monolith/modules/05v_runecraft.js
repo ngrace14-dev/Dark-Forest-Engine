@@ -29,6 +29,8 @@ const RuneArrays = {
         notrace: ['ᚱᛈᛁᛏᚨᚹᛖᛗ', 'leave no trace for the watch'], shown: ['ᚱᛊᛞᚨᚷᛏᛃᚹ', 'let it be seen for what it is'],
         fade: ['ᚾᛃᛞᛁᚠᛚᛇᚹ', 'let it fade from the edge inward'], bidding: ['ᚾᚦᛖᛊᚨᛁᛞᛏ', 'end it at my bidding'],
         away: ['ᛉᛗᛟᚾᛚᛖᛇᛟ', 'if it breaks, let it break away from me'],
+        // ring five: the covenant
+        kin: ['ᛖᚠᚨᛗᛜᛞᚱᛟᛉᚲ', 'as kin and not as master'], shared: ['ᚹᛁᛉᚾᛊᛒᚦᛖᛚᛗ', 'my breath and its breath as one'], feathers: ['ᚨᚷᛇᛞᛜᚱᚺᛏᚢᛈ', 'let it wear me as I wear it'], giveback: ['ᛟᚲᛗᚹᛁᛉᚠᛊᛖᚾ', 'and give me back to myself'],
         // ring five: the oath
         oath: ['ᚠᛏᛟᚷᚨᛗᛖᚹᛇᛉ', 'sworn only against what would kill'], exempt: ['ᚱᛏᛃᛞᛖᛈᛁᛜᛟᛚ', 'the stillness takes all but the caster'], measure: ['ᚾᚢᛃᚱᛁᛊᛚᛏᛖᚹ', 'a breath of stillness for a measure of blood'], whole: ['ᛉᛇᛗᛟᚨᚾᛞᛃᚷᛖ', 'and give time back unbroken']
     },
@@ -54,6 +56,15 @@ const RuneArrays = {
         sol: ['sun round heavy self', 'noon around burst focus', 'word circle spent earth', 'opensky shown fade away'],
         tether: ['dead within lasting mind', 'soul fallen serve focus', 'death throwlen breaths earth', 'parting shown bidding away'],
         muster: ['dead round lasting self', 'soul fallen serve focus', 'death circle breaths earth', 'heart shown bidding away'],
+        // the lightning enchantments, and the tide
+        rage: ['blood within heavy self', 'veins me might focus', 'word skin breaths earth'],
+        swift: ['blood within quick self', 'veins me might focus', 'word skin breaths earth'],
+        storm: ['blood above quick self', 'veins me might flesh', 'word skin breaths earth', 'heart shown bidding away'],
+        tide: ['dead round heavy self', 'patch around burn flesh', 'word circle waves earth', 'heart shown bidding away', 'oath exempt kin giveback'],
+        // 121: the Crow's covenant and the two unions
+        covenant: ['dead above lasting mind', 'soul fallen serve focus', 'word circle breaths earth', 'parting shown bidding away', 'kin shared whole giveback'],
+        wing: ['shade within quick self', 'veins me might focus', 'word skin breaths earth', 'heart shown fade away', 'feathers shared kin giveback'],
+        union: ['shade within heavy self', 'soul me might flesh', 'word skin spent earth', 'heart shown bidding away', 'feathers shared kin giveback'],
         // 121: the Champion's Code
         champion: ['law round still mind', 'hour around stop flesh', 'word circle breaths earth', 'heart shown bidding away', 'oath exempt measure whole']
     },
@@ -103,12 +114,19 @@ const Runecraft = {
         { id: 'blade', tier: 4, glyph: 'ᛃ', name: 'Jera · Blade Ring', cost: 36, cool: 10, colour: 0x9fd8ff, text: 'Spectral blades stand round one foe, then close.' },
         { id: 'hand', tier: 4, glyph: 'ᚷ', name: 'Gebo · Unseen Hand', cost: 34, cool: 9, colour: 0x9a6cff, text: 'Lift a foe, then hurl it into another, or slam it down.' },
         { id: 'dread', tier: 5, glyph: 'ᛈ', name: 'Perthro · Dread', cost: 38, cool: 18, colour: 0xa02040, text: 'The weak flee. The strong strike half as hard.' },
+        { id: 'rage', tier: 3, glyph: 'ᚠ', name: 'Fehu · Red Lightning', cost: 30, cool: 30, colour: 0xff2a2a, text: 'Lightning through the arms: your blows land half again as hard.' },
+        { id: 'swift', tier: 3, glyph: 'ᚹ', name: 'Wunjo · Blue Lightning', cost: 30, cool: 30, colour: 0x2a9dff, text: 'Lightning through the legs: you move and strike faster.' },
+        { id: 'storm', tier: 6, glyph: 'ᛗ', name: 'Mannaz · Violet Lightning', cost: 55, cool: 45, colour: 0xb13cff, text: 'Both at once, strength and speed.' },
         { id: 'ansuz', tier: 4, glyph: 'ᚨ', name: 'Ansuz · Shout', cost: 22, cool: 9, colour: 0xf0a838, text: 'A spoken rune that throws back whoever is in front of you.' },
         { id: 'veil', tier: 4, glyph: 'ᛚ', name: 'Lost Illusion · Veil', cost: 28, cool: 18, colour: 0x8a8a9a, text: 'No eye or ear finds you. Leaves no Story Density.' },
         { id: 'fold', tier: 5, glyph: 'ᚱ', name: 'Aethelian Spatial-Fold', cost: 24, cool: 5, colour: 0xe8782a, text: 'Step through shadow, cutting what you pass.' },
         { id: 'muster', tier: 5, glyph: 'ᛇ', name: 'Eihwaz · Shadow Muster', cost: 36, cool: 4, colour: 0x8a5cff, text: 'The fallen rise as your shadows and stay. Cast with none lying near to call them in or out.' },
         { id: 'sol', tier: 6, glyph: 'ᛊ', name: 'Photonic Containment', cost: 46, cool: 16, colour: 0xffd257, mythic: true, text: 'Sunlit Court light bursts outward.' },
         { id: 'tether', tier: 7, glyph: 'ᛟ', name: 'Anchor Tether · Echo', cost: 40, cool: 6, colour: 0x52b8ff, mythic: true, text: 'Bind the departing soul of the fallen to fight at your side.' },
+        { id: 'covenant', tier: 6, glyph: 'ᛖ', name: 'Ehwaz · Crow Covenant', cost: 50, cool: 40, colour: 0x6a6cff, mythic: true, text: 'Call the flock of your partner. Asks a fallen Leafborn.' },
+        { id: 'wing', tier: 7, glyph: 'ᛜ', name: 'Ingwaz · Half Union, the Black Wing', cost: 55, cool: 2, colour: 0x8a86ff, mythic: true, text: 'One black wing. Cast again to leap on it.' },
+        { id: 'union', tier: 8, glyph: 'ᛞ', name: 'Dagaz · Full Union, the Feather Leafborn', cost: 90, cool: 90, colour: 0xb0a8ff, mythic: true, text: 'Become the Leafborn in crow feathers. It leaves you spent.' },
+        { id: 'tide', tier: 8, glyph: 'ᛚ', name: 'Laguz · The Black Tide', cost: 150, cool: 180, colour: 0x5a2a8a, mythic: true, text: 'A consuming black tide: it holds whatever it reaches and melts it away. An army of one.' },
         { id: 'champion', tier: 8, glyph: 'ᛏ', name: "The Champion's Code", cost: 90, cool: 90, colour: 0x7fd0ff, mythic: true, text: 'Still the world for a few breaths. It costs blood.' }
     ],
     // bindrunes: two carved runes on one stave. Cast Binder tier or above.
@@ -374,6 +392,10 @@ const Runecraft = {
         if (Vitals.out() || !r) return false;
         if (!this.knows(id)) { BetaUI.toast(s.learned.length ? `No rune scholar has taught you ${r.name}.` : 'You know no runes. Find a rune scholar in the square.'); return false; }
         if ((this.cool[id] || 0) > 0) return false;
+        if (this.union > 0 && id !== 'wing') { BetaUI.toast('The Crow has your hands. No other rune will take.'); return false; }
+        if (id === 'wing' && (this.winged > 0 || this.union > 0)) return this.leap();
+        const barred = this.barred(id);
+        if (barred) { BetaUI.toast(barred); return false; }
         // nothing to bind (or no room): the same rune calls the army out of your shadow, or back into it, for free
         if (id === 'muster' && (!this.fallen().length || this.army().length >= this.armyCap())) return this.call();
         const bind = s.bindWith && s.tier >= 4 && s.bindWith !== id ? this.bindKey(id, s.bindWith) : null;
@@ -399,7 +421,7 @@ const Runecraft = {
         // one lesson per cast, waiting on the result
         const fought = this.foes(GameState.x, GameState.z, 22).length > 0;
         this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1 + this.CAREER_BONUS : 1), until: performance.now() + 4000 };
-        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether', 'muster', 'cage', 'dread'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
+        const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether', 'muster', 'cage', 'dread', 'covenant', 'union', 'rage', 'swift', 'storm'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
         const x = GameState.x, z = GameState.z, p = this.power(id);
         // a misfired throw goes wide; anything else turns back on whoever wrote it
         const thrown = !bind && ['kenaz', 'thurisaz', 'ansuz', 'hagalaz', 'volley'].includes(id);
@@ -418,6 +440,8 @@ const Runecraft = {
                 BetaUI.toast('Misfire! The working turns back on you.');
                 this.ring(x, z, 0x551010, 3, 0.7);
                 Vitals.hurt(Math.round(3 + risk.size / 12), false, 'a misfired array');
+                // a botched union still takes hold, and for a few breaths the Crow does the walking
+                if (id === 'union') { this.takeForm(); this.wild = 4; BetaUI.toast('The union takes wrongly. The Crow is in control!'); }
                 return true;
             }
         }
@@ -436,6 +460,11 @@ const Runecraft = {
         else if (id === 'sol') { this.ring(x, z, r.colour, 11, 0.9); this.pillar(x, z, r.colour); for (const f of this.foes(x, z, 11)) this.harm(f, 70 * p); }
         else if (id === 'tether') { if (!this.raise()) { s.focus += cost; s.casts -= 1; this.cool[id] = 0.5; BetaUI.toast('No fallen soul near enough to bind.'); return false; } }
         else if (id === 'muster') this.muster();
+        else if (id === 'rage' || id === 'swift' || id === 'storm') this.enchant(id, r.colour);
+        else if (id === 'tide') this.blackTide(x, z);
+        else if (id === 'covenant') this.covenant();
+        else if (id === 'wing') { this.winged = 25 + 5 * this.level(id); this.miasma(x, z, 30); BetaUI.toast('One black wing opens. Cast again to leap.'); }
+        else if (id === 'union') this.takeForm();
         else if (id === 'volley') this.volley(x, z, h, r.colour, 12 * p);
         else if (id === 'cage') this.cage(x, z, h, r.colour, 9 * p);
         else if (id === 'blade') this.bladeRing(x, z, h, r.colour, 62 * p);
@@ -752,7 +781,7 @@ const Runecraft = {
     },
     shadowShapes() {
         if (this.shapes) return this.shapes;
-        return (this.shapes = {
+        const shapes = (this.shapes = {
             skin: new THREE.MeshBasicMaterial({ color: 0x150b2e }),
             edge: new THREE.MeshBasicMaterial({ color: 0x7a4cff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.BackSide }),
             glow: new THREE.MeshBasicMaterial({ color: 0xc9a8ff }),
@@ -762,6 +791,8 @@ const Runecraft = {
             body: new THREE.CapsuleGeometry(0.27, 0.7, 3, 8).rotateX(Math.PI / 2), snout: new THREE.ConeGeometry(0.13, 0.36, 6).rotateX(Math.PI / 2),
             ear: new THREE.ConeGeometry(0.06, 0.18, 4)
         });
+        for (const m of [shapes.skin, shapes.edge, shapes.glow]) this.solid(m);
+        return shapes;
     },
     shadowBody(kind) {
         const S = this.shadowShapes(), g = new THREE.Group(), legs = [];
@@ -846,6 +877,257 @@ const Runecraft = {
         });
     },
 
+    // ---------- the Crow: covenant, half union, full union ----------
+    // The bond grows by fighting beside your partner; each union asks more of it.
+    BOND: { wing: 30, union: 100 },
+    union: 0, winged: 0, wild: 0, leapT: 0, flock: null,
+    bond() { return this.s().bond || 0; },
+    barred(id) {
+        if (id === 'covenant' && !(GameState.leafborn?.felled > 0)) return 'The Crow will not come. Fell a Leafborn first.';
+        if (id === 'tide' && this.skill() < 120) return `The tide would take you too. Runic Casting ${Math.floor(this.skill())} of 120.`;
+        const need = this.BOND[id];
+        return need && this.bond() < need ? `Your bond with the Crow is ${Math.floor(this.bond())} of ${need}. Fight beside its flock.` : null;
+    },
+    deepen(n) {
+        const s = this.s(), was = s.bond || 0;
+        s.bond = was + n;
+        for (const [id, need] of Object.entries(this.BOND)) if (was < need && s.bond >= need) BetaUI.toast(`The bond holds. The Crow will grant ${id === 'wing' ? 'its wing' : 'full union'}.`);
+    },
+    covenant() {
+        if (!World3D?.scene) return;
+        this.endFlock();
+        const crows = Array.from({ length: 7 }, (_, i) => {
+            const mesh = World3D.makeCrow(); mesh.scale.setScalar(1.5); mesh.position.set(GameState.x, 6, GameState.z); World3D.scene.add(mesh);
+            return { mesh, a: i / 7 * Math.PI * 2, cd: 0.8 + i * 0.3, dive: null };
+        });
+        this.flock = { left: 20 + 3 * this.level('covenant'), crows };
+        this.miasma(GameState.x, GameState.z, 40);
+        BetaUI.toast('Your partner answers, and brings its flock.');
+    },
+    endFlock() { for (const c of this.flock?.crows || []) World3D.scene.remove(c.mesh); this.flock = null; },
+    stepFlock(dt) {
+        const F = this.flock;
+        if (!F) return;
+        if ((F.left -= dt) <= 0 || GameState.down || GameState.dead) { this.endFlock(); return; }
+        const gx = GameState.x, gz = GameState.z, gy = World3D.sampleGroundHeight?.(gx, gz) || 0;
+        const foes = this.foes(gx, gz, 16);
+        F.crows.forEach((c, i) => {
+            const m = c.mesh;
+            c.a += dt * 1.8; c.cd -= dt;
+            if (!c.dive && c.cd <= 0 && foes.length) c.dive = foes[i % foes.length];
+            if (c.dive?.e.isKO) c.dive = null;
+            const e = c.dive?.e;
+            const tx = e ? e.x : gx + Math.cos(c.a) * (2 + i % 3), tz = e ? e.z : gz + Math.sin(c.a) * (2 + i % 3);
+            const ty = e ? (World3D.sampleGroundHeight?.(e.x, e.z) || 0) + 1.5 : gy + 2.6 + Math.sin(c.a * 2 + i) * 0.4;
+            const dx = tx - m.position.x, dy = ty - m.position.y, dz = tz - m.position.z, d = Math.hypot(dx, dy, dz) || 1, step = Math.min(d, (e ? 14 : 9) * dt);
+            m.position.x += dx / d * step; m.position.y += dy / d * step; m.position.z += dz / d * step;
+            m.rotation.y = Math.atan2(dx, dz);
+            m.userData.wings?.forEach((w, k) => { w.rotation.z = Math.sin(c.a * 9 + i) * 0.7 * (k ? -1 : 1); });
+            if (e && d < 0.7) {
+                this.echoing = true; this.harm(c.dive, 6 * (1 + this.skill() / 200)); this.echoing = false;
+                // wings in the eyes: it cannot strike for a moment
+                e.atkCooldown = Math.max(e.atkCooldown || 0, 1.2);
+                this.deepen(e.isKO ? 6 : 1);
+                c.dive = null; c.cd = 1.4 + Math.random();
+            }
+        });
+    },
+    wingShape() {
+        const g = new THREE.Group(), skin = new THREE.MeshBasicMaterial({ color: 0x0c0a18, side: THREE.DoubleSide }), rim = new THREE.LineBasicMaterial({ color: 0x8f86ff, transparent: true, opacity: 0.8 });
+        this.solid(skin); this.solid(rim);
+        const quill = new THREE.Shape(); quill.moveTo(0, 0); quill.quadraticCurveTo(-0.14, -0.4, 0, -1); quill.quadraticCurveTo(0.1, -0.4, 0, 0);
+        const geo = new THREE.ShapeGeometry(quill, 5), edge = new THREE.EdgesGeometry(geo);
+        // an arched arm with flight feathers hanging from it, longer toward the tip
+        for (let i = 0; i < 11; i++) {
+            const t = i / 10, f = new THREE.Mesh(geo, skin);
+            f.add(new THREE.LineSegments(edge, rim));
+            f.position.set(-0.15 - t * 1.7, Math.sin(t * 2.4) * 0.55, -0.02 * i);
+            f.rotation.z = -0.25 - t * 0.9; f.scale.set(1, 0.6 + t * 0.85, 1);
+            g.add(f);
+        }
+        return g;
+    },
+    leap() {
+        if (this.leapT > 0 || (this.cool.wing || 0) > 0) return false;
+        this.cool.wing = 1.6; this.leapT = 0.8; this.leapH = GameState.heading;
+        World3D?.playerKinematics?.triggerJump?.();
+        this.miasma(GameState.x, GameState.z, 22);
+        return true;
+    },
+    move(dx, dz) {
+        const pos = { x: GameState.x + dx, y: GameState._lastWorldY ?? 0, z: GameState.z + dz };
+        World3D.resolveSolidCollisions?.(pos, null, 0.45);
+        GameState.x = pos.x; GameState.z = pos.z;
+        const k = World3D.playerKinematics?.state?.pos; if (k) { k.x = pos.x; k.z = pos.z; }
+    },
+    takeForm() {
+        const secs = 30 + 4 * this.level('union');
+        if (typeof Leafborn === 'undefined' || !Leafborn.change(secs)) return;
+        this.union = secs; this.miasma(GameState.x, GameState.z, 50);
+    },
+    stepCrow(dt) {
+        this.stepFlock(dt);
+        if (this.leapT > 0) { this.leapT -= dt; this.move(Math.sin(this.leapH) * 12 * dt, Math.cos(this.leapH) * 12 * dt); }
+        if (this.wild > 0) {
+            this.wild -= dt;
+            const f = this.foes(GameState.x, GameState.z, 20)[0], h = f ? Math.atan2(f.e.x - GameState.x, f.e.z - GameState.z) : GameState.heading + Math.sin(this.wild * 5);
+            GameState.heading = h;
+            if (!f || Math.hypot(f.e.x - GameState.x, f.e.z - GameState.z) > 1.8) this.move(Math.sin(h) * 5 * dt, Math.cos(h) * 5 * dt);
+        }
+        if (this.union > 0) {
+            this.union = Leafborn.left > 0 ? Leafborn.left : 0;
+            if (!this.union) { this.wild = 0; this.s().focus = 0; GameState.stamina = 0; BetaUI.toast('The feathers fall away. You are spent.'); }
+        }
+        this.winged = Math.max(0, this.winged - dt);
+        // one wing for the half union, both for the full
+        const wings = this.union > 0 ? 2 : this.winged > 0 ? 1 : 0;
+        if (this.wing3d && this.wing3d.userData.n !== wings) { World3D.scene.remove(this.wing3d); this.wing3d = null; }
+        if (wings && !this.wing3d && World3D?.scene) {
+            const g = this.wing3d = new THREE.Group(); g.userData.n = wings;
+            g.add(this.wingShape());
+            if (wings === 2) { const other = this.wingShape(); other.scale.x = -1; g.add(other); g.scale.setScalar(1.35); }
+            World3D.scene.add(g);
+        }
+    },
+
+    // ---------- lightning in the body: red for strength, blue for speed, violet for both ----------
+    charge: null,
+    might() { return this.charge && this.charge.kind !== 'swift' ? 1.5 : 1; },
+    haste() { return this.charge && this.charge.kind !== 'rage' ? 1.4 : 1; },
+    enchant(kind, colour) {
+        this.discharge();
+        if (!World3D?.scene) return;
+        const g = new THREE.Group(), mat = this.mat(colour, 0.95), core = this.mat(0xffffff, 0.9), bit = new THREE.BoxGeometry(1, 1, 1);
+        // six arcs of five short lengths each, thrown afresh many times a second
+        for (let i = 0; i < 30; i++) { const n = new THREE.Mesh(bit, mat); if (i % 5 === 0) n.add(new THREE.Mesh(bit, core)).children[0].scale.set(0.22, 0.22, 1.02); g.add(n); }
+        const glow = new THREE.Mesh(new THREE.RingGeometry(0.35, 1.05, 32), this.mat(colour, 0.35));
+        glow.rotation.x = -Math.PI / 2; glow.position.y = 0.14; g.add(glow);
+        World3D.scene.add(g);
+        this.charge = { kind, left: 20 + 3 * this.level(kind), mesh: g, mat, core, bit, glow, t: 0 };
+    },
+    discharge() {
+        const c = this.charge;
+        if (!c) return;
+        World3D.scene.remove(c.mesh); c.mat.dispose(); c.core.dispose(); c.bit.dispose(); c.glow.geometry.dispose(); c.glow.material.dispose();
+        this.charge = null;
+        const k = World3D?.playerKinematics?.state; if (k) k.timeScale = 1;
+    },
+    stepCharge(dt) {
+        const c = this.charge;
+        if (!c) return;
+        if ((c.left -= dt) <= 0 || GameState.down || GameState.dead) { this.discharge(); return; }
+        const k = World3D?.playerKinematics?.state; if (k) k.timeScale = this.haste() > 1 ? 1.25 : 1;
+        c.mesh.position.set(GameState.x, World3D.playerMesh?.position.y || World3D.sampleGroundHeight?.(GameState.x, GameState.z) || 0, GameState.z);
+        c.glow.material.opacity = 0.28 + Math.random() * 0.2;
+        if ((c.t -= dt) > 0) return;
+        c.t = 0.07;
+        const a = new THREE.Vector3(), b = new THREE.Vector3();
+        for (let arc = 0; arc < 6; arc++) {
+            // red keeps to the arms and chest, blue to the legs, violet goes everywhere
+            const low = c.kind === 'rage' ? 0.9 : 0.1, span = c.kind === 'swift' ? 0.9 : c.kind === 'rage' ? 0.9 : 1.7;
+            let ang = Math.random() * 6.283, y = low + Math.random() * span;
+            a.set(Math.cos(ang) * 0.34, y, Math.sin(ang) * 0.34);
+            for (let s = 0; s < 5; s++) {
+                ang += (Math.random() - 0.5) * 1.6; y += (Math.random() - 0.45) * 0.34;
+                const r = 0.25 + Math.random() * 0.3;
+                b.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+                const n = c.mesh.children[arc * 5 + s];
+                n.position.copy(a).add(b).multiplyScalar(0.5);
+                n.scale.set(0.055, 0.055, a.distanceTo(b));
+                n.lookAt(b.x + c.mesh.position.x, b.y + c.mesh.position.y, b.z + c.mesh.position.z);
+                a.copy(b);
+            }
+        }
+    },
+
+    // ---------- the Black Tide: an army of one ----------
+    // It spreads from where it was called, holds whatever it reaches and melts it away. Nothing it takes can rise or be
+    // bound. The caster, their shadows and townsfolk are not touched.
+    TIDE: { radius: 14, spread: 4, lasts: 10 },
+    tideFx: null, tideHeld: [],
+    blackTide(x, z) {
+        if (!World3D?.scene) return;
+        this.endTide();
+        const SEG = 72, RINGS = 7, g = new THREE.Group(), pos = new Float32Array((1 + SEG * RINGS) * 3), idx = [];
+        for (let i = 0; i < SEG; i++) idx.push(0, 1 + (i + 1) % SEG, 1 + i);
+        for (let r = 0; r < RINGS - 1; r++) for (let i = 0; i < SEG; i++) {
+            const a = 1 + r * SEG + i, b = 1 + r * SEG + (i + 1) % SEG, c = a + SEG, d = b + SEG;
+            idx.push(a, d, c, a, b, d);
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(idx);
+        const black = new THREE.MeshBasicMaterial({ color: 0x030106, transparent: true, opacity: 0.97, side: THREE.DoubleSide, depthWrite: false });
+        const disc = new THREE.Mesh(geo, black); disc.frustumCulled = false;
+        const lip = new THREE.BufferGeometry(); lip.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SEG * 3), 3));
+        const sheen = new THREE.LineBasicMaterial({ color: 0x8a4ad0, transparent: true, opacity: 0.9 });
+        const edge = new THREE.LineLoop(lip, sheen); edge.frustumCulled = false;
+        const bubble = new THREE.SphereGeometry(1, 7, 5), skin = new THREE.MeshBasicMaterial({ color: 0x1d0c33 });
+        const bubbles = Array.from({ length: 70 }, () => { const n = new THREE.Mesh(bubble, skin); n.userData = { a: Math.random() * 6.283, d: Math.sqrt(Math.random()), p: Math.random() * 6.283, s: 0.16 + Math.random() * 0.36 }; return n; });
+        const rim = new THREE.MeshBasicMaterial({ color: 0x4a1c80, transparent: true, opacity: 0.45, side: THREE.BackSide, depthWrite: false });
+        for (const m of [black, sheen, skin, rim]) this.solid(m);
+        g.add(disc, edge, ...bubbles);
+        World3D.scene.add(g);
+        this.tideFx = { x, z, t: 0, g, geo, lip, black, sheen, bubble, skin, rim, bubbles, SEG, RINGS, extra: [rim] };
+        this.tideHeld = [];
+        BetaUI.toast('The black tide rises.');
+    },
+    endTide() {
+        const T = this.tideFx;
+        if (!T) return;
+        World3D.scene.remove(T.g);
+        for (const d of [T.geo, T.lip, T.black, T.sheen, T.bubble, T.skin, ...T.extra]) d.dispose();
+        this.tideFx = null; this.tideHeld = [];
+    },
+    stepTide(dt) {
+        const T = this.tideFx;
+        if (!T) return;
+        const { radius, spread, lasts } = this.TIDE;
+        T.t += dt;
+        if (T.t > lasts) { this.endTide(); return; }
+        const ebb = Math.min(1, (lasts - T.t) / 2), R = radius * (1 - (1 - Math.min(1, T.t / spread)) ** 2) * (0.35 + 0.65 * ebb);
+        const ground = (x, z) => (World3D.sampleGroundHeight?.(x, z) || 0);
+        const lap = (a) => 1 + 0.09 * Math.sin(a * 5 + T.t * 2.1) + 0.06 * Math.sin(a * 11 - T.t * 3.4) + 0.05 * Math.sin(a * 3 + T.t);
+        const P = T.geo.attributes.position, L = T.lip.attributes.position;
+        P.setXYZ(0, T.x, ground(T.x, T.z) + 0.2, T.z);
+        for (let r = 0; r < T.RINGS; r++) for (let i = 0; i < T.SEG; i++) {
+            const a = i / T.SEG * Math.PI * 2, f = (r + 1) / T.RINGS, d = R * f * (1 + (lap(a) - 1) * f);
+            const px = T.x + Math.cos(a) * d, pz = T.z + Math.sin(a) * d;
+            const y = ground(px, pz) + 0.16 + 0.07 * Math.sin(d * 1.9 - T.t * 4) * f;
+            P.setXYZ(1 + r * T.SEG + i, px, y, pz);
+            if (r === T.RINGS - 1) L.setXYZ(i, px, y + 0.03, pz);
+        }
+        P.needsUpdate = true; L.needsUpdate = true;
+        T.black.opacity = 0.97 * ebb; T.sheen.opacity = 0.9 * ebb;
+        for (const n of T.bubbles) {
+            const u = n.userData, d = u.d * R, px = T.x + Math.cos(u.a) * d, pz = T.z + Math.sin(u.a) * d, swell = Math.max(0, Math.sin(T.t * 2.6 + u.p));
+            n.position.set(px, ground(px, pz) + 0.14, pz); n.scale.set(u.s * (0.6 + swell), u.s * swell * ebb, u.s * (0.6 + swell));
+        }
+        // whatever it touches is caught
+        for (const f of this.foes(T.x, T.z, R)) if (!this.tideHeld.some((c) => c.f.e === f.e)) {
+            const e = f.e, kind = f.threat ? 'threat' : f.wolf ? 'wolf' : f.bear ? 'bear' : f.snake ? 'snake' : f.leaf ? 'leaf' : 'actor';
+            const c = { f, x: e.x, z: e.z, gy: ground(e.x, e.z), sunk: 0, bite: 0, mesh: typeof FXDirector !== 'undefined' ? FXDirector.meshOf({ e, kind }) : null, arms: new THREE.Group() };
+            // tongues of it climb the body
+            const arm = new THREE.ConeGeometry(0.22, 2.1, 6).translate(0, 1.05, 0); T.extra.push(arm);
+            for (let k = 0; k < 5; k++) { const n = new THREE.Mesh(arm, T.black); const a = k / 5 * Math.PI * 2; n.position.set(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6); n.rotation.set(-Math.sin(a) * 0.42, 0, Math.cos(a) * 0.42); n.add(new THREE.Mesh(arm, T.rim)).children[0].scale.set(1.25, 1.02, 1.25); c.arms.add(n); }
+            c.arms.position.set(e.x, c.gy, e.z); T.g.add(c.arms);
+            this.tideHeld.push(c);
+        }
+        this.tideHeld = this.tideHeld.filter((c) => {
+            const e = c.f.e;
+            c.arms.scale.y = Math.min(1, (c.arms.scale.y > 0.99 ? 1 : c.arms.scale.y * 0.5) + dt * 2);
+            if (e.isKO) { T.g.remove(c.arms); return false; }
+            e.x = c.x; e.z = c.z; e.atkCooldown = Math.max(e.atkCooldown || 0, 1);
+            c.sunk = Math.min(1.1, c.sunk + dt * 0.4); c.bite -= dt;
+            if (c.bite <= 0) {
+                c.bite = 0.4;
+                this.echoing = true; this.harm(c.f, 15 + (e.maxHp || e.hp || 100) * 0.08); this.echoing = false;
+                this.miasma(e.x, e.z, 3);
+                // melted: it does not get up, and there is nothing left to bind
+                if (e.isKO) { e.echoReady = 0; if (e.kind === 'WENDIGO') e.burned = true; }
+            }
+            return true;
+        });
+    },
+
     // ---------- the middle arrays: each one takes hold of a fight in one way ----------
     // the nearest foe ahead of the caster, else the nearest at all
     ahead(x, z, h, radius = 18) {
@@ -926,6 +1208,14 @@ const Runecraft = {
     },
     // the world sets each model back on the ground every frame, so a held foe is raised again just before drawing
     pose() {
+        // foes caught in the tide sink into it
+        for (const c of this.tideHeld || []) if (c.mesh) c.mesh.position.y = c.gy + 0.14 - c.sunk;
+        const w = this.wing3d, body = World3D?.playerKinematics?.state?.glbTarget?.root;
+        if (w && body) {
+            const h = GameState.heading, beat = Math.sin(performance.now() / 260) * 0.12;
+            w.position.set(body.position.x - Math.sin(h) * 0.22, body.position.y + (this.union > 0 ? 1.9 : 1.45), body.position.z - Math.cos(h) * 0.22);
+            w.rotation.set(0, h, -beat - (this.leapT > 0 ? 0.35 : 0));
+        }
         const l = this.lifted;
         if (l) l.mesh.position.set(l.e.x, l.y, l.e.z);
     },
@@ -963,7 +1253,9 @@ const Runecraft = {
     },
 
     // ---------- effects ----------
-    mat(colour, opacity = 0.9) { return new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); },
+    mat(colour, opacity = 0.9) { return this.solid(new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); },
+    // effects opt out of the fade that thins whatever stands between the camera and the player
+    solid(m) { m.userData.seeThrough = false; return m; },
     add(mesh, life, tick) { World3D.scene.add(mesh); this.fx.push({ mesh, life, max: life, tick }); return mesh; },
     STROKES: {
         'ᚲ': [[[1, -1], [-1, 0], [1, 1]]],
@@ -1091,6 +1383,9 @@ const Runecraft = {
         this.stepEchoes(dt);
         this.stepArmy(dt);
         this.stepDread(dt);
+        this.stepCrow(dt);
+        this.stepCharge(dt);
+        this.stepTide(dt);
         this.fx = this.fx.filter((f) => {
             f.life -= dt;
             if (f.life > 0) f.tick(f, 1 - f.life / f.max, dt);
