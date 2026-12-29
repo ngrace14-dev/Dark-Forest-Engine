@@ -378,16 +378,14 @@ Object.assign(Opening, {
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const pos = [], col = [], root = new THREE.Color(0x7a6426), stem = new THREE.Color(0xd2ab48), ear = new THREE.Color(0xffdc7a);
         const tri = (...corners) => { for (const [x, y, z, c] of corners) { pos.push(x, y, z); col.push(c.r, c.g, c.b); } };
-        for (let i = 0; i < 11; i++) {
-            const a = rnd() * 6.28, x = (rnd() - 0.5) * 0.55, z = (rnd() - 0.5) * 0.55, h = 0.8 + rnd() * 0.45;
+        for (let i = 0; i < 10; i++) {
+            const a = rnd() * 6.28, x = (rnd() - 0.5) * 1.05, z = (rnd() - 0.5) * 1.05, h = 0.8 + rnd() * 0.45;
             const lx = Math.cos(a) * 0.2 * rnd(), lz = Math.sin(a) * 0.2 * rnd(), tx = x + lx, tz = z + lz;
-            const wx = -Math.sin(a) * 0.036, wz = Math.cos(a) * 0.036;
+            const wx = -Math.sin(a) * 0.046, wz = Math.cos(a) * 0.046;
             tri([x - wx, 0, z - wz, root], [x + wx, 0, z + wz, root], [tx, h, tz, stem]);
-            for (const [ex, ez] of [[wx * 2.2, wz * 2.2], [wz * 2.2, -wx * 2.2]]) {
-                const top = [tx + lx * 0.35, h + 0.26, tz + lz * 0.35, ear], foot = [tx, h - 0.03, tz, stem];
-                tri(foot, [tx + ex, h + 0.08, tz + ez, ear], top);
-                tri(foot, top, [tx - ex, h + 0.08, tz - ez, ear]);
-            }
+            const top = [tx + lx * 0.35, h + 0.26, tz + lz * 0.35, ear], foot = [tx, h - 0.03, tz, stem];
+            tri(foot, [tx + wx * 2.4, h + 0.08, tz + wz * 2.4, ear], top);
+            tri(foot, top, [tx - wx * 2.4, h + 0.08, tz - wz * 2.4, ear]);
         }
         for (let i = 0; i < 5; i++) {
             const a = rnd() * 6.28, dx = Math.cos(a), dz = Math.sin(a), h = 0.3 + rnd() * 0.35;
@@ -403,48 +401,64 @@ Object.assign(Opening, {
     },
 
     buildWheat() {
-        const tuft = this.wheatTuft(), wind = { value: 0 };
+        const tuft = this.wheatTuft(), wind = { value: 0 }, you = { value: new THREE.Vector3() };
         const straw = this.mat(0xffffff, { vertexColors: true, side: THREE.DoubleSide, emissive: 0x4a370c });
         straw.customProgramCacheKey = () => 'wheat';
         straw.onBeforeCompile = (shader) => {
             shader.uniforms.uWind = wind;
+            shader.uniforms.uYou = you;
             // the heads lean together in slow waves across the field
-            shader.vertexShader = 'uniform float uWind;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            shader.vertexShader = 'uniform float uWind; uniform vec3 uYou;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
                 vec3 at = instanceMatrix[3].xyz;
-                transformed.x += sin(uWind * 1.7 + at.x * 0.35 + at.z * 0.22) * 0.13 * position.y * position.y;`);
+                transformed.x += sin(uWind * 1.7 + at.x * 0.35 + at.z * 0.22) * 0.13 * position.y * position.y;
+                // the stalks bend away from whoever is wading through them
+                vec3 here = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+                vec2 away = here.xz - uYou.xz;
+                float near = (1.0 - smoothstep(0.35, 1.5, length(away))) * step(0.05, position.y);
+                vec2 shove = normalize(away + 1e-4) * near * 0.7;
+                transformed += (vec3(shove.x, -near * position.y * 0.45, shove.y) * mat3(instanceMatrix)) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);`);
         };
-        let seed = 7, placed = 0;
+        let seed = 7;
         const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const patches = new Map(), dummy = new THREE.Object3D();
-        while (placed < 4200) {
-            const s = 355 + rnd() * 92, t = (rnd() - 0.5) * 80;
-            if (Math.abs(t) < 1.5) continue;                     // the track through
-            const p = this.at(s, t), key = `${Math.floor((s - 355) / 18.5)}:${Math.floor((t + 40) / 16)}`;
+        for (let gs = 355; gs < 447; gs += 1.08) for (let gt = -40; gt < 40; gt += 1.08) {
+            const at = gs + rnd() * 0.85, t = gt + rnd() * 0.85, p = this.at(at, t);
+            const key = `${Math.floor((at - 355) / 18.5)}:${Math.floor((t + 40) / 16)}`;
             dummy.position.set(p.x, this.ground(p.x, p.z), p.z);
             dummy.rotation.set(0, rnd() * 6.3, 0);
-            dummy.scale.setScalar(0.85 + rnd() * 0.45);
+            dummy.scale.setScalar(0.8 + rnd() * 0.3);
             dummy.updateMatrix();
             if (!patches.has(key)) patches.set(key, []);
-            patches.get(key).push(dummy.matrix.clone());
-            placed++;
+            // dealt into the list in no order, so thinning it thins the whole patch evenly
+            const list = patches.get(key);
+            list.splice(Math.floor(rnd() * (list.length + 1)), 0, dummy.matrix.clone());
         }
+        // straw underfoot, so the field reads as one crop even where it is thinned
+        const bed = this.paint('straw', 256, (g, n, roll) => {
+            g.fillStyle = '#5c4a1e'; g.fillRect(0, 0, n, n);
+            for (let i = 0; i < 1500; i++) { const x = roll() * n, y = roll() * n; g.strokeStyle = ['#7d6529', '#998038', '#43361a'][i % 3]; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (roll() - 0.5) * 18, y + (roll() - 0.5) * 18); g.stroke(); }
+        });
+        // draped over the ground point by point: the land rolls out here
+        const floor = new THREE.PlaneGeometry(80, 93, 60, 70), P = floor.attributes.position, uv = floor.attributes.uv;
+        for (let i = 0; i < P.count; i++) {
+            const t = P.getX(i), p = this.at(401 + P.getY(i), t);
+            P.setXYZ(i, p.x, this.ground(p.x, p.z) + 0.09, p.z);
+            uv.setXY(i, uv.getX(i) * 20, uv.getY(i) * 23);
+        }
+        floor.computeVertexNormals();
+        if (floor.attributes.normal.getY(0) < 0) { floor.index.array.reverse(); floor.computeVertexNormals(); }
+        const ground = new THREE.Mesh(floor, this.mat(0xffffff, { map: bed }));
+        ground.receiveShadow = true;
+        this.group.add(ground);
         const share = [0.45, 0.7, 1][Graphics.get().clutter] ?? 1;   // the field is thinned with the other greenery
         for (const list of patches.values()) {
             const field = new THREE.InstancedMesh(tuft, straw, list.length);
             list.forEach((m, i) => field.setMatrixAt(i, m));
             field.computeBoundingSphere();
             field.count = Math.round(list.length * share);
-            field.onBeforeRender = () => { wind.value = this.t; };
+            field.onBeforeRender = () => { wind.value = this.t; you.value.set(GameState.x, 0, GameState.z); };
             this.group.add(field);
         }
-        // a split-rail fence either side of the track, broken here and there
-        const K = this.weld(), timber = this.skin('bark', { color: 0xb8a890 });
-        const y = this.ground(this.at(400).x, this.at(400).z);
-        for (let at = 358; at < 444; at += 3.2) for (const t of [-1.9, 1.9]) {
-            K.box(timber, t, 0, at, 0.16, 1.05 + rnd() * 0.2, 0.16, 1);
-            if (rnd() < 0.82) for (const h of [0.45, 0.85]) if (rnd() < 0.9) K.add(timber, new THREE.BoxGeometry(0.09, 0.11, 3.2), t, h + (rnd() - 0.5) * 0.08, at + 1.6, (rnd() - 0.5) * 0.04, 0, 0, 1);
-        }
-        K.finish(y);
         // the edge of the Capital's barrier
         const glow = new THREE.MeshBasicMaterial({ color: 0xd9360c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
         const mid = Math.atan2(this.U.x, this.U.z);
