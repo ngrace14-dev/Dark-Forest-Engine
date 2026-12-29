@@ -132,7 +132,18 @@ const Runecraft = {
     rune(id) { return this.RUNES.find((r) => r.id === id); },
     known() { return this.RUNES.filter((r) => r.tier <= this.s().tier); },
     level(id) { return this.s().levels[id] || 0; },
-    power(id) { return (1 + this.level(id) * 0.3) * (GameState.foundationFireTimer > 0 ? 2 : 1) * (1 + this.skill() / 400); },
+    power(id) { return (1 + this.level(id) * 0.3) * (GameState.foundationFireTimer > 0 ? 2 : 1) * (1 + this.skill() / 400) * this.risk(id).strength; },
+
+    // ---------- an unpractised hand ----------
+    // Each size of array has the skill at which it is steady. Short of that it can break (nothing happens, half the
+    // focus gone), misfire (it goes wide, or back into the caster) and land with less force. Bigger is worse.
+    STEADY: { 25: { at: 14, breaks: 0.12, misfires: 0.10 }, 49: { at: 30, breaks: 0.22, misfires: 0.14 }, 81: { at: 50, breaks: 0.34, misfires: 0.18 }, 121: { at: 75, breaks: 0.45, misfires: 0.22 } },
+    risk(id) {
+        const size = this.arrayFor(id)?.size, row = this.STEADY[size] || this.STEADY[25];
+        const short = Math.max(0, 1 - this.skill() / row.at);
+        return { size, breaks: row.breaks * short, misfires: row.misfires * short, strength: 1 - 0.45 * short };
+    },
+    roll() { return Math.random(); },
 
     // ---------- Runic Casting ----------
     // Learned only when a working does something: it lands, a ward soaks a blow, a wound closes. Bigger arrays teach
@@ -337,6 +348,17 @@ const Runecraft = {
         const arrays = [this.arrayFor(id), bind ? this.arrayFor(s.bindWith) : null].filter(Boolean);
         if (!arrays.every((a) => RuneArrays.holds(a))) { BetaUI.toast('The array does not hold.'); return false; }
         if (s.focus < cost) { BetaUI.toast('Not enough focus.'); return false; }
+        // a bindrune is as unsteady as its larger half
+        const risk = [id, bind ? s.bindWith : null].filter(Boolean).map((k) => this.risk(k)).sort((a, b) => b.size - a.size)[0];
+        const fate = this.roll();
+        if (fate < risk.breaks) {
+            s.focus -= cost * 0.5; this.cool[id] = Math.min(r.cool, 2); this.lesson = null;
+            for (const a of arrays) this.inscribe(GameState.x, GameState.z, a, 0x6a4a3a);
+            this.embers(GameState.x, (World3D?.sampleGroundHeight?.(GameState.x, GameState.z) || 0) + 0.4, GameState.z, 0x8a5a3a, 26, 3);
+            BetaUI.toast('The array breaks before it takes.');
+            return false;
+        }
+        const misfire = fate < risk.breaks + risk.misfires;
         s.focus -= cost; s.casts += s.study > 0 ? 2 : 1; this.cool[id] = r.cool;
         if (id !== 'veil') { GameState.storyDensity += r.mythic ? 1.5 : 0.25; this.veil = 0; }
         World3D?.playerKinematics?.triggerMagicCast?.(id);
@@ -345,7 +367,10 @@ const Runecraft = {
         const fought = this.foes(GameState.x, GameState.z, 22).length > 0;
         this.lesson = { gain: Math.sqrt(arrays.reduce((n, a) => n + a.size, 0) / 25) * (s.study > 0 ? 1.5 : 1), until: performance.now() + 4000 };
         const teachesByUse = ['uruz', 'veil', 'fold', 'champion', 'tether'].includes(id) && fought, wounded = GameState.hp < (GameState.maxHp || 100) - 1;
-        const x = GameState.x, z = GameState.z, h = GameState.heading, p = this.power(id);
+        const x = GameState.x, z = GameState.z, p = this.power(id);
+        // a misfired throw goes wide; anything else turns back on whoever wrote it
+        const thrown = !bind && ['kenaz', 'thurisaz', 'ansuz', 'hagalaz'].includes(id);
+        const h = GameState.heading + (misfire && thrown ? (this.roll() < 0.5 ? -1 : 1) * (1.2 + this.roll()) : 0);
         const gy = World3D?.sampleGroundHeight?.(x, z) || 0;
         if (id !== 'veil') this.witnessed(r);
         this.glyphNow = r.glyph; this.colourNow = r.colour;
@@ -353,6 +378,16 @@ const Runecraft = {
         arrays.forEach((a, i) => { const off = arrays.length > 1 ? (i ? 1 : -1) * this.arrayRadius(a) * 0.55 : 0; this.inscribe(x + Math.cos(h) * off, z - Math.sin(h) * off, a, this.rune(a.id).colour); });
         if (id !== 'veil') this.mark(x, gy + 2.9, z, r.glyph, r.colour, r.mythic ? 2.4 : 1.5, 1.1);
         this.embers(x, gy + 1.2, z, r.colour, r.mythic ? 60 : 22, r.mythic ? 5 : 2.6);
+        if (misfire) {
+            this.lesson = null;
+            if (thrown) BetaUI.toast('Misfire! The working goes wide.');
+            else {
+                BetaUI.toast('Misfire! The working turns back on you.');
+                this.ring(x, z, 0x551010, 3, 0.7);
+                Vitals.hurt(Math.round(3 + risk.size / 12), false, 'a misfired array');
+                return true;
+            }
+        }
         if (bind) { s.binds++; this.castBind(bind); return true; }
         if (id === 'berkana' && wounded) this.learn();
         if (id === 'kenaz') this.bolt(x, z, h, r.colour, 34 * p);
@@ -767,7 +802,7 @@ const Runecraft = {
 ${t ? `<div><b>Next trial</b> ${t.text}</div><div style="opacity:.75">${prog}</div>${btn('ascend', '', 'Carve the next tier', this.trialMet())}` : '<div>Every tier is carved.</div>'}
 <div style="margin-top:6px"><b>Daily trial</b> ${d.label}: ${Math.floor(Math.min(d.need, s[d.key] - d.from))}/${d.need}${d.done ? ' ✓' : ''}</div>
 <hr style="border-color:#1d3a5c">
-${this.RUNES.map((r) => r.tier > s.tier ? `<div style="opacity:.35">${r.glyph} Tier ${r.tier}: not yet carved</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${btn('read', r.id, `array ${this.arrayFor(r.id).size}`, this.reading === r.id)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}${this.reading === r.id ? this.arrayPage(r.id) : ''}</div>`).join('')}
+${this.RUNES.map((r) => r.tier > s.tier ? `<div style="opacity:.35">${r.glyph} Tier ${r.tier}: not yet carved</div>` : `<div style="margin-bottom:5px"><span style="font-size:17px;color:#${r.colour.toString(16).padStart(6, '0')}">${r.glyph}</span> ${r.name} ${'◆'.repeat(this.level(r.id))}<br><span style="opacity:.7">${r.text}</span><br>${this.risk(r.id).strength < 1 ? `<span style="color:#f0a878">breaks ${Math.round(this.risk(r.id).breaks * 100)}% · misfires ${Math.round(this.risk(r.id).misfires * 100)}% · ${Math.round(this.risk(r.id).strength * 100)}% strength</span><br>` : ''}${btn('sel', r.id, 'ready', s.sel === r.id)}${btn('up', r.id, 'deepen', false)}${btn('read', r.id, `array ${this.arrayFor(r.id).size}`, this.reading === r.id)}${s.tier >= 4 ? btn('bind', r.id, 'bind', s.bindWith === r.id) : ''}${this.reading === r.id ? this.arrayPage(r.id) : ''}</div>`).join('')}
 <div style="opacity:.6">[;] next rune · ['] cast · [/] close</div>`;
         if (html !== this.lastHtml || !this.panel.firstChild) { this.panel.innerHTML = html; this.lastHtml = html; }
     }
