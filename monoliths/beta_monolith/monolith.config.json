@@ -132,6 +132,10 @@
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift"
     },
     {
+      "file": "05r2_opening_set.js",
+      "summary": "The opening dressed: manor, grounds, root snags and wheat"
+    },
+    {
       "file": "05s_auto_dodge.js",
       "summary": "Automatic dodge with proficiency odds and direction suggestion"
     },

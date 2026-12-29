@@ -70,40 +70,6 @@ const Opening = {
         OldGrowth.origin = null;
     },
 
-    buildManor() {
-        const stone = this.mat(0x3a3440), dark = this.mat(0x241d22), wood = this.mat(0x4a2e1f), trim = this.mat(0x6d5a3a);
-        this.flat(769, 0, 96, 154, 0x1d2a1c, 0.03);             // the kept grounds
-        this.flat(788, 0, 28, 24, 0x3b1f22, 0.08);              // ballroom floor
-        this.flat(788, 0, 12, 18, 0x5c2b2b, 0.1);               // carpet
-        this.flat(818, 0, 70, 34, 0x4b4740, 0.04);              // gravel forecourt
-        // tall walls away from the camera, low ones towards it, so the room can be seen into
-        this.block(776, -8, 12, 0.8, 4.2, stone); this.block(776, 8, 12, 0.8, 4.2, stone);   // garden side, window between
-        this.block(776, 0, 4, 0.8, 0.7, stone, false, 3.5);
-        this.block(788, -14, 0.8, 24, 4.2, stone);
-        this.block(788, 14, 0.8, 24, 1.0, stone);
-        this.block(800, -8.5, 11, 0.8, 1.0, stone); this.block(800, 8.5, 11, 0.8, 1.0, stone);
-        this.doors = [-1.5, 1.5].map((t) => this.block(800, t, 3, 0.35, 3.0, wood, false));
-        this.doorSolid = this.box(800, 0, 6, 0.6); this.solids.push(this.doorSolid);
-        this.pane = this.block(776, 0, 4, 0.12, 2.6, this.mat(0x9fc4ff, { transparent: true, opacity: 0.35, emissive: 0x223a66 }), false, 0.6);
-        this.windowSolid = this.box(776, 0, 4, 0.8); this.solids.push(this.windowSolid);
-        for (const t of [-10, 10]) for (const s of [780, 796]) { this.block(s, t, 1, 1, 3.6, trim); }
-        for (const [s, t] of [[786, -12], [793, 12]]) { this.block(s, t, 3.4, 1.4, 0.9, wood); this.block(s, t, 0.25, 0.25, 0.5, this.mat(0xffc070, { emissive: 0xff8a24 }), false, 0.9); }
-        for (const t of [-24, -18, 18, 24]) this.block(778, t, 4, 8, 6, dark);                 // wings
-        // fountain and carriage loop
-        const c = this.at(820), y = this.ground(c.x, c.z);
-        const basin = new THREE.Mesh(new THREE.CylinderGeometry(4, 4.4, 0.8, 24), stone); basin.position.set(c.x, y + 0.4, c.z);
-        const water = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), this.mat(0x2b5d78, { emissive: 0x0a2030 })); water.rotation.x = -Math.PI / 2; water.position.set(c.x, y + 0.82, c.z);
-        const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.6, 3, 8), stone); spout.position.set(c.x, y + 1.5, c.z);
-        const loop = new THREE.Mesh(new THREE.RingGeometry(8, 11, 40), this.mat(0x6a6256)); loop.rotation.x = -Math.PI / 2; loop.position.set(c.x, y + 0.07, c.z);
-        this.group.add(basin, water, spout, loop);
-        this.solids.push({ kind: 'circle', x: c.x, z: c.z, r: 4.2, topY: 6, tag: 'opening' });
-        for (const t of [-16, 15]) { this.block(822, t, 2.2, 4, 1.6, dark, true, 0.5); }      // waiting carriages
-        // the thing that holds the manor's own barrier, out in the garden
-        this.device = this.block(770, 9, 1.1, 1.1, 2.4, this.mat(0x574a44, { emissive: 0xe2541c, emissiveIntensity: 1.1 }));
-        this.deviceLight = new THREE.PointLight(0xff7a26, 14, 18, 1.6);
-        const d = this.at(770, 9); this.deviceLight.position.set(d.x, y + 3, d.z); this.group.add(this.deviceLight);
-    },
-
     // a hedge maze with one true way through, grown the same every time
     buildMaze() {
         const n = this.COLS, c = this.CELL, seen = new Set(), open = new Set();
@@ -210,53 +176,6 @@ const Opening = {
         lay(wall, runs);
         lay(post, [...ends.values()].filter(([s, t]) => (Math.round((s - this.MAZE_S) / this.CELL) + Math.round(t / this.CELL)) % 2 === 0));
         plain.visible = false;
-    },
-
-    buildChase() {
-        const bark = this.mat(0x4a3022), root = this.mat(0x35241a);
-        this.snags = [];
-        for (const [s, kind] of [[650, 'bar'], [616, 'arch'], [580, 'bar'], [545, 'arch'], [508, 'bar'], [476, 'arch']]) {
-            const t = this.trail(s), gap = kind === 'bar' ? 5 : 3.4;
-            for (const side of [-1, 1]) this.block(s, t + side * (gap / 2 + 3.5), 7, 1.4, 1.8, root);
-            if (kind === 'bar') {
-                this.block(s, t, gap + 0.6, 0.8, 0.7, bark, false, 1.15);
-                this.bars.push(this.box(s, t, gap, 0.8));
-            } else {
-                const p = this.at(s, t), arch = new THREE.Mesh(new THREE.TorusGeometry(gap / 2 + 0.3, 0.45, 8, 20, Math.PI), root);
-                arch.position.set(p.x, this.ground(p.x, p.z) + 0.8, p.z);
-                arch.rotation.y = Math.atan2(this.U.x, this.U.z);
-                arch.castShadow = true;
-                this.group.add(arch);
-            }
-            this.snags.push(s);
-        }
-    },
-
-    buildWheat() {
-        const blade = new THREE.ConeGeometry(0.11, 1.15, 4);
-        blade.translate(0, 0.57, 0);
-        const wheat = new THREE.InstancedMesh(blade, this.mat(0xc9a24a, { emissive: 0x3a2a08 }), 9000);
-        const dummy = new THREE.Object3D();
-        let seed = 7, n = 0;
-        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-        while (n < 9000) {
-            const s = 355 + rnd() * 92, t = (rnd() - 0.5) * 80;
-            if (Math.abs(t) < 1.1) continue;                     // the track through
-            const p = this.at(s, t);
-            dummy.position.set(p.x, this.ground(p.x, p.z), p.z);
-            dummy.rotation.set((rnd() - 0.5) * 0.3, rnd() * 6.3, (rnd() - 0.5) * 0.3);
-            dummy.scale.setScalar(0.8 + rnd() * 0.45);
-            dummy.updateMatrix();
-            wheat.setMatrixAt(n++, dummy.matrix);
-        }
-        wheat.frustumCulled = false;
-        this.group.add(wheat);
-        // the edge of the Capital's barrier
-        const glow = new THREE.MeshBasicMaterial({ color: 0xd9360c, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-        const mid = Math.atan2(this.U.x, this.U.z);
-        this.veil = new THREE.Mesh(new THREE.CylinderGeometry(this.BARRIER, this.BARRIER, 3.2, 160, 1, true, mid - 0.14, 0.28), glow);
-        this.veil.position.y = 1.6;
-        this.group.add(this.veil);
     },
 
     // ---------- people and the Wendigo ----------
@@ -688,7 +607,7 @@ body.df-in-opening #hud-root{visibility:hidden}
         this.goal('Follow through the maze without being seen');
         // the house catches, and the thing comes out of it
         for (const [s, t] of [[777, -9], [777, 9], [786, -13], [794, -13], [776, -20], [776, 20]]) {
-            const p = this.at(s, t), flame = new THREE.Mesh(new THREE.ConeGeometry(1.1, 3.4, 7), new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.85 }));
+            const p = this.at(s, t), flame = this.flameShape();
             flame.position.set(p.x, this.ground(p.x, p.z) + 5.4, p.z);
             this.group.add(flame); this.fire.push(flame);
         }
