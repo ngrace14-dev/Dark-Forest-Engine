@@ -1024,6 +1024,53 @@ const Runecraft = {
         this.charge = { kind, colour, limbs, left: 20 + 3 * this.level(kind), glow: sheath, core: layer(hot, 0.95), t: 0, age: 0, paths: [], sparks: [], trail: [] };
         this.ring(GameState.x, GameState.z, colour, 2.4, 0.45);
         this.charge.strike = 0.3;
+        this.charge.cracks = this.crackSkin(kind, colour);
+    },
+    // Cracks of the rune's light across skin and armour. A second skin over the same bones, drawn only where the cracks
+    // run, so nothing about the character's own materials changes and it costs nothing when no rune is awake. The pattern
+    // is cut in the model's resting pose, so it stays put on the body as it moves.
+    crackSkin(kind, colour) {
+        const root = World3D?.playerKinematics?.state?.glbTarget?.root;
+        const uniforms = { uGrow: { value: 0 }, uGlow: { value: 1 }, uLow: { value: kind === 'rage' ? 0.85 : -1 }, uHigh: { value: kind === 'swift' ? 1.15 : 3 } };
+        const material = this.solid(new THREE.MeshBasicMaterial({ color: colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        material.customProgramCacheKey = () => 'runecracks';
+        material.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, uniforms);
+            shader.vertexShader = 'varying vec3 vRest;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRest = position;');
+            shader.fragmentShader = `varying vec3 vRest; uniform float uGrow, uGlow, uLow, uHigh;
+                vec3 cellAt(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
+                // how far from the border between two cells: the borders are the cracks
+                float crackAt(vec3 p) {
+                    vec3 i = floor(p), f = fract(p); float a = 8.0, b = 8.0;
+                    for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+                        vec3 g = vec3(float(x), float(y), float(z)); float d = length(g + cellAt(i + g) - f);
+                        if (d < a) { b = a; a = d; } else if (d < b) b = d;
+                    }
+                    return b - a;
+                }
+            ` + shader.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+                vec3 q = vRest + 0.028 * sin(vRest.yzx * 41.0) + 0.012 * sin(vRest.zxy * 97.0);
+                float edge = crackAt(q * 8.0);
+                float patches = smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(vRest.x * 13.0 + 1.3) * sin(vRest.y * 9.0) + 0.35 * sin(vRest.z * 17.0 + vRest.y * 5.0));
+                // they break out from the heart and reach the hands and feet
+                float spread = 1.0 - smoothstep(uGrow - 0.15, uGrow, distance(vRest, vec3(0.0, 1.32, 0.0)));
+                float region = smoothstep(uLow - 0.12, uLow + 0.12, vRest.y) * (1.0 - smoothstep(uHigh - 0.12, uHigh + 0.12, vRest.y));
+                float core = 1.0 - smoothstep(0.015, 0.065, edge), halo = 1.0 - smoothstep(0.02, 0.26, edge);
+                float lit = (core + halo * 0.5) * spread * region * (0.25 + 0.75 * patches) * uGlow;
+                if (lit < 0.02) discard;
+                gl_FragColor = vec4(mix(gl_FragColor.rgb, vec3(1.0), core * core * 0.22), min(1.0, lit));`);
+        };
+        const skins = [], sources = [];
+        root?.traverse((n) => { if (n.isSkinnedMesh && n.name && n.name !== 'runecracks') sources.push(n); });
+        for (const src of sources) {
+            const over = new THREE.SkinnedMesh(src.geometry, material);
+            over.name = 'runecracks'; over.frustumCulled = false; over.renderOrder = 5;
+            over.position.copy(src.position); over.quaternion.copy(src.quaternion); over.scale.copy(src.scale);
+            over.bind(src.skeleton, src.bindMatrix);
+            src.parent.add(over);
+            skins.push({ over, src });
+        }
+        return { material, uniforms, skins };
     },
     softEdge() {
         if (this.soft) return this.soft;
@@ -1037,6 +1084,8 @@ const Runecraft = {
         const c = this.charge;
         if (!c) return;
         for (const m of [c.glow, c.core]) { World3D.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+        for (const k of c.cracks?.skins || []) k.over.parent?.remove(k.over);
+        c.cracks?.material.dispose();
         this.charge = null;
         const k = World3D?.playerKinematics?.state; if (k) k.timeScale = 1;
     },
@@ -1045,6 +1094,14 @@ const Runecraft = {
         if (!c) return;
         if ((c.left -= dt) <= 0 || GameState.down || GameState.dead) { this.discharge(); return; }
         const k = World3D?.playerKinematics?.state; if (k) k.timeScale = this.haste() > 1 ? 1.25 : 1;
+        // they flare as they open, then breathe; and gutter in the last three seconds
+        const u = c.cracks?.uniforms;
+        if (u) {
+            u.uGrow.value = Math.min(2, c.age * 2.4);
+            u.uGlow.value = (0.85 + 0.15 * Math.sin(c.age * 7) + (Math.random() < 0.06 ? 0.35 : 0) + Math.max(0, 0.6 - c.age)) * (c.left < 3 ? 0.4 + 0.6 * Math.abs(Math.sin(c.left * 9)) * c.left / 3 : 1);
+            // a piece of armour taken off or put on takes its cracks with it
+            for (const k of c.cracks.skins) k.over.visible = k.src.visible;
+        }
         c.age += dt; c.t -= dt; c.dt = dt; c.strike = Math.max(0, (c.strike || 0) - dt);
         for (const p of c.sparks) { p.life -= dt; p.v.y -= 9 * dt; p.at.addScaledVector(p.v, dt); }
         c.sparks = c.sparks.filter((p) => p.life > 0);
