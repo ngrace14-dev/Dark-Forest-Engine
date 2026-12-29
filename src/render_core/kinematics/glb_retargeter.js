@@ -3516,6 +3516,47 @@ function placeElbows(THREE, glbState, state) {
     }
 }
 
+// Out of a fight the two-hander rides in front of him, point forward and up, both hands on it: low and easy at a
+// walk, high across the chest at a run so the pommel clears his thighs, thrown up in a leap and let sink on landing.
+function travelHeavy(THREE, glbState, rig, state) {
+    const b = glbState.bones, held = rig.twoHandWeaponRoot, dt = glbState.dt || 1 / 60;
+    const busy = state.combo?.active || state.actionAttack?.active || state.guardHold || state.parry?.active || state.autoBlockGuard?.active
+        || state.weaponPhysics?.guardActive || (state.weaponPhysics?.guardBlend || 0) > 0.25 || state.dodge?.active || state.vault?.active
+        || state.parkour?.active || state.wallMove || state.isMounted || state.pickup?.active || state.crawling;
+    const on = held?.visible && !state.swordIsSheathed && glbState.grips && /^(sword|axe|warhammer)_2h$/.test(state.weaponType || '') && b.hips && b.lHand && b.rHand;
+    if (!on) { glbState.travel = null; return; }
+    const speed = Math.hypot(state.vel.x, state.vel.z), run = THREE.MathUtils.smoothstep(speed, 2.5, 5);
+    // [forward, to his left, above the hips, blade pitch, blade turned to his left]
+    let goal = [0.28, -0.03, 0.08, 44, 6].map((v, i) => THREE.MathUtils.lerp(v, [0.28, -0.04, 0.19, 40, 60][i], run));
+    if (state.jumpPhase === 'ANTIC') goal = [0.19, -0.12, 0.0, 20, 5];
+    else if (state.jumpPhase === 'AIR') goal = (state.vel.y || 0) < -3 ? [0.31, -0.03, 0.2, 52, 5] : [0.25, -0.03, 0.34, 70, 5];
+    else if (state.jumpPhase === 'LAND') goal = [0.3, -0.04, -0.02, 22, 5];
+    const t = glbState.travel || (glbState.travel = { at: goal.slice(), w: 0 });
+    t.w = THREE.MathUtils.clamp(t.w + (busy ? -10 : 4) * dt, 0, 1);
+    if (t.w <= 0) return;
+    // the weight of the blade: it arrives a moment behind the body
+    t.at = t.at.map((v, i) => v + (goal[i] - v) * (1 - Math.exp(-(i === 3 ? 10 : 14) * dt)));
+    const w = THREE.MathUtils.smoothstep(t.w, 0, 1);
+    const stride = speed > 0.4 && state.jumpPhase === 'NONE' ? Math.sin(state.stridePhase || 0) : 0;
+    const [f, l, h, pitch, yaw] = t.at.map((v, i) => v + stride * [0, 0.025 + 0.02 * run, 0, 2, 3][i]);
+    glbState.root.updateMatrixWorld(true);
+    const up = new THREE.Vector3(0, 1, 0), fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const p = pitch * Math.PI / 180, q = yaw * Math.PI / 180;
+    const aim = fwd.clone().multiplyScalar(Math.cos(p) * Math.cos(q)).addScaledVector(left, Math.cos(p) * Math.sin(q)).addScaledVector(up, Math.sin(p));
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, aim), w));
+    axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    // the left shoulder comes forward so that hand can reach across to the pommel
+    if (b.lShoulder) rotateWorld(THREE, b.lShoulder, new THREE.Quaternion().setFromAxisAngle(up, -0.22 * w));
+    glbState.root.updateMatrixWorld(true);
+    const at = b.hips.getWorldPosition(new THREE.Vector3()).addScaledVector(fwd, f).addScaledVector(left, l).addScaledVector(up, h);
+    reachTo(THREE, glbState, 'r', gripPoint(THREE, glbState, 'r').lerp(at, w), left.clone().multiplyScalar(-1).addScaledVector(up, -0.7).normalize(), axis, w);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+    const second = held.position.clone().addScaledVector(axis, /axe|hammer/.test(state.weaponType) ? -0.17 : -0.15);
+    reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(second, w), left.clone().addScaledVector(up, -0.8).addScaledVector(fwd, 0.3).normalize(), axis, w);
+}
+
 // The weapon of a clip: in the right fist, pointing as the reference holds it, edge leading; both hands on a long grip.
 // Where the point of the weapon is through each attack, as [progress, forward, to his left, up]: it is wound back,
 // meets the target out in front, and carries on past it before he recovers. Thrusts go out and back on one line.
@@ -3944,6 +3985,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             floorClear(THREE, glbState, state);
             aimRanged(THREE, glbState, rig, state);
             seatWeapon(THREE, glbState, rig, state);
+            travelHeavy(THREE, glbState, rig, state);
             clearHead(THREE, glbState, rig, state);
             keepBothHands(THREE, glbState, rig, state);
             placeElbows(THREE, glbState, state);
