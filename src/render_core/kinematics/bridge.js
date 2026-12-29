@@ -2010,6 +2010,16 @@ export function createKinematicsController(THREE, opts = {}) {
             state.parry.time += clampedDt;
             if (state.parry.time >= state.parry.duration) state.parry.active = false;
         }
+        // with a gun in both hands, raising the guard is a shove with it: one per press
+        const shove = state.shove || (state.shove = { active: false, time: 0, duration: 0.6, held: false, cool: 0, hit: false });
+        const pressed = Boolean(state.guardHold || state.parry.active);
+        shove.cool = Math.max(0, shove.cool - clampedDt);
+        if (pressed && !shove.held && shove.cool <= 0 && /crossbow|rifle/.test(state.weaponType || '') && !state.swordIsSheathed && !state.combo?.active
+            && !state.dodge?.active && !state.vault?.active && !state.parkour?.active && state.jumpPhase === 'NONE' && !state.isMounted) {
+            Object.assign(shove, { active: true, time: 0, cool: 0.9, hit: false });
+        }
+        shove.held = pressed;
+        if (shove.active) { shove.time += clampedDt; if (shove.time >= shove.duration) shove.active = false; }
         if (state.vault.active) {
             state.vault.time += clampedDt;
             const vu = kClamp(state.vault.time / state.vault.duration, 0, 1);
@@ -3953,7 +3963,9 @@ export function createKinematicsController(THREE, opts = {}) {
         if (state.dodge.counterTimer > 0) {
             state.dodge.counterTimer = Math.max(0, state.dodge.counterTimer - clampedDt * ((Math.abs(fwdInput) > 0.1 || Math.abs(rightInput) > 0.1 || Math.abs(turnInput) > 0.1) ? 3.5 : 1.0));
             // the counter window stays open, but the arms only hold the guard for the first part of it
-            state.dodge.counterBlend = kClamp((state.dodge.counterTimer - (state.dodge.readyUntil || 0)) / 0.5, 0, 1);
+            // a counter-ready guard only makes sense with a weapon out; empty-handed it threw the arms across the chest
+            const armed = !state.swordIsSheathed && state.weaponType && state.weaponType !== 'unarmed';
+            state.dodge.counterBlend = armed ? kClamp((state.dodge.counterTimer - (state.dodge.readyUntil || 0)) / 0.5, 0, 1) : 0;
         } else { state.dodge.counterBlend = 0; }
 
         if (state.enableAutoParkour && !state.parkour.active && !state.combo.active && fwdInput > 0.5 && runActive) {

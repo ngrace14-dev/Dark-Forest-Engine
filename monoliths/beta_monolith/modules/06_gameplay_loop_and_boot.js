@@ -913,9 +913,11 @@ function stepSimulation(dt) {
             GameState.heading += hDiff * (1 - Math.exp(-16.0 * Math.max(0.001, dt)));
             while (GameState.heading > Math.PI) GameState.heading -= Math.PI * 2;
             while (GameState.heading < -Math.PI) GameState.heading += Math.PI * 2;
+            // just off a wall he is committed to the leap: no steering back up to speed until he lands
+            if (GameState.onGround) GameState._wjLeap = false;
             if (GameState.onGround) {
                 stepGroundMotion((ix / mag) * spd, (iz / mag) * spd, dt);
-            } else {
+            } else if (!GameState._wjLeap) {
                 const top = Math.max(spd, Math.hypot(GameState.vx || 0, GameState.vz || 0));
                 GameState.vx = (GameState.vx || 0) + (ix / mag) * 18 * dt;
                 GameState.vz = (GameState.vz || 0) + (iz / mag) * 18 * dt;
@@ -1024,14 +1026,17 @@ function stepSimulation(dt) {
                 GameState.jumpQueued = false;
                 if (canSpendStamina(10)) {
                     spendStamina(10, 0.50);
-                    WallRunEngine.executeWallJump(velObj, GameState.lastWallNormal, {
-                        jumpUp: 3.0, jumpOut: 5.5, forwardBoost: 1.0, // clear of the face, not flung across the street
+                    // kicking off costs speed: under half the run along the wall is kept, then a short push away from it
+                    const nw = GameState.lastWallNormal, into = velObj.x * nw.x + velObj.z * nw.z;
+                    velObj.x = (velObj.x - nw.x * into) * 0.45; velObj.z = (velObj.z - nw.z * into) * 0.45;
+                    WallRunEngine.executeWallJump(velObj, nw, {
+                        jumpUp: 2.2, jumpOut: 2.6, forwardBoost: 0,
                         fallbackFwd: { x: Math.sin(GameState.heading), z: Math.cos(GameState.heading) }
                     });
                     GameState.coyoteTimer = 0; GameState.onWall = false;
                     wallJumped = true;
                     GameState._wallCool = 0.45;
-                    globalThis.__wj = (globalThis.__wj || 0) + 1;
+                    GameState._wjLeap = true;
                     BetaSFX.playSwing?.(1.4, true);
                 }
             }

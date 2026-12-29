@@ -54,7 +54,38 @@ const Combat = {
 
     landed(impact) { this.squashVel -= Math.min(1, impact) * 1.6; },
 
+    // a shove with a gun: whoever is close in front is driven back over a fifth of a second
+    shoved: [],
+    shove(dt) {
+        const s = World3D?.playerKinematics?.state?.shove;
+        if (s?.active && !s.hit && s.time >= 0.18) {
+            s.hit = true;
+            if (canSpendStamina(12) && typeof FXDirector !== 'undefined') {
+                spendStamina(12, 0.55);
+                const h = GameState.heading, fx = Math.sin(h), fz = Math.cos(h);
+                let landed = false;
+                for (const f of FXDirector.foes(GameState.x, GameState.z, 2.4)) {
+                    const dx = f.e.x - GameState.x, dz = f.e.z - GameState.z, d = Math.hypot(dx, dz) || 1;
+                    if ((dx * fx + dz * fz) / d < 0.5) continue;
+                    const far = 1.8 / (FXDirector.MASS[f.kind] || 1);
+                    this.shoved.push({ e: f.e, x: fx * far, z: fz * far, left: 0.2 });
+                    FXDirector.glow(FXDirector.meshOf(f), 0xffffff, 0.12);
+                    landed = true;
+                }
+                if (landed) World3D._hitStopTimer = Math.max(World3D._hitStopTimer || 0, 0.05);
+                BetaSFX.playSwing?.(0.7, true);
+            }
+        }
+        const guest = typeof Coop !== 'undefined' && Coop.guest();
+        this.shoved = this.shoved.filter((p) => {
+            const k = Math.min(dt, p.left) / 0.2;
+            if (!guest) { p.e.x += p.x * k; p.e.z += p.z * k; }
+            return (p.left -= dt) > 0;
+        });
+    },
+
     step(dt) {
+        this.shove(dt);
         if (this.pendingSpell) {
             this.spellLeft -= dt;
             const check = ItemAndMagicCatalog.canCastSpell(ensurePlayerLoadout(), this.pendingSpell);
