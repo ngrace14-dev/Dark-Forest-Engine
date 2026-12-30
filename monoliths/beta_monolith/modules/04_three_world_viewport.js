@@ -2300,6 +2300,7 @@ const World3D = {
 
     updateCameraAndScene(t, dt = 0.016) {
         if (!this.renderer || !this.camera || !this.playerMesh) return;
+        GuildHall.rules(true);
         const stepVis = (typeof GameState !== 'undefined' && typeof GameState._stepVisualOffset === 'number') ? GameState._stepVisualOffset : 0;
         const rawGroundY = this.sampleSolidSupportHeight
             ? this.sampleSolidSupportHeight(GameState.x, GameState.z, (GameState._lastWorldY ?? 0))
@@ -2419,6 +2420,7 @@ const World3D = {
                 if (legR) legR.rotation.x = -swing;
             }
         }
+        GuildHall.rules(false);
         if (GuildHall.inside) { GuildHall.frame(this, t, dt); return; }
         if (typeof updateLeadOutlinesVisibility === 'function' && this.camera) {
             const cPos = this.camera.position;
@@ -3202,7 +3204,10 @@ const World3D = {
             const rx = p.renderX ?? p.x ?? 0;
             const rz = p.renderZ ?? p.z ?? 0;
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(rx, rz) : 0;
-            entry.group.position.set(rx, gy, rz);
+            // a partner through the guild's door is in the room under the street, not standing in the road
+            const home = p.hall && GuildHall.scene ? GuildHall.scene : this.scene;
+            if (entry.group.parent !== home) home.add(entry.group);
+            entry.group.position.set(rx, p.hall ? GuildHall.FLOOR : gy, rz);
             entry.group.rotation.y = p.heading || 0;
             if (entry.rig?.userData?.bones && typeof MotionBlocksEngine !== 'undefined' && entry.preset) {
                 MotionBlocksEngine.applyToBones(entry.rig.userData.bones, t, {
@@ -3235,7 +3240,7 @@ const World3D = {
         const entry = this.remoteCoopMeshes[peerId];
         if (!entry) return;
         if (this.scene) {
-            this.scene.remove(entry.group);
+            entry.group.removeFromParent();
             if (entry.swipeRig?.root) this.scene.remove(entry.swipeRig.root);
         }
         delete this.remoteCoopMeshes[peerId];

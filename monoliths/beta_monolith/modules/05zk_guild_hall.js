@@ -1,8 +1,11 @@
-// Inside the Guild Hall. It is a scene of its own: Use at the door fades the city out, and until you walk back out the
-// city is neither drawn nor stepped. The room stands on the same map coordinates as the building, so anything that asks
-// where the player is still gets a sensible answer; only the floor, the walls and the picture are swapped.
+// Inside the Guild Hall: a room built ahead of time and kept in a box under the map, straight below the building. The
+// door in the street and the door in the room are two ends of one step. Whoever uses either (you, a co-op partner, or
+// one of the townsfolk) is put at the other. The city runs on overhead. The room is drawn by itself, because its lamps
+// would otherwise have to be worked out for every wall and tree in the city.
 const GuildHall = {
     inside: false, busy: false, scene: null, room: null, at: null, folk: [], blocks: [], rounds: [], spots: [], near: null, clock: 0,
+    FLOOR: -40,                // how far under the street the boards lie
+    visits: new Map(), nextVisit: 6,
     HALF_X: 13, HALF_Z: 10, DOOR_X: 4.5, REACH: 2.7,
     WOOD: 0x7c5a3a, DARK: 0x674830, IRON: 0x34343a, GOLD: 0xb08a3e, RED: 0x7a1f1c, PLASTER: 0xa8967a,
 
@@ -40,11 +43,11 @@ const GuildHall = {
         let v = document.getElementById('df-hall-veil');
         if (!v) {
             v = document.createElement('div'); v.id = 'df-hall-veil';
-            v.style.cssText = 'position:fixed;inset:0;z-index:70;background:#060504;opacity:0;pointer-events:none;transition:opacity .35s ease;display:flex;align-items:center;justify-content:center;color:#d9c08a;font:26px Georgia,serif;letter-spacing:.22em;text-align:center';
+            v.style.cssText = 'position:fixed;inset:0;z-index:70;background:#060504;opacity:0;pointer-events:none;transition:opacity .18s ease;display:flex;align-items:center;justify-content:center;color:#d9c08a;font:26px Georgia,serif;letter-spacing:.22em;text-align:center';
             document.body.appendChild(v); v.getBoundingClientRect();
         }
         v.textContent = text; v.style.opacity = on ? 1 : 0; v.style.pointerEvents = on ? 'auto' : 'none';
-        return new Promise((ok) => setTimeout(ok, 380));
+        return new Promise((ok) => setTimeout(ok, 200));
     },
     label() {
         let el = document.getElementById('df-hall-prompt');
@@ -63,26 +66,23 @@ const GuildHall = {
     // ---- going in and coming out
     async enter() {
         if (this.busy || this.inside) return;
-        // the city has to keep running for the others, and they cannot follow
-        if (typeof Coop !== 'undefined' && Coop.live()) { BetaUI.toast('The guild sees one hunter at a time. Leave the party to go in.'); return; }
         if (WorldNodesSystem.carriedActorId) { BetaUI.toast('Not with a body over your shoulder.'); return; }
         this.busy = true;
         BetaSFX.playSwing?.(0.6, true);
-        await this.veil(true, 'THE GUILD HALL');
+        await this.veil(true);
         try {
             const d = this.door();
             this.out = { x: d.x, z: d.z, heading: d.heading, cam: GameState.camMode };
-            if (!this.scene) { this.at = { x: Math.round(d.x), z: Math.round(d.z) }; await this.build(); }
-            this.swap(true);
+            await this.prepare();
+            this.inside = true;
             this.place(this.at.x + this.DOOR_X, this.at.z + this.HALF_Z - 1.5, Math.PI);
             GameState.camMode = 'ISO';
             this.out.arms = World3D.playerKinematics.state.weaponType; World3D.playerKinematics.setWeapon('unarmed');
             this.dressFor();
             this.bring(World3D.scene, this.scene);
-            World3D.renderer.compile?.(this.scene, World3D.camera);
         } catch (err) {
             console.error('Guild Hall', err);
-            this.swap(false); this.unsling(); this.bring(this.scene, World3D.scene);
+            this.inside = false; this.unsling(); if (this.scene) this.bring(this.scene, World3D.scene);
             BetaUI.toast('The door is barred.');
         }
         this.busy = false;
@@ -95,7 +95,7 @@ const GuildHall = {
         DialogueRegistry.close(); BetaUI.renderKenshiDialogue();
         await this.veil(true);
         this.bring(this.scene, World3D.scene);
-        this.swap(false);
+        this.inside = false; this.near = null;
         GameState.camMode = this.out.cam;
         this.unsling();
         this.place(this.out.x, this.out.z, this.out.heading);
@@ -105,23 +105,24 @@ const GuildHall = {
     // arms are left at the door and handed back in the street (or whatever was taken up in the meantime)
     unsling() { const k = World3D.playerKinematics; if (k && this.out?.arms && k.state.weaponType === 'unarmed') k.setWeapon(this.out.arms); },
     place(x, z, heading) {
-        Object.assign(GameState, { x, z, y: 0, vx: 0, vy: 0, vz: 0, heading, onGround: true, onWall: false, wallTilt: 0, jumpQueued: false, _lastWorldY: World3D.sampleGroundHeight(x, z), _stepVisualOffset: 0, _dashTimer: 0 });
+        const ground = this.inside ? this.FLOOR : World3D.sampleGroundHeight(x, z);
+        Object.assign(GameState, { x, z, y: 0, vx: 0, vy: 0, vz: 0, heading, onGround: true, onWall: false, wallTilt: 0, jumpQueued: false, _lastWorldY: ground, _stepVisualOffset: 0, _dashTimer: 0 });
         const s = World3D.playerKinematics?.state;
-        if (s) { s.pos.x = x; s.pos.z = z; s.pos.y = GameState._lastWorldY; s.yaw = heading; s.vel?.set?.(0, 0, 0); if (s.glbTarget) { s.glbTarget.plant = null; s.glbTarget.fight = null; } }
+        if (s) { s.pos.x = x; s.pos.z = z; s.pos.y = s.posY = ground; s.yaw = heading; s.vel?.set?.(0, 0, 0); if (s.glbTarget) { s.glbTarget.plant = null; s.glbTarget.fight = null; } }
     },
 
-    // while inside, the questions the player's movement asks of the world are answered by the room
-    swap(on) {
+    // While the player's own movement is worked out, what it asks of the world is answered by the room. Everyone else's
+    // is not: the city overhead needs its own ground under it. So these are put in for that moment and taken out again.
+    rules(on) {
+        if (!this.inside && !this.kept) return;
         const W = World3D, names = ['sampleGroundHeight', 'sampleSolidSupportHeight', 'resolveSolidCollisions', 'sampleWallRay', 'findNearestWeavePortal'];
         if (on && !this.kept) {
             this.kept = Object.fromEntries(names.map((n) => [n, W[n]]));
-            W.sampleGroundHeight = W.sampleSolidSupportHeight = () => 0;
+            W.sampleGroundHeight = W.sampleSolidSupportHeight = () => this.FLOOR;
             W.resolveSolidCollisions = (p, v, r = 0.42) => this.collide(p, v, r);
             W.sampleWallRay = () => ({ hit: false });
             W.findNearestWeavePortal = () => null;
         } else if (!on && this.kept) { Object.assign(W, this.kept); this.kept = null; }
-        this.inside = on;
-        if (!on) this.near = null;
     },
 
     // the body, its weapons and its ring belong to whichever scene is being shown
@@ -159,12 +160,104 @@ const GuildHall = {
         if (this.busy) return;
         const x = GameState.x - this.at.x, z = GameState.z - this.at.z;
         // sent somewhere else by a map or a spell: the city takes over again where that put them
-        if (Math.hypot(x, z) > 40) { this.bring(this.scene, World3D.scene); this.swap(false); this.unsling(); GameState.camMode = this.out.cam; return; }
+        if (Math.hypot(x, z) > 40) { this.bring(this.scene, World3D.scene); this.inside = false; this.near = null; this.unsling(); GameState.camMode = this.out.cam; return; }
         let best = null, d = Infinity;
         for (const s of this.spots) { const q = Math.hypot(s.x - x, s.z - z); if (q < (s.reach || 1.9) && q < d) { d = q; best = s; } }
+        for (const v of this.visits.values()) { const q = Math.hypot(v.a.x - GameState.x, v.a.z - GameState.z); if (q < 1.7 && q < d) { d = q; best = { label: `Speak to ${v.a.name}`, use: () => { DialogueRegistry.openForActor(v.a); BetaUI.renderKenshiDialogue(); } }; } }
         this.near = best;
-        if ((GameState._staminaRegenDelay || 0) <= 0) GameState.ward = Math.min(GameState.maxWard || 100, (GameState.ward || 0) + 22 * dt);
+        // carried out into the air if you drop
+        if (Vitals.out()) { this.leave(); return; }
+        // warm in here, and nobody in the street can lay a hand on you
+        if (GameState.warmth !== undefined) GameState.warmth = Math.min(100, GameState.warmth + 1.5 * dt);
+        for (const a of WorldNodesSystem.actors) if (Math.hypot(a.x - GameState.x, a.z - GameState.z) < 40) a.tradeCooldown = Math.max(a.tradeCooldown || 0, 1);
+        for (const h of HostileThreatsSystem.threats) h.atkCooldown = Math.max(h.atkCooldown || 0, 1);
+    },
+
+    // where the street should think you are
+    street() { return this.inside ? this.out : GameState; },
+
+    // built while the game is settling in, so the door never has to wait for it
+    prepare() {
+        return (this.ready ||= (async () => {
+            const d = this.door();
+            this.at = { x: Math.round(d.x), z: Math.round(d.z) };
+            await this.build();
+            World3D.renderer.compile?.(this.scene, World3D.camera);
+        })());
+    },
+
+    // ---- the townsfolk use the door too. In here they are "contained", which the rest of the game already takes to
+    // mean out of reach and out of sight; the same body is moved across, so it is the same person at the table.
+    SEATS: [
+        { path: [[3.0, 5.2], [3.0, -6.0], [4.2, -8.0]], yaw: Math.PI }, { path: [[3.0, 5.2], [3.0, -6.0], [6.4, -8.0]], yaw: Math.PI },
+        { path: [[3.0, 5.2], [2.6, -0.3], [-0.8, -0.45]], yaw: 0 }, { path: [[3.0, 5.2], [2.6, -0.3], [-3.4, -0.1]], yaw: Math.PI },
+        { path: [[6.4, 7.0], [9.4, 5.2]], yaw: Math.PI }, { path: [[3.0, 5.2], [3.0, -5.4], [9.4, -5.4]], yaw: Math.PI }, { path: [[3.0, 5.2], [2.6, -5.2], [-1.6, -5.6]], yaw: -2.7 }
+    ],
+    ROOM_FOR: 4,
+    willing(a) {
+        return !a.stationary && !a.isKO && !a.bound && !a.containedIn && !a.carriedBy && a.agenda !== 'SEEK_GUARD' && a.agenda !== 'COWARD_FLEE' && a.agenda !== 'EVACUATE_SHIFT'
+            && ['CITIZEN', 'PORTER', 'MERCHANT', 'CAREER_PATH'].includes(a.role) && a.actorCategory === 'VILLAGER';
+    },
+    // asked for each walker by the town's own step: somewhere to be, if they are on their way here
+    errand(a) {
+        if (!a.toGuild) return null;
+        const d = this.door();
+        if (!d || !this.scene || !this.willing(a) || (a.toGuild -= 1 / 60) <= 0) { a.toGuild = 0; return null; }
+        if (Math.hypot(d.x - a.x, d.z - a.z) < 2.4) { a.toGuild = 0; this.admit(a); return null; }
+        return d;
+    },
+    admit(a, settled = false) {
+        const seat = this.SEATS.findIndex((_, i) => ![...this.visits.values()].some((v) => v.seat === i));
+        if (seat < 0) return false;
+        const s = this.SEATS[seat], [x, z] = settled ? s.path[s.path.length - 1] : [this.DOOR_X, this.HALF_Z - 1.2];
+        a.containedIn = 'guild_hall'; a.x = this.at.x + x; a.z = this.at.z + z; a.heading = settled ? s.yaw : Math.PI;
+        const ring = { x, z, r: 0.3 }; this.rounds.push(ring);
+        this.visits.set(a.id, { a, seat, ring, leg: settled ? s.path.length : 0, out: false, stay: 25 + Math.random() * 50 });
+        return true;
+    },
+    // back to the street, at the foot of the steps
+    release(a) {
+        const v = this.visits.get(a.id), d = this.door(), m = World3D.actorMeshes?.[a.id];
+        if (v) { this.rounds = this.rounds.filter((r) => r !== v.ring); this.visits.delete(a.id); }
+        a.containedIn = null; a.toGuild = 0; a.beenIn = 90; a.x = d.x; a.z = d.z; a.heading = d.heading; a.isMoving = false;
+        if (m && m.parent !== World3D.scene) World3D.scene.add(m);
+    },
+    traffic(dt) {
+        if (!this.scene) {
+            this.settle = (this.settle || 0) + dt;
+            if (!this.ready && this.settle > 2 && typeof Townsfolk !== 'undefined' && Townsfolk.ready && this.door()) this.prepare().catch((e) => console.error('Guild Hall', e));
+            return;
+        }
         this.serve(dt);
+        const actors = WorldNodesSystem.actors, d = this.door();
+        // a game saved while they were in here: they start again from the door
+        for (const a of actors) { if (a.containedIn === 'guild_hall' && !this.visits.has(a.id)) this.release(a); if (a.beenIn > 0) a.beenIn -= dt; }
+        const near = actors.filter((a) => this.willing(a) && !(a.beenIn > 0) && Math.hypot(a.x - d.x, a.z - d.z) < 130).sort((p, q) => Math.hypot(p.x - d.x, p.z - d.z) - Math.hypot(q.x - d.x, q.z - d.z));
+        if (!this.opened) { this.opened = true; near.splice(0, 2).forEach((a) => this.admit(a, true)); }
+        if ((this.nextVisit -= dt) <= 0) {
+            this.nextVisit = 9 + Math.random() * 14;
+            if (this.visits.size + actors.filter((a) => a.toGuild > 0).length < this.ROOM_FOR && near.length) near[Math.floor(Math.random() * Math.min(4, near.length))].toGuild = 120;
+        }
+        for (const v of [...this.visits.values()]) {
+            const { a } = v, s = this.SEATS[v.seat], stops = v.out ? [...s.path.slice(0, -1).reverse(), [this.DOOR_X, this.HALF_Z - 0.9]] : s.path;
+            if (a.isKO || (GameState.day !== v.day && v.day !== undefined && v.out)) { this.release(a); continue; }
+            v.day = GameState.day;
+            if (v.leg < stops.length) {
+                const lx = a.x - this.at.x, lz = a.z - this.at.z, [tx, tz] = stops[v.leg], dx = tx - lx, dz = tz - lz, q = Math.hypot(dx, dz);
+                const held = this.inside && Math.hypot(GameState.x - a.x - dx / (q || 1) * 0.6, GameState.z - a.z - dz / (q || 1) * 0.6) < 0.7;
+                a.isMoving = !held;
+                if (q < 0.12) v.leg++;
+                else {
+                    if (!held) { const go = Math.min(q, 1.35 * dt); a.x += dx / q * go; a.z += dz / q * go; }
+                    const want = Math.atan2(dx, dz); a.heading += Math.atan2(Math.sin(want - a.heading), Math.cos(want - a.heading)) * (1 - Math.exp(-7 * dt));
+                }
+                v.ring.x = a.x - this.at.x; v.ring.z = a.z - this.at.z;
+            } else if (v.out) this.release(a);
+            else {
+                a.isMoving = false; a.heading += Math.atan2(Math.sin(s.yaw - a.heading), Math.cos(s.yaw - a.heading)) * (1 - Math.exp(-4 * dt));
+                if ((v.stay -= dt) <= 0 && DialogueRegistry.activeActorId !== a.id) { v.out = true; v.leg = 0; }
+            }
+        }
     },
 
     // she goes between the hearth and the tables with the ale
@@ -188,6 +281,14 @@ const GuildHall = {
         this.clock += dt;
         this.bring(world.scene, this.scene);          // armour changed inside arrives in the wrong scene
         const x = GameState.x, z = GameState.z, lx = x - this.at.x, lz = z - this.at.z;
+        for (const { a } of this.visits.values()) {
+            const m = world.actorMeshes[a.id] || world.ensureActorMesh?.(a, WorldNodesSystem.actors.indexOf(a));
+            if (!m) continue;
+            if (m.parent !== this.scene) this.scene.add(m);
+            m.visible = true; m.position.set(a.x, this.FLOOR, a.z); m.rotation.set(0, a.heading, 0);
+            m.userData.customMixer?.update(dt);
+        }
+        world.syncRemoteCoopPlayers?.(t, dt);
         for (const f of this.folk) {
             f.body.userData.customMixer?.update(dt);
             // whoever you walk up to turns to you
@@ -202,6 +303,7 @@ const GuildHall = {
         if (this.halo) this.halo.uniforms.flicker.value = flick;
         this.embers.material.opacity = 0.75 + 0.25 * Math.sin(c * 3.1);
         this.shade.position.set(lx, 0.03 + (GameState.y || 0) * 0, lz);
+        if ((this.lit = (this.lit || 0) - dt) <= 0) { this.lit = 4; this.dusk(); }
         this.camera(world, lx, lz);
         world.renderer.shadowMap.enabled = Boolean(Graphics.get().shadows);
         if (!Graphics.due()) return;
@@ -218,18 +320,21 @@ const GuildHall = {
         const fx = this.at.x + Math.max(-7.5, Math.min(7, lx)), fz = this.at.z + Math.max(-5, Math.min(5, lz));
         const k = this.eye && Math.hypot(this.eye.x - fx, this.eye.z - fz) < 12 ? 0.14 : 1;
         this.eye = { x: (this.eye?.x ?? fx) + (fx - (this.eye?.x ?? fx)) * k, z: (this.eye?.z ?? fz) + (fz - (this.eye?.z ?? fz)) * k };
-        cam.position.set(this.eye.x + 22 * zoom, 24 * zoom + 0.6, this.eye.z + 22 * zoom);
-        cam.lookAt(this.eye.x, 1.1, this.eye.z);
+        cam.position.set(this.eye.x + 22 * zoom, this.FLOOR + 24 * zoom + 0.6, this.eye.z + 22 * zoom);
+        cam.lookAt(this.eye.x, this.FLOOR + 1.1, this.eye.z);
         cam.updateMatrixWorld();
     },
 
     // day or night at the windows, and how many people are worth drawing
-    dressFor() {
+    dusk() {
         const h = GameState.clock, day = Math.max(0, Math.min(1, Math.min(h - 5.5, 19.5 - h) / 1.5));
         this.panes.color.setRGB(0.10 + 0.95 * day, 0.14 + 0.95 * day, 0.30 + 0.85 * day);
         this.beams.opacity = 0.07 * day; this.beamMesh.visible = day > 0.05;
         this.key.intensity = 0.55 + 0.55 * day;
         this.key.color.setRGB(0.72 + 0.28 * day, 0.74 + 0.16 * day, 1 - 0.3 * day);
+    },
+    dressFor() {
+        this.dusk();
         const g = Graphics.get(), few = g.view === 'near';
         this.folk.forEach((f) => { f.body.visible = !(few && f.extra); });
         this.key.castShadow = Boolean(g.shadows);
@@ -394,7 +499,7 @@ Object.assign(GuildHall, {
 
     async build() {
         const X = this.HALF_X, Z = this.HALF_Z, W = this.WOOD, D = this.DARK, S = new THREE.Scene(), room = this.room = new THREE.Group();
-        S.background = new THREE.Color(0x070605); room.position.set(this.at.x, 0, this.at.z); S.add(room);
+        S.background = new THREE.Color(0x070605); room.position.set(this.at.x, this.FLOOR, this.at.z); S.add(room);
         this.blocks = []; this.rounds = []; this.spots = []; this.folk = [];
         const wood = this.bag(), stone = this.bag(), plain = this.bag(), glow = this.bag(), floor = this.bag();
         const cyl = (b, x, y, z, r1, r2, h, hex, seg = 10, m = {}) => this.put(b, new THREE.CylinderGeometry(r1, r2, h, seg), this.at4(x, y, z, m.ry, m.rx, m.rz), hex, (v, n) => [v.y / 1.2, Math.atan2(v.x, v.z) * r1 / 1.2]);
@@ -595,7 +700,7 @@ Object.assign(GuildHall, {
 
         // light: the fire, the candles, the lantern, and a little from outside so nobody sinks into the dark
         S.add(new THREE.HemisphereLight(0x9aa2bc, 0x5a3c28, 1.5));
-        const key = this.key = new THREE.DirectionalLight(0xffe6c4, 1); key.position.set(this.at.x + 7, 17, this.at.z + 9); key.target.position.set(this.at.x, 0, this.at.z); S.add(key, key.target);
+        const key = this.key = new THREE.DirectionalLight(0xffe6c4, 1); key.position.set(this.at.x + 7, this.FLOOR + 17, this.at.z + 9); key.target.position.set(this.at.x, this.FLOOR, this.at.z); S.add(key, key.target);
         key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 45 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.05;
         const lamp = (color, power, reach, x, y, z) => { const l = new THREE.PointLight(color, power, reach, 1.7); l.position.set(x, y, z); room.add(l); return l; };
         this.fireLight = lamp(0xff7630, 58, 18, hx, 1.7, -Z + 2.1); lamp(0xffb765, 34, 15, 1.2, 4.6, -3.2); lamp(0xffa64e, 14, 8, cx + 0.5, 2.0, cz - 1.6); lamp(0xffb765, 18, 9, mx, 2.6, mz - 0.4); lamp(0xffa64e, 26, 9, qx + 0.6, 2.4, -6.4);
@@ -629,7 +734,6 @@ Object.assign(GuildHall, {
         add('veteran', 'Keeper', 'male', 'CITIZEN', hx + 2.9, -6.9, -2.5, { turns: true, talk: 'hall_veteran' });
         add('scout', 'Hand', 'male', 'CITIZEN', 7.0, 2.2, 1.4, { turns: true, talk: 'hall_scout' });
         add('guard', 'Sentinel', 'male', 'GUARD', 7.0, 8.9, -2.6, { extra: true });
-        add('drinker', 'Porter', 'male', 'CITIZEN', 1.55, -0.6, -2.3, { extra: true }); add('drinker2', 'Hand', 'male', 'MERCHANT', 1.6, 0.8, -2.8 + Math.PI, { extra: true });
         const s = add('server', 'Baker', 'female', 'CITIZEN', -5.9, -5.6, 0);
         if (s) this.server = { ...s, i: 0, wait: 0, path: [[-6.4, -5.4], [-6.4, -0.3], [-6.4, 5.2], [-1.5, 5.2], [1.9, 5.0], [2.4, 2.4], [2.4, -5.3], [-1.6, -5.3]], pause: { 1: 3, 3: 4, 6: 2, 7: 3 } };
     }

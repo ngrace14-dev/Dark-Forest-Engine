@@ -336,6 +336,7 @@ const CoopSessionManager = {
             maxHp: GameState.maxHp,
             isMoving: Boolean(GameState._moving),
             isSprinting: Boolean(GameState._sprinting),
+            hall: GuildHall.inside,
             weaponType: (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.weaponType) || 'sword_2h'
         });
         this.net.stepInterpolation(dt);

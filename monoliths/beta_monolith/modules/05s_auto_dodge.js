@@ -24,7 +24,7 @@ const AutoDodge = {
 
     // true when the blow misses; attacker is turned to face first so left and right mean what they should
     try(attacker, opts = {}) {
-        if (!GameState.playerAutoDodge || GameState.down) return false;
+        if (!GameState.playerAutoDodge || GameState.down || GuildHall.inside) return false;
         const pk = World3D.playerKinematics;
         if (!pk?.triggerDodge || pk.state.dodge.active || !canSpendStamina(this.COST)) return false;
         const pick = this.suggested(pk), p = Math.min(0.85, this.chance() + (pick ? 0.08 : 0));

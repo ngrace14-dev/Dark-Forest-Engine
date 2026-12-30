@@ -282,6 +282,7 @@ const Vitals = {
     out() { return Boolean(GameState.down || GameState.dead); },
 
     hurt(damage, relentless = false, by = '') {
+        if (GuildHall.inside) return;        // whoever swung is in the street, and you are not
         if (typeof Armory !== 'undefined') damage = Armory.soften(damage);
         if (typeof Runecraft !== 'undefined') damage = Runecraft.absorb(damage);
         if (GameState.dead || !(damage > 0)) return;

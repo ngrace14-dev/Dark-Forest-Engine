@@ -26,9 +26,9 @@ const Coop = {
     // who a beast at (x, z) goes after: null for the player at this screen, or the nearer guest
     nearest(x, z) {
         if (!this.hosting()) return null;
-        let best = null, d = GameState.down || GameState.dead ? Infinity : Math.hypot(GameState.x - x, GameState.z - z);
+        let best = null, d = GameState.down || GameState.dead || GuildHall.inside ? Infinity : Math.hypot(GameState.x - x, GameState.z - z);
         for (const p of this.peers()) {
-            if (p.hp <= 0) continue;
+            if (p.hp <= 0 || p.hall) continue;
             const q = Math.hypot(p.x - x, p.z - z);
             if (q < d) { d = q; best = p; }
         }

@@ -820,7 +820,6 @@ function stepSimulation(dt) {
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
     if (typeof Combat !== 'undefined') Combat.step(dt);
     if (typeof HudJuice !== 'undefined') HudJuice.step();
-    if (!GuildHall.inside) {        // behind the guild's door the city and the wilds hold still
     if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
     if (typeof HuntTricks !== 'undefined') HuntTricks.step(dt);
     if (typeof HuntHide !== 'undefined') HuntHide.step(dt);
@@ -834,7 +833,6 @@ function stepSimulation(dt) {
     if (typeof WendigoLore !== 'undefined') WendigoLore.step(dt);
     if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
     if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
-    }
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;
@@ -865,6 +863,7 @@ function stepSimulation(dt) {
         GameState._lastComboStep = 0;
     }
 
+    GuildHall.rules(true);
     // vaulting or climbing: the move is in charge until it finishes
     const moveState = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state : null;
     const felled = Vitals.out() || (typeof DuelRing !== 'undefined' && DuelRing.active && (DuelRing.player?.knee || DuelRing.player?.phase === 'buckle' || DuelRing.player?.phase === 'down'));
@@ -1138,8 +1137,11 @@ function stepSimulation(dt) {
         }
     }
 
+    GuildHall.rules(false);
     GuildHall.label();
-    if (GuildHall.inside) { GuildHall.step(dt); return; }
+    GuildHall.traffic(dt);
+    if (GuildHall.inside) GuildHall.step(dt);
+    const street = GuildHall.street();
     // during the opening the rest of the world holds still
     if (typeof Opening !== 'undefined' && Opening.active) { Opening.step(dt); return; }
 
@@ -1154,7 +1156,7 @@ function stepSimulation(dt) {
         BetaUI.toast('WORLD-TREE BLOOMED! You are now a Herald of the Seed!');
     }
     if (typeof NavigationAgendaSystem !== 'undefined') {
-        const agEvts = NavigationAgendaSystem.stepAgendas(dt, GameState.x, GameState.z);
+        const agEvts = NavigationAgendaSystem.stepAgendas(dt, street.x, street.z);
         if (typeof Stealth !== 'undefined') Stealth.draw(dt, GameState.x, GameState.z);
         for (const ev of agEvts) {
             if (ev.kind === 'SNITCHED') BetaUI.toast(`SNITCHED! ${ev.actor.name} reported you to ${ev.guard.name} (+35 Heat)`);
@@ -1178,7 +1180,7 @@ function stepSimulation(dt) {
         if (waveRes && waveRes.msg) BetaUI.toast(waveRes.msg);
     }
     if (typeof HostileThreatsSystem !== 'undefined') {
-        const thEvts = HostileThreatsSystem.step(dt, GameState.x, GameState.z);
+        const thEvts = HostileThreatsSystem.step(dt, street.x, street.z);
         for (const te of thEvts) {
             if (te.kind === 'HUNTSMAN_SCORN') {
                 BetaSFX.carve();

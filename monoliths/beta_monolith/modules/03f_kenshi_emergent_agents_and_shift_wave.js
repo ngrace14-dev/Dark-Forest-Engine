@@ -408,6 +408,8 @@ const NavigationAgendaSystem = {
                 }
             }
 
+            const errand = GuildHall.errand(a);
+            if (errand) { tx = errand.x; tz = errand.z; a.currentTask = 'Off to the Guild Hall'; }
             // self-preservation (05u2): anyone badly hurt gets away from whoever they are facing
             const gapMe = Math.hypot(GameState.x - a.x, GameState.z - a.z) || 1;
             if (typeof HuntMind !== 'undefined' && HuntMind.nerve(a, a.hp, a.maxHp || 100, dt, gapMe, 0.35)) {

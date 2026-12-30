@@ -110,8 +110,10 @@ export class CoopNetworkManager {
                 hp: Number(data.hp ?? 100), maxHp: Number(data.maxHp ?? 100),
                 isMoving: Boolean(data.isMoving), isSprinting: Boolean(data.isSprinting),
                 weaponType: data.weaponType || 'sword_2h',
-                renderX: prev ? prev.renderX : (Number(data.x) || 0),
-                renderZ: prev ? prev.renderZ : (Number(data.z) || 0),
+                hall: Boolean(data.hall),
+                // through a door is a step, not a walk: no sliding across the room to get there
+                renderX: prev && prev.hall === Boolean(data.hall) ? prev.renderX : (Number(data.x) || 0),
+                renderZ: prev && prev.hall === Boolean(data.hall) ? prev.renderZ : (Number(data.z) || 0),
                 lastTs: now
             };
             this.remotePlayers.set(senderId, peer);
