@@ -156,7 +156,7 @@ const World3D = {
             this.scene.background = new THREE.Color(0x090b12);
             this.scene.fog = new THREE.FogExp2(0x090b12, 0.0014);
             this.camera = new THREE.PerspectiveCamera(25, window.innerWidth / Math.max(1, window.innerHeight), 0.5, 2600);
-            this.renderer = new THREE.WebGLRenderer({ antialias: Graphics.get().edges, powerPreference: 'high-performance' });
+            this.renderer = new THREE.WebGLRenderer({ antialias: Graphics.get().edges, stencil: true, powerPreference: 'high-performance' });
             this.renderer.setSize(window.innerWidth, window.innerHeight);
             // turning a phone, or resizing a window, reshapes the picture
             const fit = () => {
@@ -805,7 +805,7 @@ const World3D = {
         };
         this.seekerRing = new THREE.Group();
         this.seekerRing.add(
-            band(0.50, 0.82, 0x04080a, 0.30, 20),
+            band(0.54, 0.76, 0x04080a, 0.22, 20),
             band(0.58, 0.72, 0xd8e2de, 0.45, 21),
             band(0.72, 1.05, 0xd6ecec, 0.05, 22, false, THREE.AdditiveBlending),
             band(0.58, 0.72, 0xd8e2de, 0.12, 23, true)
@@ -813,7 +813,9 @@ const World3D = {
         this.seekerRing.rotation.x = -Math.PI * 0.5;
         this.seekerRing.position.y = 0.09;
         pGroup.add(this.seekerRing);
-        this._attachContactShadow(pGroup, 1.05, null);
+        // a softer pool under the hero than under the rest: his legs and footwork have to read against it
+        const pool = this._attachContactShadow(pGroup, 0.95, null);
+        if (pool) { pool.material = pool.material.clone(); pool.material.opacity = 0.2; }
         this.scene.add(pGroup);
         this.playerMesh = pGroup;
 

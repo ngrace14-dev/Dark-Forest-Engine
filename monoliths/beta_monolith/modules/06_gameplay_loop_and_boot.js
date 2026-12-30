@@ -354,7 +354,15 @@ function toggleMasterMenu(section = null) {
     BetaUI.syncHud();
 }
 
+// whatever a blow took life from is struck in the same way, man or beast
 function executeBetaStrikeHit(comboStep = 1) {
+    const near = typeof FXDirector !== 'undefined' && typeof Combat !== 'undefined' ? FXDirector.foes(GameState.x, GameState.z, 6).map((f) => ({ f, hp: f.e.hp })) : [];
+    const landed = resolveBetaStrike(comboStep);
+    if (landed) for (const { f, hp } of near) if (f.e.hp < hp) Combat.impact(f, hp - f.e.hp, comboStep);
+    return landed;
+}
+
+function resolveBetaStrike(comboStep = 1) {
     if (typeof Stealth !== 'undefined' && Stealth.takedown()) return true;
     if (typeof Leafborn !== 'undefined') {
         const ld1 = ensurePlayerLoadout();

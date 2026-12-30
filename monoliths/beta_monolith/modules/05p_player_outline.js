@@ -7,8 +7,12 @@ const PlayerOutline = {
         if (this.edgeMat) return;
         this.size.value = new THREE.Vector2(1280, 720);
         // Filled only where something nearer is already drawn (walls first, then this, then the body).
-        this.hiddenMat = new THREE.MeshBasicMaterial({ color: 0x1c2426, blending: THREE.AdditiveBlending, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false });
-        const edge = new THREE.MeshBasicMaterial({ color: 0xeef6f4, side: THREE.BackSide, transparent: true, opacity: 0.28, depthWrite: false, fog: false, toneMapped: false });
+        this.hiddenMat = new THREE.MeshBasicMaterial({ color: 0x39413f, blending: THREE.AdditiveBlending, depthFunc: THREE.GreaterDepth, depthWrite: false, fog: false, toneMapped: false,
+            // each point once, or every layer of him adds up to a white blaze over whoever he is fighting
+            stencilWrite: true, stencilRef: 9, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
+        const edge = new THREE.MeshBasicMaterial({ color: 0xe6dccb, side: THREE.BackSide, transparent: true, opacity: 0.42, depthWrite: false, fog: false, toneMapped: false,
+            // only outside the body: without this the back faces of straps and plates speckle all over him
+            stencilWrite: true, stencilRef: 7, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
         edge.onBeforeCompile = (shader) => {
             shader.uniforms.uView = this.size;
             shader.vertexShader = shader.vertexShader
@@ -19,7 +23,7 @@ const PlayerOutline = {
                         out3 = objectNormal;
                     #endif
                     vec2 away = (projectionMatrix * vec4(normalMatrix * out3, 0.0)).xy * uView;
-                    gl_Position.xy += normalize(away + 1e-5) * 2.6 / uView * gl_Position.w;   // about 2 pixels wide`);
+                    gl_Position.xy += normalize(away + 1e-5) * 1.9 / uView * gl_Position.w;   // about 2 pixels wide`);
         };
         this.edgeMat = edge;
     },
@@ -51,6 +55,7 @@ const PlayerOutline = {
         for (const body of bodies) {
             if (!body.userData.outline) {
                 body.renderOrder = 11;
+                Object.assign(body.material, { stencilWrite: true, stencilRef: 7, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
                 body.userData.outline = [this.twin(body, this.hiddenMat, 10), this.twin(body, this.edgeMat, 12)];
             }
             for (const t of body.userData.outline) t.visible = GameState.camMode === 'ISO';

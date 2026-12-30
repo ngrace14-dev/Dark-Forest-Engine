@@ -85,7 +85,36 @@ const Combat = {
         });
     },
 
+    // A blow that landed: it bites for a moment, blood goes the way the blade went, and the one struck is driven back.
+    // Heavier weapons and the last cut of a chain bite longer and drive further.
+    impact(f, hurt, step = 1) {
+        const type = World3D?.playerKinematics?.state?.weaponType || '', fx = GameState.fxSettings || {};
+        if (/crossbow|rifle/.test(type)) return;
+        const heft = Math.min(1, (/_2h/.test(type) ? 0.75 : /dagger|unarmed/.test(type) ? 0.25 : 0.45) + (step === 3 ? 0.25 : 0));
+        const e = f.e, dx = e.x - GameState.x, dz = e.z - GameState.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d;
+        if (fx.enabled !== false && fx.hitStopEnabled !== false) World3D._hitStopTimer = Math.max(World3D._hitStopTimer || 0, 0.035 + 0.065 * heft);
+        if (fx.enabled !== false && fx.shakeEnabled !== false) World3D._shakeIntensity = Math.max(World3D._shakeIntensity || 0, 0.05 + 0.1 * heft);
+        this.shoved.push({ e, x: nx * (0.15 + 0.35 * heft) / (FXDirector.MASS[f.kind] || 1), z: nz * (0.15 + 0.35 * heft) / (FXDirector.MASS[f.kind] || 1), left: 0.2 });
+        if (fx.enabled === false) return;
+        FXDirector.glow(FXDirector.meshOf(f), 0x8a5a48, 0.09);
+        // which way the blade was travelling across him
+        const tip = this.tip, side = tip ? [Math.max(-4, Math.min(4, tip.vx * 0.25)), Math.max(-4, Math.min(4, tip.vz * 0.25))] : [0, 0];
+        const low = /wolf|snake/.test(f.kind), y = SpellFX.ground(e.x, e.z) + (low ? 1.0 : 1.3), x = e.x - nx * 0.4, z = e.z - nz * 0.4;
+        const leaf = f.kind === 'leaf', wet = leaf ? { core: [0.3, 0.26, 0.12], body: [0.16, 0.13, 0.06] } : { core: [0.2, 0.014, 0.012], body: [0.14, 0.008, 0.01] };
+        FXParticles.burst(Math.round(18 + 18 * heft), x, y, z, { kind: 'drop', color: wet.core, body: wet.body, occ: 1, speed: 1.6 + 1.6 * heft, up: 0.5, lean: [nx * 1.6 + side[0], 1.8, nz * 1.6 + side[1]], size: 0.055, life: 0.6, gravity: 9, bounce: 0.1 });
+        FXParticles.burst(3, x, y, z, { kind: 'ember', color: [1.6, 1.2, 0.7], body: [0.7, 0.35, 0.12], speed: 3.5, lean: [side[0], 0.6, side[1]], size: 0.035, life: 0.16, gravity: 6 });
+    },
+
+    // how fast the point of the weapon is moving, kept for the moment it lands
+    trackTip(dt) {
+        const rig = World3D?.playerKinematics?.rig, root = [rig?.twoHandWeaponRoot, rig?.oneHandWeaponRoot].find((r) => r?.visible);
+        if (!root) { this.tip = null; return; }
+        const p = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion).add(root.position), was = this.tip;
+        this.tip = { x: p.x, z: p.z, vx: was && dt > 0 ? (p.x - was.x) / dt : 0, vz: was && dt > 0 ? (p.z - was.z) / dt : 0 };
+    },
+
     step(dt) {
+        this.trackTip(dt);
         this.shove(dt);
         if (this.pendingSpell) {
             this.spellLeft -= dt;

@@ -1892,8 +1892,15 @@ function fightingFeet(THREE, glbState, state) {
     }
     // the weight may shift well forward or back, but the hips stay over the feet and off the floor
     const hips = wp(b.hips), off = hips.clone().sub(new THREE.Vector3(state.pos.x, hips.y, state.pos.z));
-    const along = THREE.MathUtils.clamp(off.dot(fwd), -0.14, 0.2), across = THREE.MathUtils.clamp(off.dot(left), -0.1, 0.1);
-    const set = new THREE.Vector3(state.pos.x, Math.max(hips.y, floor + 0.62), state.pos.z).addScaledVector(fwd, along).addScaledVector(left, across);
+    let along = THREE.MathUtils.clamp(off.dot(fwd), -0.14, 0.2), across = THREE.MathUtils.clamp(off.dot(left), -0.1, 0.1), high = Math.max(hips.y - floor, 0.62);
+    // sixty kilos cannot jump from foot to foot in a frame: the weight flows after where the pose wants it
+    const flow = feet.weight || glbState.hipsWas;
+    if (flow) {
+        const k = 1 - Math.exp(-15 * dt);
+        along = flow[0] + (along - flow[0]) * k; across = flow[1] + (across - flow[1]) * k; high = flow[2] + (high - flow[2]) * k;
+    }
+    feet.weight = [along, across, high];
+    const set = new THREE.Vector3(state.pos.x, floor + high, state.pos.z).addScaledVector(fwd, along).addScaledVector(left, across);
     b.hips.position.copy(b.hips.parent.worldToLocal(set));
     b.hips.updateWorldMatrix(true, true);
     const home = (S) => new THREE.Vector3(state.pos.x, floor, state.pos.z)
@@ -1940,6 +1947,7 @@ function plantFeet(THREE, glbState, state) {
     if (glbState.fight) {
         for (const S of ['l', 'r']) mem[S] = { at: { x: glbState.fight[S].at.x, z: glbState.fight[S].at.z } };
         glbState.fightTurn = { l: glbState.fight.l.turn, r: glbState.fight.r.turn };
+        glbState.settle = { from: glbState.fight.weight, t: 0 };
         glbState.fight = null;
     }
     if (striking) {
@@ -1974,6 +1982,21 @@ function plantFeet(THREE, glbState, state) {
     }
     mem.rear = null;
     const speed = Math.hypot(state.vel.x, state.vel.z), floor = (glbState.groundY ?? state.pos.y) + 0.09;
+    const weight = () => {
+        glbState.root.updateWorldMatrix(true, true);
+        const h = b.hips.getWorldPosition(new THREE.Vector3()), s = Math.sin(state.yaw), c = Math.cos(state.yaw), x = h.x - state.pos.x, z = h.z - state.pos.z;
+        return [x * s + z * c, x * c - z * s, h.y - floor];
+    };
+    // and out of a blow the hips come back under him rather than snapping there
+    const settle = glbState.settle;
+    if (settle?.from) {
+        settle.t += dt / 0.3;
+        if (!settle.off) { const now = weight(); settle.off = settle.from.map((v, i) => v - now[i]); }
+        const k = 1 - THREE.MathUtils.smoothstep(settle.t, 0, 1), [f, l, h] = settle.off.map((v) => v * k), s = Math.sin(state.yaw), c = Math.cos(state.yaw);
+        b.hips.position.copy(b.hips.parent.worldToLocal(b.hips.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(s * f + c * l, h, c * f - s * l))));
+        if (settle.t >= 1) glbState.settle = null;
+    }
+    glbState.hipsWas = weight();
     mem.still = speed < 0.15 ? mem.still + dt : 0;
     const wp = (n) => n.getWorldPosition(new THREE.Vector3());
     glbState.root.updateWorldMatrix(true, true);
@@ -3222,6 +3245,12 @@ function playClip(THREE, glbState, state) {
     if (w <= 0 || !glbState.clip || !b.hips || !b.lUpLeg || !b.lFoot) return false;
     const rest = clipBind(THREE, glbState), frame = clipFrame(THREE, glbState.clip.move, glbState.clip.u);
     if (!frame) return false;
+    // the reference whips its trunk round between two frames; a heavy man's follows through
+    const trunk = glbState.trunk && w > 0.1 ? glbState.trunk : (glbState.trunk = {});
+    for (const slot of ['spine', 'chest', 'neck', 'head']) if (frame.turn[slot]) {
+        if (trunk[slot]) frame.turn[slot].copy(trunk[slot].slerp(frame.turn[slot], 1 - Math.exp(-24 * dt)));
+        else trunk[slot] = frame.turn[slot].clone();
+    }
     const up = new THREE.Vector3(0, 1, 0), face = new THREE.Quaternion().setFromAxisAngle(up, state.yaw);
     // on the move the legs keep walking and only the body above them plays the clip
     const speed = Math.hypot(state.vel.x, state.vel.z);
@@ -3533,10 +3562,14 @@ function travelHeavy(THREE, glbState, rig, state) {
     else if (state.jumpPhase === 'LAND') goal = [0.3, -0.04, -0.02, 22, 5];
     const t = glbState.travel || (glbState.travel = { at: goal.slice(), w: 0 });
     t.w = THREE.MathUtils.clamp(t.w + (busy ? -10 : 4) * dt, 0, 1);
+    // flat out, the blade trails low behind him, clear of his face and his legs
+    t.sprint = THREE.MathUtils.clamp((t.sprint || 0) + ((state.jumpPhase === 'NONE' && speed > (t.fast ? 4.3 : 5.2)) ? 4 : -4) * dt, 0, 1);
+    t.fast = state.jumpPhase === 'NONE' && speed > (t.fast ? 4.3 : 5.2);
     if (t.w <= 0) return;
     // the weight of the blade: it arrives a moment behind the body
     t.at = t.at.map((v, i) => v + (goal[i] - v) * (1 - Math.exp(-(i === 3 ? 10 : 14) * dt)));
-    const w = THREE.MathUtils.smoothstep(t.w, 0, 1);
+    const w = THREE.MathUtils.smoothstep(t.w, 0, 1) * (1 - THREE.MathUtils.smoothstep(t.sprint, 0, 1));
+    if (w <= 0.001) return;
     const stride = speed > 0.4 && state.jumpPhase === 'NONE' ? Math.sin(state.stridePhase || 0) : 0;
     const [f, l, h, pitch, yaw] = t.at.map((v, i) => v + stride * [0, 0.025 + 0.02 * run, 0, 2, 3][i]);
     glbState.root.updateMatrixWorld(true);

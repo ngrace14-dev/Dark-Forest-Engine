@@ -34,7 +34,8 @@ const Lighting = {
             this.sky = CinematicLook.sky(THREE, renderer);
             this.glow = CinematicLook.glow(THREE, renderer);
         }
-        this.shade = CinematicLook.contactShade(THREE, 0.8);
+        this.shade = CinematicLook.contactShade(THREE, 0.7);
+        this.shade.material.opacity = 0.75;
         scene.add(this.shade);
         scene.traverse((n) => {
             if (n.isAmbientLight) n.intensity = this.FILL.ambient;
