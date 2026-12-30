@@ -3,6 +3,7 @@
 const keys = {};
 
 function toggleCamMode() {
+    if (GuildHall.inside) return;
     GameState.camMode = GameState.camMode === 'ISO' ? 'OTS' : 'ISO';
     if (GameState.camMode === 'OTS') {
         GameState.camYaw = typeof GameState.heading === 'number' ? GameState.heading : Math.PI;
@@ -276,6 +277,7 @@ function usePlayerInventoryItem(itemId) {
 
 function castPlayerSpell(spellId = null) {
     if (Vitals.out()) return;
+    if (GuildHall.inside) { BetaUI.toast('No runework under the guild\'s roof.'); return { ok: false }; }
     const ld = ensurePlayerLoadout();
     if (!ld || typeof ItemAndMagicCatalog === 'undefined') return { ok: false };
     const targetId = spellId || ld.activeSpellId || 'stroke';
@@ -450,6 +452,7 @@ function resolveBetaStrike(comboStep = 1) {
 function handleBetaStrike() {
     if (Vitals.out()) return false;
     if (Opening.active) return Opening.playerStrike();
+    if (GuildHall.inside) { BetaUI.toast('Not in the hall. Your arms are at the door.'); return false; }
     if (typeof DuelRing !== 'undefined' && DuelRing.active) return DuelRing.playerStrike();
     const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
     const combo = pk?.state?.combo;
@@ -508,6 +511,7 @@ function handleBetaStrike() {
 function handleBetaInteract() {
     if (Opening.active) return Opening.interact();
     if (Vitals.out()) return;
+    if (GuildHall.interact()) return;
     if (Feral.eat()) return;
     if (Woods.interact()) return;
     if (typeof Resources !== 'undefined' && Resources.start()) return;
@@ -814,9 +818,10 @@ function stepSimulation(dt) {
     }
     if (typeof CoopSessionManager !== 'undefined') CoopSessionManager.step(dt);
     if (typeof Runecraft !== 'undefined') Runecraft.step(dt);
-    if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
     if (typeof Combat !== 'undefined') Combat.step(dt);
     if (typeof HudJuice !== 'undefined') HudJuice.step();
+    if (!GuildHall.inside) {        // behind the guild's door the city and the wilds hold still
+    if (typeof Wolves !== 'undefined') Wolves.step(dt, GameState.x, GameState.z);
     if (typeof HuntTricks !== 'undefined') HuntTricks.step(dt);
     if (typeof HuntHide !== 'undefined') HuntHide.step(dt);
     if (typeof HuntSound !== 'undefined') HuntSound.step(dt);
@@ -829,6 +834,7 @@ function stepSimulation(dt) {
     if (typeof WendigoLore !== 'undefined') WendigoLore.step(dt);
     if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
     if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
+    }
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;
@@ -948,7 +954,7 @@ function stepSimulation(dt) {
                 BetaUI.toast(`Re-entered Dark Forest -> Skipped remaining ${snap.skippedDays} dilated days!`);
             }
             if (DialogueRegistry.activeActorId) {
-                const da = WorldNodesSystem.getActor(DialogueRegistry.activeActorId) || WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId);
+                const da = GuildHall.person(DialogueRegistry.activeActorId) ? { x: GameState.x, z: GameState.z } : WorldNodesSystem.getActor(DialogueRegistry.activeActorId) || WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId);
                 if (!da || Math.hypot(da.x - GameState.x, da.z - GameState.z) > 16) DialogueRegistry.close();
             }
         }
@@ -1132,6 +1138,8 @@ function stepSimulation(dt) {
         }
     }
 
+    GuildHall.label();
+    if (GuildHall.inside) { GuildHall.step(dt); return; }
     // during the opening the rest of the world holds still
     if (typeof Opening !== 'undefined' && Opening.active) { Opening.step(dt); return; }
 

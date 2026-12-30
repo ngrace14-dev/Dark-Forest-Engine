@@ -3552,7 +3552,7 @@ function travelHeavy(THREE, glbState, rig, state) {
     const busy = state.combo?.active || state.actionAttack?.active || state.guardHold || state.parry?.active || state.autoBlockGuard?.active
         || state.weaponPhysics?.guardActive || (state.weaponPhysics?.guardBlend || 0) > 0.25 || state.dodge?.active || state.vault?.active
         || state.parkour?.active || state.wallMove || state.isMounted || state.pickup?.active || state.crawling;
-    const on = held?.visible && !state.swordIsSheathed && glbState.grips && /^(sword|axe|warhammer)_2h$/.test(state.weaponType || '') && b.hips && b.lHand && b.rHand;
+    const on = held?.visible && !state.swordIsSheathed && state.twoHandCarryStyle !== 'back_stowed' && glbState.grips && /^(sword|axe|warhammer)_2h$/.test(state.weaponType || '') && b.hips && b.lHand && b.rHand;
     if (!on) { glbState.travel = null; return; }
     const speed = Math.hypot(state.vel.x, state.vel.z), run = THREE.MathUtils.smoothstep(speed, 2.5, 5);
     // [forward, to his left, above the hips, blade pitch, blade turned to his left]

@@ -75,6 +75,8 @@ const BetaUI = {
         else if (Feral.corpse()) promptTxt = '[E] FEED ON THE CORPSE';
         else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
         else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
+        if (GuildHall.inside) { promptTxt = GuildHall.prompt() || 'Look around the hall • The door leads back out'; setTxt('hud-site-name', 'THE GUILD HALL'); }
+        else if (GuildHall.atDoor()) promptTxt = GuildHall.prompt();
         setTxt('hud-prompt', promptTxt);
         setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] View: High' : '[V] View: Close');
         if (DFE_DEV) document.getElementById('btn-forge')?.style.removeProperty('display');
@@ -1867,7 +1869,7 @@ const BetaUI = {
     renderKenshiDialogue() {
         const box = typeof document !== 'undefined' ? document.getElementById('kenshi-dialogue-box') : null;
         if (!box) return;
-        const actor = DialogueRegistry.activeActorId ? WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
+        const actor = DialogueRegistry.activeActorId ? GuildHall.person(DialogueRegistry.activeActorId) || WorldNodesSystem.getActor(DialogueRegistry.activeActorId) : null;
         const cage = (!actor && DialogueRegistry.activeActorId) ? WorldNodesSystem.cages.find(c => c.id === DialogueRegistry.activeActorId) : null;
         const speakerObj = actor || cage || (DialogueRegistry.activeActorId ? { name: 'Master Alaric', role: 'MERCHANT' } : null);
         if (!speakerObj) { box.classList.add('hidden'); return; }

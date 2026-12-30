@@ -2419,6 +2419,7 @@ const World3D = {
                 if (legR) legR.rotation.x = -swing;
             }
         }
+        if (GuildHall.inside) { GuildHall.frame(this, t, dt); return; }
         if (typeof updateLeadOutlinesVisibility === 'function' && this.camera) {
             const cPos = this.camera.position;
             const prevCam = this._lastOutlineCam;

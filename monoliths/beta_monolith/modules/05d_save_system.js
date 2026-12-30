@@ -105,6 +105,12 @@ const SaveSystem = {
     },
 
     snapshot() {
+        // someone in the hall is written down as standing at its door
+        if (GuildHall.inside && !this.standing) {
+            const { x, z, camMode } = GameState; this.standing = true;
+            Object.assign(GameState, { x: GuildHall.out.x, z: GuildHall.out.z, camMode: GuildHall.out.cam });
+            try { return this.snapshot(); } finally { Object.assign(GameState, { x, z, camMode }); this.standing = false; }
+        }
         const data = {};
         for (const [name, obj, keys] of this.parts()) {
             data[name] = {};
