@@ -75,7 +75,7 @@ const World3D = {
 
         const ring = new THREE.Mesh(
             new THREE.RingGeometry(1.12, 1.30, 24),
-            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.48 })
+            new THREE.MeshBasicMaterial({ color: 0xc9a45c, side: THREE.DoubleSide, transparent: true, opacity: 0.3 })
         );
         ring.rotation.x = -Math.PI * 0.5;
         ring.position.y = 0.04;
@@ -84,8 +84,8 @@ const World3D = {
     },
 
     createFloatingExclamationMarker(opts = {}) {
-        const color = opts.color ?? 0xfbbf24;
-        const scale = opts.scale ?? 1.0;
+        const color = opts.color ?? 0xc9a45c;
+        const scale = (opts.scale ?? 1.0) * 0.6;
         const grp = new THREE.Group();
         grp.name = opts.name || 'poi_exclamation';
 
@@ -100,7 +100,7 @@ const World3D = {
         halo.rotation.x = Math.PI * 0.5;
         halo.position.y = -0.22;
 
-        const beamMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14 });
+        const beamMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.07 });
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 1.6, 6), beamMat);
         beam.position.y = -0.75;
 
@@ -805,10 +805,10 @@ const World3D = {
         };
         this.seekerRing = new THREE.Group();
         this.seekerRing.add(
-            band(0.60, 1.06, 0x04080a, 0.30, 20),
-            band(0.70, 0.94, 0xe8f4f0, 0.55, 21),
-            band(0.94, 1.40, 0xd6ecec, 0.07, 22, false, THREE.AdditiveBlending),
-            band(0.70, 0.94, 0xe8f4f0, 0.14, 23, true)
+            band(0.50, 0.82, 0x04080a, 0.30, 20),
+            band(0.58, 0.72, 0xd8e2de, 0.45, 21),
+            band(0.72, 1.05, 0xd6ecec, 0.05, 22, false, THREE.AdditiveBlending),
+            band(0.58, 0.72, 0xd8e2de, 0.12, 23, true)
         );
         this.seekerRing.rotation.x = -Math.PI * 0.5;
         this.seekerRing.position.y = 0.09;

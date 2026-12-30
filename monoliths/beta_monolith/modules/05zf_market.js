@@ -1,11 +1,11 @@
 // The Capital's great market: a wide paved street from the plaza, west and round the foot of the castle mount, out to
-// the gate where the runic highway leaves for the next village. Striped awnings, heaped counters, strung lanterns
-// and bunting — a fantasy-anime market day. All of it is baked into a few vertex-coloured meshes so it stays cheap.
+// the gate where the runic highway leaves for the next village. Faded canvas awnings, weathered timber, heaped
+// counters, strung lanterns and bunting: a busy market day in a hard-used town. All of it is baked into a few vertex-coloured meshes so it stays cheap.
 const Market = {
     WIDTH: 17,
     PATH: [[-9, 8], [-60, 8], [-115, -6], [-146, -44], [-160, -110], [-161, -180], [-154, -232], [-126, -266], [-99, -288.3], [-103.5, -301.5], [-112.5, -327]],
     GATE: { x: -103.5, z: -301.5 },
-    CLOTH: [0xc8382e, 0x1f8a8a, 0xe0a526, 0x7b4bb0, 0x3f8f45, 0x2f66b5, 0xd9677a],
+    CLOTH: [0x7d3f35, 0x45605c, 0x8a7040, 0x57475c, 0x505c3e, 0x414e64, 0x7c5450],
     plan: null, vendors: [], lastVendor: null,
 
     at(s) {
@@ -89,7 +89,7 @@ const Market = {
                 put(into, shapes[shape], color, m);
             };
             const at = (x, y, z) => v.set(x, y, z).applyMatrix4(base).toArray();
-            const cloth = this.CLOTH[Math.floor(rand(t.n) * this.CLOTH.length)], cream = 0xf2e6c8, wood = 0x7a5432, dark = 0x4d331f;
+            const cloth = this.CLOTH[Math.floor(rand(t.n) * this.CLOTH.length)], cream = 0x9c8f74, wood = 0x5e4a36, dark = 0x37291c;
             add('box', wood, 0, 0.45, 0.35, 2.7, 0.9, 0.75);
             add('box', dark, 0, 0.93, 0.35, 2.9, 0.08, 0.95);
             add('box', cloth, 0, 0.62, 0.76, 2.2, 0.5, 0.04);                                    // skirt cloth
@@ -106,18 +106,18 @@ const Market = {
             for (let k = 0; k < 3; k++) {
                 const x = -0.9 + k * 0.9;
                 if (trade === 0) {          // fruit and greens heaped in trays
-                    const fruit = [0xd83a2c, 0xf08a1d, 0x8fbf3a, 0xf2c230, 0x8a2f6b][Math.floor(rand(t.n + k) * 5)];
+                    const fruit = [0x8e3a2e, 0xa4682e, 0x6f7c3e, 0xa88a3c, 0x5e3450][Math.floor(rand(t.n + k) * 5)];
                     add('box', dark, x, 1.02, 0.38, 0.72, 0.1, 0.62);
                     for (let j = 0; j < 9; j++) add('ball', fruit, x - 0.22 + (j % 3) * 0.22, 1.13, 0.16 + Math.floor(j / 3) * 0.22, 0.22, 0.22, 0.22);
                     add('ball', fruit, x, 1.29, 0.38, 0.22, 0.22, 0.22);
                 } else if (trade === 1) {   // bread and cheese
-                    for (let j = 0; j < 3; j++) add('ball', 0xc8873c, x, 1.07, 0.14 + j * 0.24, 0.55, 0.22, 0.22);
-                    add('tube', 0xf0c850, x, 1.22, 0.38, 0.36, 0.16, 0.36);
+                    for (let j = 0; j < 3; j++) add('ball', 0x94703f, x, 1.07, 0.14 + j * 0.24, 0.55, 0.22, 0.22);
+                    add('tube', 0xae9752, x, 1.22, 0.38, 0.36, 0.16, 0.36);
                 } else if (trade === 2) {   // bolts of dyed cloth
                     for (let j = 0; j < 3; j++) add('tube', this.CLOTH[(k * 3 + j + t.n) % this.CLOTH.length], x, 1.09 + (j === 2 ? 0.2 : 0), j === 2 ? 0.38 : 0.2 + j * 0.34, 0.24, 0.8, 0.24, 0, Math.PI / 2);
                 } else {                    // potions and pots
                     for (let j = 0; j < 4; j++) {
-                        const px = x - 0.18 + (j % 2) * 0.34, pz = 0.2 + Math.floor(j / 2) * 0.32, glass = [0x35d0c0, 0xe0506e, 0x9a6cf0, 0x6fd04a][(j + k + t.n) % 4];
+                        const px = x - 0.18 + (j % 2) * 0.34, pz = 0.2 + Math.floor(j / 2) * 0.32, glass = [0x3f776f, 0x854652, 0x63517a, 0x587545][(j + k + t.n) % 4];
                         add('ball', glass, px, 1.1, pz, 0.24, 0.26, 0.24);
                         add('tube', 0xd8c8a0, px, 1.27, pz, 0.08, 0.14, 0.08);
                     }
@@ -126,8 +126,8 @@ const Market = {
             // barrels, crates and a hanging signboard
             const s = rand(t.n + 2) > 0.5 ? 1 : -1;
             add('tube', wood, 1.85 * s, 0.45, -0.1, 0.62, 0.9, 0.62); add('tube', dark, 1.85 * s, 0.45, -0.1, 0.66, 0.1, 0.66);
-            add('box', 0x93693c, -1.85 * s, 0.28, 0.2, 0.56, 0.56, 0.56); add('box', 0x93693c, -1.82 * s, 0.76, 0.16, 0.4, 0.4, 0.4);
-            add('box', dark, 1.4 * s, 2.05, 1.05, 0.06, 0.06, 0.5); add('box', 0xcaa15a, 1.4 * s, 1.72, 1.2, 0.06, 0.45, 0.55);
+            add('box', 0x6a5238, -1.85 * s, 0.28, 0.2, 0.56, 0.56, 0.56); add('box', 0x6a5238, -1.82 * s, 0.76, 0.16, 0.4, 0.4, 0.4);
+            add('box', dark, 1.4 * s, 2.05, 1.05, 0.06, 0.06, 0.5); add('box', 0x80683f, 1.4 * s, 1.72, 1.2, 0.06, 0.45, 0.55);
             add('ball', 0xffc36a, -1.4, 1.98, 1.02, 0.3, 0.38, 0.3, 0, 0, bag(t.x, t.z, true));
             add('cone', dark, -1.4, 2.2, 1.02, 0.34, 0.14, 0.34);
         }
@@ -137,17 +137,18 @@ const Market = {
         for (let s = 16, k = 0; s < end; s += 12.8, k++) {
             const p = this.at(s), half = this.WIDTH / 2 - 0.6, b = bag(p.x, p.z), g = bag(p.x, p.z, true);
             const ax = p.x + p.uz * half, az = p.z - p.ux * half, bx = p.x - p.uz * half, bz = p.z + p.ux * half;
-            for (const [x, z] of [[ax, az], [bx, bz]]) put(b, shapes.box, 0x4d331f, m.makeScale(0.18, 5.6, 0.18).setPosition(x, 2.8, z));
+            for (const [x, z] of [[ax, az], [bx, bz]]) put(b, shapes.box, 0x3a2b1d, m.makeScale(0.18, 5.6, 0.18).setPosition(x, 2.8, z));
             const hang = (u) => [ax + (bx - ax) * u, 5.5 - Math.sin(u * Math.PI) * 0.9, az + (bz - az) * u];
             for (let i = 0; i < 24; i++) {
                 const a = hang(i / 24), c = hang((i + 1) / 24), mid = hang((i + 0.5) / 24);
                 put(b, shapes.box, 0x2a2018, m.makeTranslation(...mid).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(c[0] - a[0], c[2] - a[2]))).multiply(new THREE.Matrix4().makeScale(0.03, 0.03, Math.hypot(c[0] - a[0], c[2] - a[2]) + 0.04)));
-                if (k % 2) { if (i % 3 === 1) put(g, shapes.ball, i % 6 === 1 ? 0xff7a3a : 0xffd070, m.makeScale(0.34, 0.46, 0.34).setPosition(mid[0], mid[1] - 0.3, mid[2])); }
+                if (k % 2) { if (i % 3 === 1) put(g, shapes.ball, i % 6 === 1 ? 0xd9733a : 0xd9a862, m.makeScale(0.34, 0.46, 0.34).setPosition(mid[0], mid[1] - 0.3, mid[2])); }
                 else if (i % 2) { const flag = this.CLOTH[(i + k) % this.CLOTH.length], low = [mid[0], mid[1] - 0.55, mid[2]]; tri(b, [a, low, c], flag); tri(b, [a, c, low], flag); }
             }
         }
 
         const solid = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        this.weather(solid);
         const bright = new THREE.MeshBasicMaterial({ vertexColors: true });
         for (const data of bags.values()) {
             const geo = new THREE.BufferGeometry();
@@ -176,6 +177,21 @@ const Market = {
         for (const mesh of [CapitalRise.sheet(flags, paving), CapitalRise.sheet(kerbs, kerb)]) { mesh.castShadow = false; group.add(mesh); }
         city.add(group);
         this.group = group; this.vendors = []; this.lastVendor = null;
+    },
+
+    // grain, stains and sun-fade worked into the flat colour from where each point stands, so no texture is needed
+    weather(material) {
+        material.onBeforeCompile = (shader) => {
+            shader.vertexShader = 'varying vec3 vWorn;\n' + shader.vertexShader.replace('#include <project_vertex>', 'vWorn = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#include <project_vertex>');
+            shader.fragmentShader = `varying vec3 vWorn;
+float wornHash(vec3 p) { return fract(sin(dot(p, vec3(12.99, 78.23, 37.72))) * 43758.55); }
+float wornNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(wornHash(i), wornHash(i + vec3(1,0,0)), f.x), mix(wornHash(i + vec3(0,1,0)), wornHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(wornHash(i + vec3(0,0,1)), wornHash(i + vec3(1,0,1)), f.x), mix(wornHash(i + vec3(0,1,1)), wornHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb *= 0.66 + 0.42 * wornNoise(vWorn * 3.1) + 0.26 * wornNoise(vWorn * vec3(19.0, 3.0, 19.0));`);
+        };
+        material.customProgramCacheKey = () => 'market_weathered';
     },
 
     // a keeper behind every third stall, built once the townsfolk models are in; only the near ones are drawn

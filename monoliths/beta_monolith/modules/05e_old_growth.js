@@ -25,6 +25,10 @@ const OldGrowth = {
                 .replace('#include <project_vertex>', '#include <project_vertex>\nvGrowth = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
             shader.fragmentShader = shader.fragmentShader
                 .replace('#include <common>', '#include <common>\nvarying vec3 vGrowth;\nuniform vec3 uHero;')
+                .replace('#include <map_fragment>', `#include <map_fragment>
+                    // the painted bark runs to pink and lime: draw it in toward weathered red-brown
+                    float grey = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+                    diffuseColor.rgb = mix(diffuseColor.rgb, grey * vec3(1.12, 0.96, 0.82), 0.62);`)
                 .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
                     {
                         vec3 toHero = uHero - cameraPosition;
