@@ -1855,9 +1855,9 @@ const World3D = {
         const mesh = isThreat ? this.threatMeshes?.[entity.id] : this.actorMeshes?.[entity.id];
         if (mesh && typeof CombatVfxEngine !== 'undefined') {
             CombatVfxEngine.applyActorHitJuice(mesh, {
-                flash: fx.hitFlashEnabled !== false,
-                squash: true,
-                flinch: 0.36
+                flash: false,       // Combat.impact lights the wound; a whole body gone white is a cartoon
+                squash: false,      // Reactions reels the body itself
+                flinch: 0
             });
         }
         if (fx.shockwavesEnabled && typeof CombatVfxEngine !== 'undefined') {
@@ -1876,7 +1876,7 @@ const World3D = {
         if (fx.impactFrameEnabled) this._impactFrames = 2;
         if (fx.splatterDecalsEnabled && this._transientFx) {
             const gy = this.sampleGroundHeight ? this.sampleGroundHeight(entity.x, entity.z) : 0;
-            this._transientFx.spawnDecal(entity.x, gy, entity.z, isThreat ? 0x991b1b : 0xdc2626);
+            this._transientFx.spawnDecal(entity.x, gy, entity.z, isThreat ? 0x3a0708 : 0x4a0a0a);
         }
         this.spawnDamagePopup(hitPos, dmg, dmg >= 50);
     },
@@ -2662,6 +2662,7 @@ const World3D = {
                 }
             });
         }
+        if (typeof Reactions !== 'undefined') Reactions.apply(this, dt);
         if (this.floraMeshes && typeof FloraSystem !== 'undefined') {
             const fx = GameState.fxSettings || {};
             FloraSystem.nodes.forEach(fn => {

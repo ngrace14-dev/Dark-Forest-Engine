@@ -230,6 +230,7 @@ const HostileThreatsSystem = {
                 }
             }
 
+            if (t.stun > 0) { t.stun -= dt; spd = 0; }          // knocked off balance
             const dx = tx - t.x, dz = tz - t.z, dist = Math.hypot(dx, dz);
             if (dist > 0.6) {
                 t.x += (dx / dist) * Math.min(dist, spd * dt);

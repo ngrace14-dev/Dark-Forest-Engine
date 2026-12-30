@@ -527,6 +527,7 @@ const Wolves = {
                 if (gd > 1.5) { vx = gx / gd; vz = gz / gd; pace = gd > 12 ? 4 : 1.5; }
             }
             if (w.chill > 0) pace *= 0.35;
+            if (w.stun > 0) { w.stun -= dt; pace = 0; face = null; w.lunge = null; }      // knocked off its feet
             if (typeof Runecraft !== 'undefined' && Runecraft.still > 0) pace = 0;
             const len = Math.hypot(vx, vz);
             const want = len > 0.01 ? pace : 0;
@@ -553,8 +554,12 @@ const Wolves = {
         for (const e of eyes) e.visible = !w.isKO;
         root.rotation.y = w.heading;
         if (w.isKO) {
-            w.down = Math.min(1, w.down + dt * 2.2);
-            body.rotation.z = w.down * 1.45; body.position.y = w.down * 0.14;
+            // over onto the flank it was driven toward: thrown there at once, or front legs folding first
+            w.down = Math.min(1, w.down + dt * (w.dropRate || 2.2));
+            const roll = w.buckle ? Math.pow(Math.max(0, (w.down - 0.35) / 0.65), 2) : w.down * w.down;
+            body.rotation.z = (w.flank || 1) * 1.45 * roll; body.position.y = roll * 0.14 - (w.buckle ? 0.16 * w.scale * Math.sin(Math.PI * Math.min(1, w.down * 1.2)) : 0);
+            body.rotation.x = w.buckle ? 0.3 * Math.sin(Math.PI * w.down) : 0;
+            b.neck.rotation.y = 0; for (const k of ['fl', 'fr', 'bl', 'br']) b[k].rotation.z = 0;
             for (const k of ['fl', 'fr', 'bl', 'br']) { b[k].rotation.x = -0.3 * w.down; b[k + 'k'].rotation.x = 0.5 * w.down; }
             b.neck.rotation.x = 0.35 * w.down;
             return;
@@ -600,7 +605,15 @@ const Wolves = {
             else { const u = Math.min(1, (L - 0.4) / 0.45); body.position.y = Math.sin(Math.PI * u) * 0.75; body.rotation.x = -0.35 + 0.7 * u;
                 for (const k of ['fl', 'fr']) { b[k].rotation.x = -1.1; b[k + 'k'].rotation.x = 0.4; } for (const k of ['bl', 'br']) { b[k].rotation.x = 0.9; b[k + 'k'].rotation.x = 0.3; } b.neck.rotation.x = 0.1; b.head.rotation.x = -0.35; }
         }
-        if (w.flinch > 0) { body.rotation.z = Math.sin(w.flinch * 40) * 0.12; b.head.rotation.x = 0.4; }
+        // rocked by a blow: the body goes with it, the head whips after, the legs brace wide
+        const rock = Reactions.rock(w), side = rock ? rock.left : 0, brace = rock ? Math.min(0.5, Math.abs(rock.left) + Math.abs(rock.nose) * 0.5) : 0;
+        b.neck.rotation.y = -side * 1.5;
+        b.fl.rotation.z = b.bl.rotation.z = brace * 0.7; b.fr.rotation.z = b.br.rotation.z = -brace * 0.7;
+        if (rock) {
+            body.rotation.z -= side * 1.1; body.rotation.x += rock.nose * 0.7;
+            body.position.y -= Math.max(0, rock.dip) * 0.6 * w.scale;
+            b.neck.rotation.x += Math.max(0, rock.dip) * 1.6; b.head.rotation.x += brace * 0.8;
+        }
     },
 
     // black miasma: one cloud of soft points for every wolf, left hanging where it was shed

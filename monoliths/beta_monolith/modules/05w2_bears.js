@@ -224,9 +224,12 @@ const Bears = {
         root.rotation.y = b.heading;
         b.rig.legs.forEach((leg, i) => { leg.rotation.x = b.speed > 0.2 && !b.isKO ? Math.sin(t * (3 + b.speed) * 2 + (i === 0 || i === 3 ? 0 : Math.PI)) * Math.min(0.7, b.speed * 0.12) : 0; });
         hinge.rotation.x = -b.rear * 0.9 + (b.digging ? 0.18 + Math.sin(t * 7) * 0.05 : 0);
-        hinge.rotation.z = b.isKO ? 1.4 : b.dozing ? 0.5 : 0;
+        // a weight like that sinks, then rolls
+        const roll = b.isKO ? Math.pow(b.down ?? 1, 2.4) : 0, rock = b.isKO ? null : Reactions.rock(b);
+        hinge.rotation.z = b.isKO ? 1.4 * roll * (b.flank || 1) : b.dozing ? 0.5 : -(rock?.left || 0) * 0.9;
+        if (rock) hinge.rotation.x += rock.nose * 0.6;
         root.position.y -= b.dozing ? 0.45 : 0;
-        hinge.position.y = b.isKO ? 0.3 : Math.abs(Math.sin(t * (3 + b.speed))) * Math.min(0.18, b.speed * 0.02);
+        hinge.position.y = b.isKO ? 0.3 * roll - 0.25 * Math.sin(Math.PI * Math.min(1, b.down ?? 1)) : Math.abs(Math.sin(t * (3 + b.speed))) * Math.min(0.18, b.speed * 0.02);
     },
 
     step(dt) {
@@ -236,7 +239,8 @@ const Bears = {
         if (!this.seeded) { this.seeded = true; for (const [a, r] of this.DENS) this.add(Math.sin(a) * r, Math.cos(a) * r); }
         for (const b of this.list) {
             if (Math.hypot(b.x - GameState.x, b.z - GameState.z) > 220) continue;
-            if (!b.isKO) this.think(b, dt);
+            if (b.stun > 0) { b.stun -= dt; b.speed = 0; } else if (!b.isKO) this.think(b, dt);
+            b.down = b.isKO ? Math.min(1, (b.down ?? 0) + dt * 0.8 * Math.min(1.6, b.dropRate || 1)) : 0;
             if (World3D?.scene) this.pose(b);
         }
     }

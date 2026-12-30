@@ -128,6 +128,7 @@ const FXDirector = {
                 if (f.kind === 'threat') { if (typeof Hunters !== 'undefined') Hunters.hurt(e.id, GameState.x, GameState.z); if (e.hp <= 0) { Feral.feed(); GameState.tallies += 22; GameState.storyDensity += 5; World3D.grantPlayerXp?.(45); } }
                 else if (e.hp <= 0) { e.isKO = true; Feral.feed(); Chronicle.note('felled', { name: e.name }); World3D.grantPlayerXp?.(30); }
             }
+            Reactions.hit(f, hurt, { nx: dx / d, nz: dz / d, heft: weight * 0.8 });
             World3D.spawnDamagePopup?.({ x: e.x, y: y + 0.2, z: e.z }, hurt, hurt >= 50);
         }
         if (n && stop && GameState.fxSettings?.hitStopEnabled !== false) World3D._hitStopTimer = Math.max(World3D._hitStopTimer || 0, 0.025 + 0.04 * Math.min(1, weight));
