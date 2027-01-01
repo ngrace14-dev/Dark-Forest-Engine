@@ -1203,6 +1203,7 @@ function stepSimulation(dt) {
         }
     }
     Vitals.step(dt);
+    WalkingTrees.step(dt);
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     if (GameState.speedBuffTimer > 0) GameState.speedBuffTimer = Math.max(0, GameState.speedBuffTimer - dt);

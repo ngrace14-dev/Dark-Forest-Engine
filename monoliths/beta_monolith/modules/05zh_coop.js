@@ -93,7 +93,8 @@ const Coop = {
         else if (kind === 'WORLD' && this.guest()) {
             if (!this.hostId) { this.hostId = from; BetaUI.toast('Joined the host\'s world.'); }
             if (from === this.hostId) { this.seenHost = Date.now(); this.apply(m); }
-        } else if (kind === 'HIT' && this.hosting()) this.struck(from, m);
+        } else if (kind === 'TREES' && this.guest()) { if (from === this.hostId) WalkingTrees.take(m.offs); }
+        else if (kind === 'HIT' && this.hosting()) this.struck(from, m);
         else if (m?.to === CoopSessionManager.net.peerId && from === this.hostId) {
             if (kind === 'HURT') {
                 if (World3D?.playerKinematics?.state?.guardHold) { World3D.triggerParryFeedback?.('normal'); return; }

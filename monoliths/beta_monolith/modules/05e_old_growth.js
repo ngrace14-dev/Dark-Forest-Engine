@@ -120,6 +120,7 @@ const OldGrowth = {
         const used = this.kinds.map(() => ({ near: 0, far: 0 }));
         const close = this.NEAR[Graphics.get().view] ?? 60, edge = Math.min(this.RADIUS, Graphics.reach + 40);
         const dummy = new THREE.Object3D();
+        const stirred = new Map(this.trees.filter((t) => t.crept || t.settle > 0).map((t) => [t.key, { crept: t.crept, settle: t.settle }]));
         this.trees = [];
         // anything the player has to walk up to keeps a clearing: seams, herb beds, a lost forager's satchel
         if (typeof Resources !== 'undefined') Resources.plan();
@@ -136,9 +137,14 @@ const OldGrowth = {
                 const r = height * this.kinds[k].root;
                 if (keep.some((n) => Math.hypot(n.x - x, n.z - z) < r + 1.5)) continue;
                 const y = (world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0) - 0.3;
-                this.trees.push({ x, z, r });
+                const key = `${i},${j}`, [dx, dz] = GameState.walkers?.[key] || [0, 0];
+                const tree = { x: x + dx, z: z + dz, hx: x, hz: z, r, key, height, kind: k, level, turn: this.hash(i, j, 6) * Math.PI * 2 };
+                const was = stirred.get(key);
+                if (was) Object.assign(tree, was);
+                this.trees.push(tree);
                 if (d > edge) continue;                  // too far off to be in the picture
-                dummy.position.set(x, y, z);
+                tree.slot = used[k][level];
+                dummy.position.set(tree.x, y, tree.z);
                 dummy.rotation.y = this.hash(i, j, 6) * Math.PI * 2;
                 dummy.scale.setScalar(height);
                 dummy.updateMatrix();
