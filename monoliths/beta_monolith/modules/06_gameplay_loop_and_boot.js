@@ -625,7 +625,7 @@ function bindBetaInputs() {
             .bindAction('Minus', () => Bench.toggle())
             .bindAction('KeyJ', handleBetaStrike)
             .bindAction('Slash', () => Runecraft.toggle())
-            .bindAction('Backslash', () => Armory.toggle())
+            .bindAction('Backslash', () => { if (DFE_DEV) Armory.toggle(); })
             .bindAction('Semicolon', () => Runecraft.cycle())
             .bindAction('Quote', () => Runecraft.cast())
             .bindAction('Backquote', () => {

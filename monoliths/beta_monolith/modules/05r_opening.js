@@ -1037,7 +1037,7 @@ body.df-in-opening #hud-root{visibility:hidden}
             const grid = typeof Townsfolk !== 'undefined' && Townsfolk.grid, cell = grid ? Townsfolk.freeCell(x, z) : -1;
             if (cell >= 0) { const R = Townsfolk.REACH; x = (cell % (R * 2)) + 0.5 - R; z = Math.floor(cell / (R * 2)) + 0.5 - R; }
             if (won) this.champion();
-            this.finish(won ? 'You are named Slayer of the Wendigos. Your blade, your guard and your instincts are stronger for it.' : '', { x, z, clock: 8 });
+            this.finish(won ? 'You are named Slayer of the Wendigos. Your arm, your guard and your instincts are stronger for it, and you own nothing but the rags you woke in.' : '', { x, z, clock: 8 });
         });
     },
 
@@ -1168,8 +1168,15 @@ body.df-in-opening #hud-root{visibility:hidden}
 
     // ---------- the end ----------
     skip() {
-        if (this.waiting) { this.waiting = false; GameState.openingPending = false; this.fade('', false); GameState.activeModal = null; this.el.remove(); this.el = null; document.body.classList.remove('df-in-opening'); SaveSystem.save(true); return; }
+        if (this.waiting) { this.waiting = false; GameState.openingPending = false; this.leaveWithNothing(); this.fade('', false); GameState.activeModal = null; this.el.remove(); this.el = null; document.body.classList.remove('df-in-opening'); SaveSystem.save(true); return; }
         if (this.active) this.finish('', { x: 0, z: 14, clock: 8 });
+    },
+
+    // The night takes everything: he comes out of it with his bare hands and the torn clothes he stands in.
+    leaveWithNothing() {
+        ItemAndMagicCatalog.stripLoadoutToRags(ensurePlayerLoadout());
+        GameState.armorSet = null;
+        World3D.syncPlayerEquipmentFromLoadout?.();
     },
 
     finish(line, at) {
@@ -1191,6 +1198,7 @@ body.df-in-opening #hud-root{visibility:hidden}
         OldGrowth.origin = null;
         this.el.remove(); this.el = null;
         document.body.classList.remove('df-in-opening');
+        this.leaveWithNothing();
         SaveSystem.save(true);
         if (line) BetaUI.toast(line);
     },

@@ -92,6 +92,8 @@ export const MASTER_ITEM_CATALOG = Object.freeze([
     { id: 'arm_set_greaves', name: 'Iron Greaves', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'plated', wear: 'armor_legs', icon: '🦵', weight: 4.0, value: 55, armor: 10, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Shin and knee, hammered out of old stock.' },
     { id: 'arm_set_boots', name: 'Worn Marching Boots', category: ITEM_CATEGORIES.APPAREL, slot: 'boots', rigKey: 'gearBoots', rigValue: 'plated', wear: 'armor_feet', icon: '🥾', weight: 2.0, value: 28, armor: 5, houseOrigin: 'Unaligned', starterQty: 1, lore: 'Resoled twice and still holding.' },
     // --- HEAD / CHEST / PACK / LEGS / BOOTS (1:1 mapped to KinematicsBridge setGearSlots) ---
+    { id: 'rag_shirt', name: 'Tattered Shirt', category: ITEM_CATEGORIES.APPAREL, slot: 'chest', rigKey: 'gearChest', rigValue: 'gi', wear: 'rag_shirt', icon: '👕', weight: 0.4, value: 1, armor: 0, houseOrigin: 'Unaligned', lore: 'What the night in the woods left of a good linen shirt.' },
+    { id: 'rag_trousers', name: 'Tattered Trousers', category: ITEM_CATEGORIES.APPAREL, slot: 'legs', rigKey: 'gearLegs', rigValue: 'cargo', icon: '👖', weight: 0.5, value: 1, armor: 0, houseOrigin: 'Unaligned', lore: 'Torn at the shin and stiff with mud.' },
     { id: 'arm_head_kabuto', name: 'Obsidian Crest Kabuto', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'kabuto', icon: '⛑️', weight: 3.5, value: 68, armor: 12, houseOrigin: 'House Terminus', lore: 'Heavy faceted helm with iron neck-guard plates forged for mountain-gate sentinels.', stackable: false, starterQty: 1 },
     { id: 'arm_head_hood', name: 'Whisper-Guild Shadow Hood', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'hood', icon: '🥷', weight: 1.0, value: 34, armor: 5, houseOrigin: 'House Crow', lore: 'Light cowl woven with soot-dyed kinetic silk that masks identity in fog.', stackable: false, starterQty: 1 },
     { id: 'arm_head_strawhat', name: 'Rattan Shift-Wanderer Hat', category: ITEM_CATEGORIES.APPAREL, slot: 'head', rigKey: 'gearHead', rigValue: 'strawhat', icon: '👒', weight: 0.8, value: 20, armor: 3, houseOrigin: 'House Oakheart', lore: 'Wide-brimmed ironwood-reed hat worn by shift scouts and wandering ronin.', stackable: false, starterQty: 1 },
@@ -195,6 +197,17 @@ export function createDefaultLoadoutState() {
         selectedItemId: 'wpn_ironbark_greatsword',
         selectedSpellId: 'stroke'
     };
+}
+
+// With nothing: bare hands and the torn clothes he stands in. What he has learned stays with him.
+export function stripLoadoutToRags(loadout) {
+    if (!loadout) return loadout;
+    const livery = loadout.equipped?.palette || 'pal_barbarian';
+    loadout.items = { wpn_unarmed_cestus: 1, rag_shirt: 1, rag_trousers: 1, [livery]: 1 };
+    loadout.equipped = { weapon: 'wpn_unarmed_cestus', offhand: null, head: null, shoulder: null, chest: 'rag_shirt', arms: null, waist: null, pack: null, legs: 'rag_trousers', boots: null, palette: livery };
+    loadout.selectedItemId = 'rag_shirt';
+    for (const k of Object.keys(loadout.quickSlots || {})) if (loadout.quickSlots[k] && loadout.quickSlots[k].kind !== 'SPELL') loadout.quickSlots[k] = null;
+    return loadout;
 }
 
 export function computeCarryCapacity(loadout, strStat = 12) {
@@ -356,7 +369,7 @@ export function stepMagickaAndCooldowns(loadout, dt = 0.016, opts = {}) {
 export const ItemAndMagicCatalog = {
     ITEM_CATEGORIES, MAGIC_SCHOOLS, QUICK_SLOT_KEYS, OBLIVION_MASTERY_TIERS,
     MASTER_ITEM_CATALOG, MASTER_MAGIC_CATALOG, getSkillMasteryTier, getItemById, getSpellById,
-    listItemsByCategory, listSpellsBySchool, createDefaultLoadoutState, computeCarryCapacity,
+    listItemsByCategory, listSpellsBySchool, createDefaultLoadoutState, stripLoadoutToRags, computeCarryCapacity,
     computeCarryWeight, computeArmorRating, computeWeaponDamage, grantItemToLoadout,
     equipItemToLoadout, unequipSlotFromLoadout, consumeItemFromLoadout, setQuickSlotBinding,
     equipActiveSpell, canCastSpell, consumeSpellCast, stepMagickaAndCooldowns

@@ -57,6 +57,121 @@ const Wardrobe = {
             skin.parent.add(mesh);
             this.worn.push(mesh);
         }
+        this.sewRags(skin, bones);
+    },
+
+    // ---- rags ----
+    // The torn shirt is cut from his own body: the skin of the trunk and upper arms, lifted a finger's width off him, so it
+    // bends exactly as he does. Each point knows how far it is from the nearest hem; the cloth is then torn away unevenly
+    // along the hems, and holed, as it is drawn.
+    NOISE: `
+float ragHash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float ragNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(ragHash(i), ragHash(i + vec3(1,0,0)), f.x), mix(ragHash(i + vec3(0,1,0)), ragHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(ragHash(i + vec3(0,0,1)), ragHash(i + vec3(1,0,1)), f.x), mix(ragHash(i + vec3(0,1,1)), ragHash(i + vec3(1,1,1)), f.x), f.y), f.z); }`,
+
+    // where each joint sat in the rest pose, and which way is up, to his left and ahead, all in the mesh's own rest space
+    frame(mesh) {
+        const sk = mesh.skeleton, at = (name) => {
+            const i = sk.bones.findIndex((b) => b.name === name);
+            return i < 0 ? null : new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+        };
+        const hips = at('Hips'), neck = at('neck') || at('Head'), la = at('LeftArm'), ra = at('RightArm'), knee = at('LeftLeg'), foot = at('LeftFoot'), hip = at('LeftUpLeg');
+        if (!hips || !neck || !la || !ra || !knee || !foot || !hip) return null;
+        const up = neck.clone().sub(hips), m = (up.length() + hip.distanceTo(knee) + knee.distanceTo(foot)) / 1.38; // one metre
+        up.normalize();
+        const left = la.clone().sub(ra); left.addScaledVector(up, -left.dot(up)).normalize();
+        return { at, hips, neck, knee, foot, m, up, left, ahead: left.clone().cross(up) };
+    },
+
+    ragMaterial(colour, grime, holes) {
+        const mat = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.96, metalness: 0, side: THREE.DoubleSide });
+        mat.onBeforeCompile = (s) => {
+            s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rag; attribute vec3 rest; varying float vRag; varying vec3 vRest;')
+                .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRag = rag; vRest = rest;');
+            s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vRag; varying vec3 vRest;${this.NOISE}`)
+                .replace('#include <color_fragment>', `#include <color_fragment>
+  float fray = ragNoise(vRest * vec3(34.0, 9.0, 34.0)) * 0.060 + ragNoise(vRest * 95.0) * 0.014;
+  if (vRag < fray) discard;
+  float worn = ragNoise(vRest * vec3(11.0, 8.0, 11.0) + 3.7);
+  if (worn > ${holes.toFixed(2)}) discard;
+  float edge = smoothstep(0.0, 0.016, vRag - fray) * smoothstep(0.0, 0.05, ${holes.toFixed(2)} - worn);
+  float mud = smoothstep(0.35, 0.8, ragNoise(vRest * 5.0 + 9.1)) * 0.6 + ragNoise(vRest * 26.0) * 0.25;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${new THREE.Color(grime).toArray().map((c) => c.toFixed(3)).join(',')}), mud);
+  diffuseColor.rgb *= mix(0.55, 1.0, edge) * (0.9 + 0.1 * sin(vRest.y * 620.0) * sin((vRest.x + vRest.z) * 620.0));`);
+        };
+        mat.customProgramCacheKey = () => `rags${holes}`;
+        return mat;
+    },
+
+    // rest-pose points in metres from the hips: [to his left, up, ahead]
+    measure(mesh, F) {
+        const pos = mesh.geometry.attributes.position, out = new Float32Array(pos.count * 3), v = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+            v.fromBufferAttribute(pos, i).applyMatrix4(mesh.bindMatrix).sub(F.hips).divideScalar(F.m);
+            out[i * 3] = v.dot(F.left); out[i * 3 + 1] = v.dot(F.up); out[i * 3 + 2] = v.dot(F.ahead);
+        }
+        return out;
+    },
+
+    sewRags(skin, bones) {
+        const F = this.frame(skin), geo = skin.geometry;
+        if (!F || !geo.index || !geo.attributes.normal) return;
+        const rest = this.measure(skin, F), count = geo.attributes.position.count, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+        const local = (p) => { const v = p.clone().sub(F.hips).divideScalar(F.m); return new THREE.Vector3(v.dot(F.left), v.dot(F.up), v.dot(F.ahead)); };
+        const neck = local(F.neck), arms = {};
+        for (const side of ['Left', 'Right']) {
+            const a = local(F.at(`${side}Arm`)), b = local(F.at(`${side}ForeArm`) || F.at(`${side}Arm`));
+            arms[side] = { a, along: b.sub(a).normalize(), cut: side === 'Left' ? 0.24 : 0.13 };   // one sleeve is half gone
+        }
+        const rag = new Float32Array(count), use = new Uint8Array(count), p = new THREE.Vector3();
+        // the collar hangs open to the breastbone
+        const collar = neck.clone().add(new THREE.Vector3(0, 0.0, 0.03));
+        for (let i = 0; i < count; i++) {
+            let best = 0, name = '';
+            for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > best) { best = w; name = skin.skeleton.bones[si.getComponent(i, k)]?.name || ''; } }
+            if (!/^(Hips|Spine|neck|LeftShoulder|RightShoulder|LeftArm|RightArm|LeftUpLeg|RightUpLeg)/.test(name)) continue;
+            p.fromArray(rest, i * 3);
+            let d = p.y + 0.02;                                                                   // the hem, just over the belt line
+            const gap = p.clone().sub(collar); gap.y *= gap.y < 0 && p.z > neck.z ? 0.55 : 1;
+            d = Math.min(d, gap.length() - 0.095);
+            for (const side of ['Left', 'Right']) if (name.startsWith(`${side}Arm`)) d = Math.min(d, arms[side].cut - p.clone().sub(arms[side].a).dot(arms[side].along));
+            rag[i] = d; use[i] = d > -0.02 ? 1 : 0;
+        }
+        const full = geo.userData.trim?.full || geo.index.array, kept = [];
+        for (let t = 0; t < full.length; t += 3) if (use[full[t]] && use[full[t + 1]] && use[full[t + 2]]) kept.push(full[t], full[t + 1], full[t + 2]);
+        if (!kept.length) return;
+        const g = new THREE.BufferGeometry(), nor = geo.attributes.normal, at = geo.attributes.position.clone(), n = new THREE.Vector3();
+        const unit = F.m / new THREE.Vector3().setFromMatrixScale(skin.bindMatrix).x;
+        for (let i = 0; i < count; i++) {
+            if (!use[i]) continue;
+            n.fromBufferAttribute(nor, i).normalize();
+            // loose at the hem and the sleeve ends, lying on him at the shoulders; rucked into folds between
+            const fold = 0.004 * Math.sin(rest[i * 3] * 38 + rest[i * 3 + 1] * 17) * Math.cos(rest[i * 3 + 1] * 29 + rest[i * 3 + 2] * 21);
+            const lift = (0.011 + 0.014 * Math.max(0, 1 - Math.max(0, rag[i]) / 0.16) + fold) * unit;
+            at.setXYZ(i, at.getX(i) + n.x * lift, at.getY(i) + n.y * lift, at.getZ(i) + n.z * lift);
+        }
+        g.setAttribute('position', at); g.setAttribute('normal', nor); g.setAttribute('skinIndex', si); g.setAttribute('skinWeight', sw);
+        g.setAttribute('rag', new THREE.BufferAttribute(rag, 1)); g.setAttribute('rest', new THREE.BufferAttribute(rest, 3));
+        g.setIndex(kept);
+        const shirt = new THREE.SkinnedMesh(g, this.ragMaterial(0x8f8268, 0x3a2c1e, 0.79));
+        shirt.name = 'rag_shirt';
+        shirt.position.copy(skin.position); shirt.quaternion.copy(skin.quaternion); shirt.scale.copy(skin.scale);
+        shirt.bind(skin.skeleton, skin.bindMatrix);
+        shirt.frustumCulled = false; shirt.visible = false; shirt.castShadow = shirt.receiveShadow = true;
+        skin.parent.add(shirt);
+        this.worn.push(shirt);
+        this.ragFrame = F;
+
+        // the trousers he always wears, in their torn state: one leg ripped off below the knee, the other frayed at the shin
+        const under = this.worn.find((m) => m.name.startsWith('armor_under')), U = under && this.frame(under);
+        if (!U) return;
+        const r = this.measure(under, U), torn = new Float32Array(r.length / 3), shin = (U.knee.clone().sub(U.hips).dot(U.up)) / U.m;
+        for (let i = 0; i < torn.length; i++) torn[i] = r[i * 3 + 1] - (r[i * 3] > 0 ? shin - 0.30 : shin - 0.10);
+        under.geometry.setAttribute('rag', new THREE.BufferAttribute(torn, 1)); under.geometry.setAttribute('rest', new THREE.BufferAttribute(r, 3));
+        under.userData.whole = under.material;
+        under.userData.torn = this.ragMaterial(0x4a3b2c, 0x1d1510, 2);
+        this.shinLine = shin + 0.05;
     },
 
     // the shoulder plate rides a helper joint: it swings with most of the upper arm's lift but none of its twist,
@@ -169,7 +284,10 @@ const Wardrobe = {
             if (!piece.visible || piece === target) continue;
             if (!(piece.name in data.by)) data.by[piece.name] = this.cover(target, piece);
             const hit = data.by[piece.name];
-            if (hit) for (let i = 0; i < hit.length; i++) hidden[i] |= hit[i];
+            // below the knee a torn trouser leg shows the shin, so the shin has to be there
+            const shin = this.ragged && target === this.bodySkin && piece.name.startsWith('armor_under') && this.ragFrame
+                ? (this.ragRest?.target === target ? this.ragRest : (this.ragRest = { target, at: this.measure(target, this.ragFrame) })).at : null;
+            if (hit) for (let i = 0; i < hit.length; i++) hidden[i] |= shin && shin[i * 3 + 1] < this.shinLine ? 0 : hit[i];
         }
         // pull the edge of every hidden patch in by one ring (seam twins count as one point)
         const full = data.full, pos = geo.attributes.position, same = new Map();
@@ -196,9 +314,12 @@ const Wardrobe = {
     show() {
         const equipped = GameState.loadout?.equipped || ItemAndMagicCatalog.createDefaultLoadoutState().equipped;
         const on = this.SLOTS.map((slot) => equipped[slot] && ItemAndMagicCatalog.getItemById(equipped[slot])?.wear).filter(Boolean);
+        this.ragged = equipped.legs === 'rag_trousers' || (!equipped.legs && !!GameState.loadout?.items?.rag_trousers);
+        const under = this.worn.find((m) => m.userData.torn);
+        if (under) under.material = this.ragged ? under.userData.torn : under.userData.whole;
         // the trousers underneath are never taken off
         for (const mesh of this.worn) mesh.visible = mesh.name.startsWith('armor_under') || on.some((w) => mesh.name.startsWith(w));
-        const now = `${this.bodySkin?.geometry.uuid}|${this.worn.filter((m) => m.visible).map((m) => m.name).join()}`;
+        const now = `${this.bodySkin?.geometry.uuid}|${this.ragged}|${this.worn.filter((m) => m.visible).map((m) => m.name).join()}`;
         if (now !== this.trimmed) {
             this.trimmed = now;
             this.trim(this.bodySkin);
