@@ -136,6 +136,22 @@ const Combat = {
         this.squash += this.squashVel * Math.min(dt, 0.033);
     },
 
+    // Struck: the body gives with the blow, away from whoever landed it, and comes back. Light blows rock the
+    // shoulders; heavy ones fold him over it and drop him into his knees.
+    struck(damage, by = '') {
+        if (!(damage >= 3) || GameState.dead || GameState.down) return;
+        const h = GameState.heading || 0;
+        let dx = -Math.sin(h), dz = -Math.cos(h), near = 7;
+        const foes = typeof FXDirector !== 'undefined' && FXDirector.foes ? FXDirector.foes(GameState.x, GameState.z, 7) : [];
+        for (const f of foes) {
+            const e = f.e || f, x = GameState.x - e.x, z = GameState.z - e.z, d = Math.hypot(x, z);
+            if (d > 0.05 && d < near && !e.isKO && !e.down) { near = d; dx = x / d; dz = z / d; }
+        }
+        const power = Math.max(0.45, Math.min(1, damage / 22));
+        const state = World3D?.playerKinematics?.state;
+        if (state) state.struck = { t: 0, x: dx, z: dz, power, len: 0.42 + 0.3 * power };
+    },
+
     // after the body has been posed for this frame
     pose() {
         const model = World3D?.playerKinematics?.state?.glbTarget?.model;
@@ -147,10 +163,16 @@ const Combat = {
         let hand = this.base.hand;
         if (hand === undefined) { hand = null; model.traverse((n) => { if (!hand && n.isBone && /^r(ight)?_?hand$/i.test(n.name)) hand = n; }); this.base.hand = hand; }
         const carry = held && hand && !kin.state.swordIsSheathed;
-        const before = carry ? (model.updateMatrixWorld(true), hand.getWorldPosition(new THREE.Vector3())) : null;
+        const before = carry ? (model.updateMatrixWorld(true), hand.matrixWorld.clone()) : null;
         model.rotation.z = this.base.z - this.bank * Math.cos(model.rotation.y);
         model.scale.y = this.base.y * (1 + Math.max(-0.09, Math.min(0.04, this.squash)));
-        if (carry) { model.updateMatrixWorld(true); held.position.add(hand.getWorldPosition(new THREE.Vector3()).sub(before)); }
+        if (carry) {
+            // the hand may have turned as well as moved: the weapon stays in it
+            model.updateMatrixWorld(true);
+            held.updateWorldMatrix(true, false);
+            const at = hand.matrixWorld.clone().multiply(before.invert()).multiply(held.matrixWorld);
+            (held.parent ? held.parent.matrixWorld.clone().invert().multiply(at) : at).decompose(held.position, held.quaternion, new THREE.Vector3());
+        }
     }
 };
 if (typeof window !== 'undefined') window.Combat = Combat;

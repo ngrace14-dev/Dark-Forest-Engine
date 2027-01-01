@@ -287,6 +287,7 @@ const Vitals = {
         if (typeof Runecraft !== 'undefined') damage = Runecraft.absorb(damage);
         if (GameState.dead || !(damage > 0)) return;
         if (by) GameState.lastFoe = by;
+        if (typeof Combat !== 'undefined') Combat.struck?.(damage, by);
         if (GameState.down) {
             if (!relentless) return;
             GameState.hp -= damage;

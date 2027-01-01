@@ -2771,8 +2771,8 @@ function noteStrikeOnTheMove(glbState, state) {
 // The last word on the drawn pose. No bone may flip or jump between two frames:
 //  - an upper arm or forearm that rolls about itself is eased round, and the limb below is turned back by the
 //    same amount, so hands and blade stay exactly where the pose put them;
-//  - a fist, a leg or an empty arm has a top turning speed, so changing move is a motion and not a cut.
-const ELBOW_TURN = 0.35, ROLL_TURN = 0.38, FIST_TURN = 0.6, THIGH_TURN = 0.5, SHIN_TURN = 0.6, BARE_ARM_TURN = 0.6; // radians a frame at 60
+//  - a fist or an empty arm has a top turning speed, so changing move is a motion and not a cut.
+const ELBOW_TURN = 0.35, ROLL_TURN = 0.38, FIST_TURN = 0.6, BARE_ARM_TURN = 0.6; // radians a frame at 60
 function steadyLimbs(THREE, glbState, state) {
     const b = glbState.bones, step = (glbState.dt || 1 / 60) * 60;
     const mem = glbState.steady || (glbState.steady = { q: {}, way: {} });
@@ -2833,12 +2833,193 @@ function steadyLimbs(THREE, glbState, state) {
         unroll(S + 'UpperArm', S + 'ForeArm');
         unroll(S + 'ForeArm', S + 'Hand');
         turnTo(S + 'Hand', FIST_TURN);
-        turnTo(S + 'UpLeg', THIGH_TURN);
-        turnTo(S + 'Leg', SHIN_TURN);
         for (const part of ['UpperArm', 'ForeArm', 'Hand', 'UpLeg', 'Leg']) {
             const bone = b[S + part];
             if (bone) (mem.q[S + part] || (mem.q[S + part] = new THREE.Quaternion())).copy(bone.quaternion);
         }
+    }
+}
+
+// However a pose was arrived at, the figure that is drawn never cuts from one shape to another. When a joint's
+// target jumps further in one frame than a body could turn it, the drawn joint carries on from where it was and
+// the difference is paid off over the next fraction of a second. Whatever the hands hold goes with them.
+const JOLT = { // [a jump this big is always a cut, or this big when it also breaks from the way the joint was moving, by this much]
+    UpperArm: [0.87, 0.52, 0.45], ForeArm: [0.87, 0.52, 0.45], Hand: [1.05, 0.70, 0.60], UpLeg: [0.60, 0.35, 0.30], Leg: [0.66, 0.38, 0.32],
+    Foot: [0.80, 0.52, 0.44], spine: [0.44, 0.24, 0.21], chest: [0.44, 0.24, 0.21], neck: [0.5, 0.3, 0.26], head: [0.5, 0.3, 0.26]
+};
+const JOLT_BONES = ['spine', 'chest', 'neck', 'head', ...['l', 'r'].flatMap((S) => ['UpperArm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map((k) => S + k))];
+function blendJolts(THREE, glbState, rig, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60;
+    const mem = glbState.jolt || (glbState.jolt = { raw: {}, was: {}, out: {}, off: {}, count: 0 });
+    // a long frame, a fall to the ground or a new body: nothing to carry on from
+    const down = Boolean(state.isDown || state.crawling);
+    if (dt > 0.1 || mem.down !== down || mem.model !== glbState.model) { mem.raw = {}; mem.was = {}; mem.out = {}; mem.off = {}; }
+    mem.down = down; mem.model = glbState.model;
+    const striking = Boolean(state.combo?.active || state.actionAttack?.active);
+    // on the ground a leg is judged by where its foot is, further down, so that planted feet stay planted
+    const grounded = !down && state.grounded && state.jumpPhase !== 'AIR' && !state.dodge?.active && !state.vault?.active && !state.parkour?.active
+        && !state.wallMove && !state.isMounted;
+    const Q = () => new THREE.Quaternion(), wq = (n) => n.getWorldQuaternion(Q()), wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    const held = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible) || null;
+    const carried = !state.swordIsSheathed && held && b.rHand ? held : null;
+    const offItem = glbState.offHeld && rig.offHandRoot?.visible && b.lHand ? rig.offHandRoot : null;
+    let moved = false;
+    glbState.root.updateWorldMatrix(true, true);
+    const before = { r: b.rHand?.matrixWorld.clone(), l: b.lHand?.matrixWorld.clone(), lTurn: b.lHand ? wq(b.lHand) : null, rTurn: b.rHand ? wq(b.rHand) : null };
+    // two hands on one weapon: the left arm is then placed from the weapon, further down, and not joint by joint
+    const together = Boolean(carried && b.lHand && b.rHand && b.lUpperArm && b.lForeArm && glbState.onHilt);
+    const lArm = /^l(UpperArm|ForeArm|Hand)$/;
+    const lWas = ['lUpperArm', 'lForeArm'].map((k) => mem.out[k]?.clone());
+    for (const key of JOLT_BONES) {
+        const bone = b[key];
+        if (!bone) continue;
+        const raw = bone.quaternion.clone(), last = mem.raw[key], was = mem.was[key];
+        const [cut, bigger, breaks] = JOLT[key] || JOLT[key.slice(1)];
+        const byFoot = (grounded && /Leg|Foot/.test(key)) || (together && lArm.test(key));
+        if (byFoot) delete mem.off[key];
+        if (!together && mem.together && lArm.test(key) && mem.out[key] && mem.out[key].angleTo(raw) > 0.12) { // the hand has just let go
+            const q = mem.out[key].clone().multiply(raw.clone().invert());
+            if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+            mem.off[key] = { q, t: 0, len: 0.2 };
+        } else if (last && mem.out[key] && !byFoot) {
+            const jump = last.angleTo(raw);
+            // where the joint would be had it simply carried on
+            const carry = was ? last.clone().multiply(was.clone().invert().multiply(last)) : last;
+            const shock = carry.angleTo(raw);
+            // a blow is as fast as it is: its arms are left alone (their flips are dealt with before this)
+            if (!(striking && /Arm|Hand/.test(key)) && (jump > cut || (jump > bigger && shock > breaks))) {
+                const q = mem.out[key].clone().multiply(raw.clone().invert());
+                if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+                mem.off[key] = { q, t: 0, len: THREE.MathUtils.clamp(0.13 + 0.07 * jump, 0.14, 0.3) };
+                mem.count++;
+            }
+        }
+        mem.was[key] = last; mem.raw[key] = raw;
+        const off = mem.off[key];
+        if (off) {
+            off.t += dt;
+            const u = Math.min(1, off.t / off.len), w = 1 - u * u * u * (u * (u * 6 - 15) + 10);
+            if (u >= 1) delete mem.off[key];
+            else { bone.quaternion.premultiply(Q().slerp(off.q, w)); moved = true; }
+        }
+        (mem.out[key] || (mem.out[key] = Q())).copy(bone.quaternion);
+    }
+    glbState.root.updateWorldMatrix(true, true);
+    const carryWith = (item, handNow, handWas) => {
+        if (!item || !handWas || !moved) return;
+        const shift = handNow.matrixWorld.clone().multiply(handWas.clone().invert());
+        item.updateWorldMatrix(true, false);
+        const world = shift.multiply(item.matrixWorld), local = item.parent ? item.parent.matrixWorld.clone().invert().multiply(world) : world;
+        local.decompose(item.position, item.quaternion, new THREE.Vector3());
+        item.updateWorldMatrix(false, true);
+    };
+    carryWith(carried, b.rHand, before.r);
+    carryWith(offItem, b.lHand, before.l);
+    // Feet on the ground: a foot whose place jumps is not slid or cut there, it steps there.
+    const feet = mem.feet || (mem.feet = { l: {}, r: {} });
+    const floor = (glbState.groundY ?? state.pos.y) + 0.09;
+    for (const S of ['l', 'r']) {
+        const thigh = b[S + 'UpLeg'], shin = b[S + 'Leg'], foot = b[S + 'Foot'], f = feet[S];
+        if (!thigh || !shin || !foot) continue;
+        const at = wp(foot);
+        if (grounded) {
+            const step = f.raw ? at.distanceTo(f.raw) : 0;
+            if (f.out && ((step > 0.1 && step > 2.2 * Math.max(f.step || 0, 0.03)) || (!mem.onGround && f.out.distanceTo(at) > 0.08))) {
+                const p = f.out.clone().sub(at);
+                if (p.length() < 1.2) f.off = { p, t: 0, len: THREE.MathUtils.clamp(0.12 + 0.25 * p.length(), 0.14, 0.26) };
+                mem.count++;
+            }
+            f.step = step;
+            // A foot resting on the ground holds its spot. Pulled too far from it, it picks up and steps.
+            const resting = !f.off && f.raw && f.out && at.y - floor < 0.07 && f.out.y - floor < 0.07 && Math.abs(at.y - f.raw.y) < 0.006;
+            const spot = resting ? f.lock || f.out.clone() : f.lock;
+            const drift = spot ? Math.hypot(spot.x - at.x, spot.z - at.z) : 0;
+            f.lock = null;
+            if (spot && !f.off) {
+                if (resting && drift < 0.16) {
+                    f.lock = spot;
+                    if (drift > 0.003) {
+                        const turn = wq(foot), hip = wp(thigh), to = new THREE.Vector3(spot.x, at.y, spot.z);
+                        const pole = wp(shin).sub(hip.clone().lerp(at, 0.5)).addScaledVector(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), 0.05);
+                        twoBone(THREE, thigh, shin, foot, to, pole);
+                        foot.quaternion.copy(wq(foot.parent).invert().multiply(turn));
+                        foot.updateWorldMatrix(false, true);
+                        [S + 'UpLeg', S + 'Leg', S + 'Foot'].forEach((k) => mem.out[k].copy(b[k].quaternion));
+                    }
+                } else if (drift > 0.02 && drift < 1.2) {
+                    f.off = { p: new THREE.Vector3(spot.x - at.x, 0, spot.z - at.z), t: 0, len: THREE.MathUtils.clamp(0.12 + 0.25 * drift, 0.14, 0.26) };
+                }
+            }
+            if (f.off) {
+                f.off.t += dt;
+                const u = Math.min(1, f.off.t / f.off.len), w = 1 - u * u * u * (u * (u * 6 - 15) + 10);
+                if (u >= 1) f.off = null;
+                else {
+                    const to = at.clone().addScaledVector(f.off.p, w);
+                    to.y = Math.max(floor, to.y + 0.06 * Math.min(1, f.off.p.length() / 0.3) * Math.sin(Math.PI * u));
+                    const turn = wq(foot), hip = wp(thigh), pole = wp(shin).sub(hip.clone().lerp(at, 0.5)).addScaledVector(new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), 0.05);
+                    twoBone(THREE, thigh, shin, foot, to, pole);
+                    foot.quaternion.copy(wq(foot.parent).invert().multiply(turn));
+                    foot.updateWorldMatrix(false, true);
+                    [S + 'UpLeg', S + 'Leg', S + 'Foot'].forEach((k) => mem.out[k].copy(b[k].quaternion));
+                }
+            }
+        } else f.off = f.lock = null;
+        f.raw = at;
+        f.out = wp(foot);
+    }
+    mem.onGround = grounded;
+    // Two hands on one weapon: the second hand is wherever the pose put it on the weapon, and when that place
+    // itself jumps (a new grip, a hand coming on or off) it travels there along the weapon instead.
+    const grip = mem.grip || (mem.grip = {});
+    if (together) {
+        const at = (m) => new THREE.Vector3().setFromMatrixPosition(m);
+        const rel = at(before.l).sub(at(before.r)).applyQuaternion(before.rTurn.clone().invert());
+        const relTurn = before.rTurn.clone().invert().multiply(before.lTurn);
+        if (!striking && grip.out && ((grip.on && grip.raw && (grip.raw.distanceTo(rel) > 0.09 || grip.rawTurn.angleTo(relTurn) > 0.7))
+            || (!grip.on && (grip.out.distanceTo(rel) > 0.09 || grip.outTurn.angleTo(relTurn) > 0.7)))) {
+            const q = grip.outTurn.clone().multiply(relTurn.clone().invert());
+            if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+            grip.off = { p: grip.out.clone().sub(rel), q, t: 0, len: 0.2 };
+            mem.count++;
+        }
+        grip.raw = rel.clone(); grip.rawTurn = relTurn.clone();
+        let w = 0;
+        if (grip.off) {
+            grip.off.t += dt;
+            const u = Math.min(1, grip.off.t / grip.off.len);
+            w = 1 - u * u * u * (u * (u * 6 - 15) + 10);
+            if (u >= 1) grip.off = null;
+        }
+        {
+            const rNow = wp(b.rHand), rTurn = wq(b.rHand);
+            if (w > 0) { rel.addScaledVector(grip.off.p, w); relTurn.premultiply(Q().slerp(grip.off.q, w)); }
+            const goal = rel.applyQuaternion(rTurn).add(rNow), turn = rTurn.multiply(relTurn);
+            const sh = wp(b.lUpperArm), pole = wp(b.lForeArm).sub(sh.clone().lerp(goal, 0.5));
+            twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, goal, pole);
+            // placing the hand says nothing of how the arm is rolled: carry that on from the last frame too
+            [['lUpperArm', 'lForeArm'], ['lForeArm', 'lHand']].forEach(([k, child], i) => {
+                if (!lWas[i]) return;
+                const axis = b[child].position.clone().normalize(), d = lWas[i].clone().invert().multiply(b[k].quaternion);
+                let roll = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w);
+                roll = Math.atan2(Math.sin(roll), Math.cos(roll));
+                const most = ROLL_TURN * dt * 60;
+                if (Math.abs(roll) <= most) return;
+                const back = Q().setFromAxisAngle(axis, Math.sign(roll) * most - roll);
+                b[k].quaternion.multiply(back);
+                b[child].quaternion.premultiply(back.invert());
+                b[k].updateWorldMatrix(false, true);
+            });
+            b.lHand.quaternion.copy(wq(b.lHand.parent).invert().multiply(turn));
+            b.lHand.updateWorldMatrix(false, true);
+            ['lUpperArm', 'lForeArm', 'lHand'].forEach((k) => mem.out[k].copy(b[k].quaternion));
+        }
+    } else grip.off = null;
+    grip.on = mem.together = together;
+    if (b.lHand && b.rHand) {
+        const rTurn = wq(b.rHand).invert();
+        grip.out = wp(b.lHand).sub(wp(b.rHand)).applyQuaternion(rTurn);
+        grip.outTurn = rTurn.multiply(wq(b.lHand));
     }
 }
 
@@ -3961,6 +4142,73 @@ function cockWrist(THREE, glbState, rig, state, held) {
 }
 
 // Is the left fist on the weapon? If so it closes round it.
+// Struck: the body gives with the blow, away from whoever landed it, and comes back. A light blow rocks the
+// shoulders; a heavy one folds him over it, shoves his hips back and drops him into his knees. The feet stay put.
+function takeBlow(THREE, glbState, rig, state) {
+    const f = state.struck, b = glbState.bones, dt = glbState.dt || 1 / 60;
+    if (!f) return;
+    f.t += dt;
+    const u = f.t / f.len;
+    if (u >= 1 || !b.spine || !b.chest || !b.hips || state.isDown) { state.struck = null; return; }
+    // thrown over in the first sixth, then back with a little of it left to swing through
+    const wave = (v) => v <= 0 ? 0 : v < 0.16 ? Math.sin(v / 0.16 * Math.PI / 2) : Math.exp(-4.2 * (v - 0.16) / 0.84) * Math.cos(3.1 * (v - 0.16) / 0.84);
+    const up = new THREE.Vector3(0, 1, 0), push = new THREE.Vector3(f.x, 0, f.z).normalize(), over = up.clone().cross(push).normalize();
+    const side = f.x * -Math.cos(state.yaw) + f.z * Math.sin(state.yaw); // which shoulder it drives back
+    const body = wave(u) * f.power, head = wave(u - 0.07) * f.power;
+    glbState.root.updateWorldMatrix(true, true);
+    const held = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible && !state.swordIsSheathed);
+    const before = held && b.rHand ? b.rHand.matrixWorld.clone() : null;
+    const at = b.hips.getWorldPosition(new THREE.Vector3()).addScaledVector(push, 0.1 * body);
+    at.y -= 0.06 * Math.abs(body);
+    b.hips.position.copy(b.hips.parent.worldToLocal(at));
+    b.hips.updateWorldMatrix(true, true);
+    const turn = (bone, axis, angle) => { if (bone && Math.abs(angle) > 1e-4) rotateWorld(THREE, bone, new THREE.Quaternion().setFromAxisAngle(axis, angle)); };
+    turn(b.spine, over, 0.2 * body); turn(b.spine, up, 0.2 * side * body);
+    turn(b.chest, over, 0.26 * body); turn(b.chest, up, 0.16 * side * body);
+    // the head is left behind for an instant, then whips after the shoulders
+    turn(b.neck, over, 0.1 * head - 0.2 * body * (1 - THREE.MathUtils.smoothstep(u, 0.04, 0.14)));
+    turn(b.head, over, 0.1 * head);
+    glbState.root.updateWorldMatrix(true, true);
+    if (before) {
+        held.updateWorldMatrix(true, false);
+        const to = b.rHand.matrixWorld.clone().multiply(before.invert()).multiply(held.matrixWorld);
+        (held.parent ? held.parent.matrixWorld.clone().invert().multiply(to) : to).decompose(held.position, held.quaternion, new THREE.Vector3());
+        held.updateWorldMatrix(false, true);
+    }
+}
+
+// Acrobatics with a drawn weapon. The blade is held out to the sword-arm side, along the line the body turns
+// about, so a roll or a vault never drags it through the ground, the obstacle or the man himself. On a long grip
+// the left hand lets go and the right keeps the weapon. Rows are where the blade points: [to his right, the way he is going, up].
+const CARRY_THROUGH = { roll: [0.95, 0.22, 0.12], vault: [0.55, -0.32, 0.77] };
+function carryThrough(THREE, glbState, rig, state) {
+    const b = glbState.bones, dt = glbState.dt || 1 / 60, type = state.weaponType || '';
+    const held = [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot].find((r) => r?.visible);
+    const kind = state.dodge?.active && state.dodge.kind === 'roll' ? 'roll' : state.vault?.active ? 'vault' : null;
+    const can = held && !state.swordIsSheathed && glbState.grips && /sword|axe|mace|dagger|hammer|spear/.test(type)
+        && b.rHand;
+    if (kind) glbState.throughKind = kind;
+    const w = glbState.throughW = THREE.MathUtils.clamp((glbState.throughW || 0) + (can && kind ? 9 : -2.2) * dt, 0, 1);
+    if (!can || w <= 0) return;
+    glbState.root.updateMatrixWorld(true);
+    const yaw = state.dodge?.active ? state.dodge.rollYaw ?? state.yaw : state.yaw;
+    const up = new THREE.Vector3(0, 1, 0), ahead = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), left = new THREE.Vector3(ahead.z, 0, -ahead.x);
+    const [r, f, u] = CARRY_THROUGH[glbState.throughKind || 'roll'];
+    const to = left.clone().multiplyScalar(-r).addScaledVector(ahead, f).addScaledVector(up, u).normalize();
+    // and never into the floor
+    const reach = /_2h|spear/.test(type) ? 1.15 : 0.8, grip = gripPoint(THREE, glbState, 'r'), floor = (glbState.groundY ?? state.pos.y) + 0.07;
+    const under = floor - (grip.y + to.y * reach);
+    if (under > 0) { to.y += under / reach; to.normalize(); }
+    const ease = w * w * (3 - 2 * w);
+    const axis = new THREE.Vector3(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    held.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(axis, to), ease));
+    axis.set(0, 0, 1).applyQuaternion(held.quaternion).normalize();
+    wrapHilt(THREE, glbState, 'r', axis, ease);
+    glbState.root.updateMatrixWorld(true);
+    held.position.copy(gripPoint(THREE, glbState, 'r'));
+    held.updateMatrixWorld(true);
+}
+
 function leftOnHilt(THREE, glbState, rig, state) {
     const held = rig.twoHandWeaponRoot, type = state.weaponType || '';
     if (!held?.visible || state.swordIsSheathed || !glbState.grips || !glbState.bones.lHand || !/_2h|spear/.test(type)) return false;
@@ -4121,6 +4369,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
                     bb[k].updateWorldMatrix(false, true);
                 });
             }
+            takeBlow(THREE, glbState, rig, state);
             plantFeet(THREE, glbState, state);
             keepTall(THREE, glbState, state);
             floorClear(THREE, glbState, state);
@@ -4130,8 +4379,10 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             clearHead(THREE, glbState, rig, state);
             keepBothHands(THREE, glbState, rig, state);
             placeElbows(THREE, glbState, state);
+            carryThrough(THREE, glbState, rig, state);
             glbState.onHilt = leftOnHilt(THREE, glbState, rig, state);
             steadyLimbs(THREE, glbState, state);
+            blendJolts(THREE, glbState, rig, state);
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });
