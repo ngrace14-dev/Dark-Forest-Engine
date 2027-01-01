@@ -120,7 +120,7 @@ const OldGrowth = {
         const used = this.kinds.map(() => ({ near: 0, far: 0 }));
         const close = this.NEAR[Graphics.get().view] ?? 60, edge = Math.min(this.RADIUS, Graphics.reach + 40);
         const dummy = new THREE.Object3D();
-        const stirred = new Map(this.trees.filter((t) => t.crept || t.settle > 0).map((t) => [t.key, { crept: t.crept, settle: t.settle }]));
+        const stirred = new Map(this.trees.filter((t) => t.crept || t.settle > 0).map((t) => [t.key, { crept: t.crept, settle: t.settle, last: t.last }]));
         this.trees = [];
         // anything the player has to walk up to keeps a clearing: seams, herb beds, a lost forager's satchel
         if (typeof Resources !== 'undefined') Resources.plan();
