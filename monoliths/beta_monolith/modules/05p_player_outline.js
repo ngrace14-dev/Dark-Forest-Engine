@@ -47,7 +47,7 @@ const PlayerOutline = {
         }
         const light = new THREE.BufferGeometry();
         for (const [n, a] of Object.entries(geo.attributes)) light.setAttribute(n, a);
-        light.morphAttributes = geo.morphAttributes; light.setIndex(out);
+        light.morphAttributes = geo.morphAttributes; light.morphTargetsRelative = geo.morphTargetsRelative; light.setIndex(out);
         return (geo.userData.rough = light);
     },
 

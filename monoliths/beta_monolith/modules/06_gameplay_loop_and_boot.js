@@ -459,6 +459,8 @@ function handleBetaStrike() {
     const swing = pk?.getSwing?.();
     // a press in the last part of a swing is remembered and thrown as soon as she is free
     if (swing && !combo?.active && swing.duration - swing.time < 0.45) GameState._bufferedStrike = 0.5;
+    // nor is one lost in the short breath after a blow, before he can throw the next
+    if (!swing && !combo?.active && (GameState._attackLockTimer || 0) > 0) GameState._bufferedStrike = 0.3;
     // a press once the cut has landed carries straight into the next one; the third is the finisher
     const aa = pk?.state?.actionAttack;
     if (aa?.active && !combo?.active && pk.state.weaponType === 'sword_2h' && /heavy_(overhead|horizontal)/.test(aa.moveId) && aa.u >= 0.44) {
@@ -841,7 +843,8 @@ function stepSimulation(dt) {
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;
     if (GameState._bufferedStrike > 0) {
         GameState._bufferedStrike -= dt;
-        if (!swing && !((GameState._attackLockTimer || 0) > 0)) { GameState._bufferedStrike = 0; handleBetaStrike(); }
+        // (the body may need a few frames more to settle, so a refused press is tried again while it is still fresh)
+        if (!swing && !((GameState._attackLockTimer || 0) > 0) && (handleBetaStrike() || !canSpendStamina(getSwingStaminaCost(1)))) GameState._bufferedStrike = 0;
     }
     if (swing) {
         if (activeCombo?.active && GameState._lastComboStep && activeCombo.step !== GameState._lastComboStep) {

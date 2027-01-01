@@ -1940,7 +1940,8 @@ function plantFeet(THREE, glbState, state) {
     const striking = state.combo?.active || state.actionAttack?.active;
     const u = state.actionAttack?.active ? state.actionAttack.u || 0 : state.combo?.active ? state.combo.time / Math.max(0.01, state.combo.duration) : 0;
     const mem = glbState.plant || (glbState.plant = { l: {}, r: {}, still: 0 });
-    if (free) { mem.l = {}; mem.r = {}; glbState.fight = null; return; }
+    // boxing() sets bare-handed footwork itself
+    if (free || (glbState.box?.w || 0) > 0.3) { mem.l = {}; mem.r = {}; glbState.fight = glbState.settle = null; return; }
     const standing = Math.hypot(state.vel.x, state.vel.z) < 4.5;   // a lunge moves him; a flat-out run keeps its own legs
     if (striking && standing && !glbState.onTheMove && !/crossbow|rifle/.test(state.weaponType || '')) { mem.l = {}; mem.r = {}; mem.rear = null; glbState.footOut = 1; fightingFeet(THREE, glbState, state); return; }
     // coming out of a blow the feet stay where it left them, and turn back into the stance over a few frames
@@ -2922,7 +2923,8 @@ function blendJolts(THREE, glbState, rig, state) {
         const thigh = b[S + 'UpLeg'], shin = b[S + 'Leg'], foot = b[S + 'Foot'], f = feet[S];
         if (!thigh || !shin || !foot) continue;
         const at = wp(foot);
-        if (grounded) {
+        // a boxer's heel pivoting is meant: those feet are placed exactly and must not be "stepped" for him
+        if (grounded && !((glbState.box?.w || 0) > 0.3)) {
             const step = f.raw ? at.distanceTo(f.raw) : 0;
             if (f.out && ((step > 0.1 && step > 2.2 * Math.max(f.step || 0, 0.03)) || (!mem.onGround && f.out.distanceTo(at) > 0.08))) {
                 const p = f.out.clone().sub(at);
@@ -2996,6 +2998,16 @@ function blendJolts(THREE, glbState, rig, state) {
             if (w > 0) { rel.addScaledVector(grip.off.p, w); relTurn.premultiply(Q().slerp(grip.off.q, w)); }
             const goal = rel.applyQuaternion(rTurn).add(rNow), turn = rTurn.multiply(relTurn);
             const sh = wp(b.lUpperArm), pole = wp(b.lForeArm).sub(sh.clone().lerp(goal, 0.5));
+            // the elbow may swing round the arm, but not jump to the other side of it between two frames
+            const line = goal.clone().sub(sh).normalize();
+            pole.addScaledVector(line, -pole.dot(line)).normalize();
+            if (grip.elbow) {
+                const was = grip.elbow.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), state.yaw);
+                was.addScaledVector(line, -was.dot(line)).normalize();
+                const turn = was.angleTo(pole), most = 0.28 * dt * 60;
+                if (turn > most) pole.copy(was.applyQuaternion(Q().slerp(Q().setFromUnitVectors(was.clone(), pole), most / turn)));
+            }
+            grip.elbow = pole.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -state.yaw);
             twoBone(THREE, b.lUpperArm, b.lForeArm, b.lHand, goal, pole);
             // placing the hand says nothing of how the arm is rolled: carry that on from the last frame too
             [['lUpperArm', 'lForeArm'], ['lForeArm', 'lHand']].forEach(([k, child], i) => {
@@ -3014,7 +3026,7 @@ function blendJolts(THREE, glbState, rig, state) {
             b.lHand.updateWorldMatrix(false, true);
             ['lUpperArm', 'lForeArm', 'lHand'].forEach((k) => mem.out[k].copy(b[k].quaternion));
         }
-    } else grip.off = null;
+    } else grip.off = grip.elbow = null;
     grip.on = mem.together = together;
     if (b.lHand && b.rHand) {
         const rTurn = wq(b.rHand).invert();
@@ -3425,8 +3437,6 @@ const CLIP_MOVES = {
     cut3: ['ual', 'cutC', [[0, 0], [0.32, 0.27], [0.52, 0.38], [1, 0.62]]],
     thrust: ['kk', 'stab2', [[0, 0], [0.42, 0.27], [1, 1]]],
     smash: ['kk', 'chop2', [[0, 0], [0.30, 0.42], [0.52, 0.54], [1, 1]]],
-    punch1: ['ual', 'hook', [[0, 0], [0.42, 0.55], [1, 1]]],
-    punch3: ['ual', 'hook', [[0, 0], [0.42, 0.55], [1, 1]]],
     block: ['ual', 'block', [[0, 0], [1, 0.30]]]
 };
 
@@ -3440,7 +3450,7 @@ function clipWanted(glbState, state) {
     if (aa?.active) return CLIP_MOVES[aa.moveId] && (!BODY_ONLY.test(aa.moveId) || TWO_HANDER.test(state.weaponType || '')) ? { move: aa.moveId, u: aa.u || 0 } : null;
     if (c?.active) {
         const u = c.time / Math.max(0.01, c.duration), step = Math.min(3, c.step || 1), kind = c.kind || '';
-        if (/unarmed/.test(kind)) return CLIP_MOVES['punch' + step] ? { move: 'punch' + step, u } : null;
+        if (/unarmed/.test(kind)) return null;   // boxing() poses bare hands
         if (/spear/.test(kind)) return { move: 'thrust', u };
         if (/hammer/.test(kind) || /^(axe|mace)_1h$/.test(state.weaponType || '')) return { move: 'smash', u };   // an axe chops down
         if (/katana|juicy_sword|sword_chain|dagger/.test(kind)) return { move: 'cut' + step, u };
@@ -3565,6 +3575,203 @@ function playClip(THREE, glbState, state) {
     if (bodyOnly) return false;
     glbState.clipBlade = frame.blade.applyQuaternion(face);
     return true;
+}
+
+// ---- bare hands ----
+// A boxer's guard and three blows, posed from his rest pose. Each key is [u, { pose }]; anything a key leaves out is the
+// guard's. Fists are [to his left, above the shoulders, ahead] of the chest, in metres; twist is positive when the right
+// shoulder comes forward; feet are [to his left, ahead] of where he stands.
+const GUARD = { twist: -0.38, lean: 0.10, drop: 0.09, shift: 0.0, l: [0.09, 0.03, 0.34], r: [-0.08, 0.04, 0.24], lf: [0.18, 0.25], rf: [-0.18, -0.24], heel: 0 };
+const BOXING = {
+    jab: [[0, {}], [0.16, { twist: -0.28, shift: -0.02, l: [0.12, 0.0, 0.25] }],
+        [0.42, { twist: -0.68, lean: 0.17, shift: 0.09, l: [0.02, 0.01, 0.80], r: [-0.07, 0.05, 0.20], lf: [0.17, 0.36] }],
+        [0.56, { twist: -0.62, lean: 0.16, shift: 0.08, l: [0.03, 0.0, 0.74], lf: [0.17, 0.36] }], [1, {}]],
+    cross: [[0, {}], [0.20, { twist: -0.62, drop: 0.10, shift: -0.05, r: [-0.16, 0.0, 0.16] }],
+        [0.42, { twist: 0.62, lean: 0.20, drop: 0.09, shift: 0.14, r: [0.01, 0.01, 0.76], l: [0.11, 0.03, 0.20], lf: [0.17, 0.30], heel: 1 }],
+        [0.58, { twist: 0.55, lean: 0.19, drop: 0.09, shift: 0.13, r: [0.01, 0.0, 0.68], l: [0.11, 0.03, 0.21], lf: [0.17, 0.30], heel: 0.8 }], [1, {}]],
+    upper: [[0, {}], [0.22, { twist: -0.65, lean: 0.25, drop: 0.20, shift: -0.02, r: [-0.20, -0.32, 0.16] }],
+        [0.42, { twist: 0.35, lean: 0.04, drop: 0.08, shift: 0.09, r: [0.0, 0.0, 0.44], l: [0.10, 0.02, 0.20], lf: [0.17, 0.30], rf: [-0.17, -0.12], heel: 0.8 }],
+        [0.58, { twist: 0.50, lean: 0.0, drop: 0.07, shift: 0.08, r: [0.05, 0.12, 0.40], l: [0.10, 0.02, 0.20], lf: [0.17, 0.30], rf: [-0.17, -0.12], heel: 0.8 }], [1, {}]]
+};
+
+function boxPose(keys, u) {
+    let n = 1;
+    while (n < keys.length - 1 && keys[n][0] < u) n++;
+    const [ua, a] = keys[n - 1], [ub, b] = keys[n];
+    let t = Math.max(0, Math.min(1, (u - ua) / Math.max(1e-6, ub - ua)));
+    // the drive into a blow gathers speed and arrives hard; everything else eases
+    t = ub === 0.42 ? t * t * (1.7 - 0.7 * t) : t * t * (3 - 2 * t);
+    const out = {};
+    for (const k in GUARD) {
+        const x = a[k] ?? GUARD[k], y = b[k] ?? GUARD[k];
+        out[k] = Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * t) : x + (y - x) * t;
+    }
+    return out;
+}
+
+// The model has no finger bones, so a fist is shaped into the skin itself: everything past the knuckles is rolled round
+// into the palm, as a second set of positions that is blended in when he squares up. It costs nothing while it is off.
+function shapeFists(THREE, mesh) {
+    const geo = mesh.geometry, pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, sk = mesh.skeleton;
+    const delta = new Float32Array(pos.count * 3), back = mesh.bindMatrix.clone().invert();
+    const restAt = (i) => new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[i].clone().invert());
+    const v = new THREE.Vector3(), moved = new THREE.Vector3();
+    let any = false;
+    for (const side of ['Left', 'Right']) {
+        const h = sk.bones.findIndex((n) => n.name === `${side}Hand`), e = sk.bones.findIndex((n) => n.name === `${side}ForeArm`);
+        if (h < 0 || e < 0) continue;
+        const wrist = restAt(h), along = wrist.clone().sub(restAt(e)).normalize();
+        const palm = new THREE.Vector3(0, -1, 0);                          // he rests palms down
+        palm.addScaledVector(along, -palm.dot(along)).normalize();
+        const mine = [];
+        let tip = 0, mid = 0;
+        for (let i = 0; i < pos.count; i++) {
+            let w = 0;
+            for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === h) w += sw.getComponent(i, k);
+            if (w < 0.5) continue;
+            v.fromBufferAttribute(pos, i).applyMatrix4(mesh.bindMatrix).sub(wrist);
+            const a = v.dot(along);
+            mine.push([i, a, v.dot(palm), w]);
+            tip = Math.max(tip, a);
+        }
+        if (mine.length < 20 || tip <= 0) continue;
+        const knuckle = tip * 0.50, reach = tip - knuckle, r = reach / 3.4;
+        const far = mine.filter((m) => m[1] > knuckle);
+        for (const m of far) mid += m[2];
+        mid /= Math.max(1, far.length);
+        for (const [i, a, depth, w] of mine) {
+            if (a <= knuckle) continue;
+            const turn = (a - knuckle) / r, off = (depth - mid) * 0.9;       // how far it sits to the palm side of the finger
+            const toAlong = knuckle + Math.sin(turn) * (r - off), toDepth = mid + r - Math.cos(turn) * (r - off);
+            moved.copy(along).multiplyScalar(toAlong - a).addScaledVector(palm, toDepth - depth).multiplyScalar(Math.min(1, w));
+            v.fromBufferAttribute(pos, i).applyMatrix4(mesh.bindMatrix).add(moved).applyMatrix4(back);
+            delta.set([v.x - pos.getX(i), v.y - pos.getY(i), v.z - pos.getZ(i)], i * 3);
+            any = true;
+        }
+    }
+    if (!any) return false;
+    geo.morphAttributes.position = [new THREE.BufferAttribute(delta, 3)];
+    geo.morphTargetsRelative = true;
+    mesh.updateMorphTargets();
+    return true;
+}
+
+function clenchFists(THREE, glbState, amount) {
+    if (!glbState.fistSkins) {
+        if (amount <= 0 || !glbState.model) return;
+        glbState.fistSkins = [];
+        const done = new Set();
+        glbState.model.traverse((n) => {
+            if (n.isSkinnedMesh && !n.userData.isOutline && n.geometry.attributes.skinIndex && !/^(armor|rag)_/.test(n.name) && !n.geometry.morphAttributes.position && shapeFists(THREE, n)) done.add(n.geometry.morphAttributes);
+        });
+        // the rim outline draws the same shape from its own, lighter set of faces: its hands have to close with it
+        glbState.model.traverse((n) => {
+            if (!n.isMesh || !done.has(n.geometry.morphAttributes)) return;
+            n.geometry.morphTargetsRelative = true;
+            n.updateMorphTargets();
+            glbState.fistSkins.push(n);
+        });
+    }
+    for (const mesh of glbState.fistSkins) if (mesh.morphTargetInfluences) mesh.morphTargetInfluences[0] = amount;
+}
+
+function boxing(THREE, glbState, state) {
+    const b = glbState.bones, c = state.combo, dt = glbState.dt || 1 / 60;
+    if (!glbState.bindPose || !globalThis.DF_CLIP_SLOTS || !b.hips || !b.lFoot || !b.lUpperArm || !b.chest) return;
+    const free = state.jumpPhase === 'NONE' && !state.dodge?.active && !state.vault?.active && !state.parkour?.active && !state.isMounted && !state.pickup?.active && !state.actionAttack?.active;
+    const bare = !state.weaponType || state.weaponType === 'unarmed';
+    const punching = free && bare && c.active && c.kind === 'juicy_unarmed';
+    const box = glbState.box || (glbState.box = { w: 0, count: 0, since: 9, step: 0, last: 0, move: 'jab', u: 1 });
+    box.since += dt;
+    if (punching) {
+        const u = c.time / Math.max(0.01, c.duration);
+        // a fresh press soon after the last carries on down the combination, so he never throws the same hand twice running
+        if (c.step !== box.step || u < box.last - 0.2 || box.since > 0.2) {
+            box.count = box.since < 1.1 ? (box.count + 1) % 3 : 0;
+            box.move = ['jab', 'cross', 'upper'][box.count];
+        }
+        box.step = c.step; box.last = u; box.u = u; box.since = 0;
+    } else box.u = 1;
+    // after the last blow he stays on guard a moment, if he is standing still
+    const still = Math.hypot(state.vel.x, state.vel.z) < 0.4;
+    const guarding = free && bare && (state.parry?.active || state.guardHold);
+    const want = punching || (free && bare && still && box.since < 1.1 && !guarding);
+    box.w = THREE.MathUtils.clamp(box.w + (want ? dt * 11 : -dt * (free ? 5 : 14)), 0, 1);
+    glbState.fist = THREE.MathUtils.clamp((glbState.fist || 0) + (want || guarding ? dt * 12 : -dt * 6), 0, 1);
+    clenchFists(THREE, glbState, glbState.fist);
+    if (box.w <= 0) { box.feet = null; return; }
+    const pose = boxPose(BOXING[box.move], box.u), w = box.w * box.w * (3 - 2 * box.w);
+    const rest = clipBind(THREE, glbState);
+    const up = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
+    const face = new THREE.Quaternion().setFromAxisAngle(up, state.yaw);
+    const fwd = new THREE.Vector3(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const wp = (n) => n.getWorldPosition(new THREE.Vector3());
+    glbState.root.updateMatrixWorld(true);
+    // each foot holds its own spot on the ground, and picks up and steps when the stance has moved on from it
+    if (!box.feet) box.feet = { l: { at: wp(b.lFoot), t: 1 }, r: { at: wp(b.rFoot), t: 1 } };
+    const bones = globalThis.DF_CLIP_SLOTS.filter((k) => !/hips|UpLeg|Leg$|Foot/.test(k)).map((k) => b[k]).filter(Boolean);
+    const before = bones.map((n) => n.quaternion.clone());
+    const set = (name, twist, lean) => {
+        const bone = b[name];
+        if (!bone || !rest.q[name]) return;
+        const q = face.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, twist)).multiply(new THREE.Quaternion().setFromAxisAngle(X, lean)).multiply(rest.q[name]);
+        bone.quaternion.copy(bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q));
+        bone.updateWorldMatrix(false, true);
+    };
+    const floor = (glbState.groundY ?? state.pos.y) + 0.09;
+    const base = { l: wp(b.lFoot), r: wp(b.rFoot) };   // where his feet would be without the stance
+    const hipsAt = new THREE.Vector3(state.pos.x, floor + rest.hipUp - pose.drop, state.pos.z).addScaledVector(fwd, pose.shift);
+    // the hips are blended in first: the legs are then solved from where they really are, so the feet cannot sink
+    const hipsTurn = b.hips.quaternion.clone(), hipsWas = wp(b.hips);
+    set('hips', pose.twist * 0.55, pose.lean * 0.3);
+    b.hips.quaternion.slerp(hipsTurn, 1 - w);
+    b.hips.position.copy(b.hips.parent.worldToLocal(hipsWas.lerp(hipsAt, w)));
+    b.hips.updateWorldMatrix(true, true);
+    set('spine', pose.twist * 0.85, pose.lean * 0.75);
+    set('chest', pose.twist * 1.15, pose.lean);
+    set('neck', pose.twist * 0.35, pose.lean * 0.6);
+    set('head', pose.twist * 0.08, 0.08);
+    for (const S of ['l', 'r']) {
+        const sgn = S === 'l' ? 1 : -1, spot = S === 'l' ? pose.lf : pose.rf, heel = S === 'r' ? pose.heel : 0;
+        set(S + 'Shoulder', pose.twist * 1.15, pose.lean);
+        for (const k of ['UpperArm', 'ForeArm', 'Hand']) {
+            const bone = b[S + k], p = glbState.bindPose[S + k];
+            if (bone && p) { bone.quaternion.copy(p.quat); bone.updateWorldMatrix(false, true); }
+        }
+        // the legs, feet planted where the stance puts them; the back heel comes up as the weight goes through
+        const foot = new THREE.Vector3(state.pos.x, floor + heel * 0.07, state.pos.z).addScaledVector(left, spot[0]).addScaledVector(fwd, spot[1] + heel * 0.04);
+        const mine = box.feet[S], other = box.feet[S === 'l' ? 'r' : 'l'];
+        const off = Math.hypot(foot.x - mine.at.x, foot.z - mine.at.z);
+        if (mine.t >= 1 && off > 0.10 && (other.t >= 0.6 || off > 0.4)) { mine.from = mine.at.clone(); mine.t = 0; }
+        let lift = 0;
+        if (mine.t < 1) {
+            mine.t = Math.min(1, mine.t + dt / 0.13);
+            const k = THREE.MathUtils.smoothstep(mine.t, 0, 1);
+            mine.at.set(THREE.MathUtils.lerp(mine.from.x, foot.x, k), floor, THREE.MathUtils.lerp(mine.from.z, foot.z, k));
+            lift = Math.sin(Math.PI * mine.t) * 0.08;
+        }
+        const ankle = new THREE.Vector3(mine.at.x, foot.y + lift, mine.at.z);
+        // dropping the guard, the feet step back to where they are wanted
+        if (!want) { ankle.lerp(base[S], 1 - w); ankle.y += Math.sin(Math.PI * w) * 0.06; }
+        ankle.y = Math.max(floor, ankle.y);
+        twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], ankle, fwd.clone().addScaledVector(left, sgn * 0.35).normalize());
+        set(S + 'Foot', S === 'l' ? -0.12 : 0.55 - heel * 0.45, heel * 0.55);
+    }
+    const mid = wp(b.lUpperArm).add(wp(b.rUpperArm)).multiplyScalar(0.5);
+    for (const S of ['l', 'r']) {
+        const sgn = S === 'l' ? 1 : -1, f = S === 'l' ? pose.l : pose.r, out = THREE.MathUtils.smoothstep(f[2], 0.35, 0.75);
+        const fist = mid.clone().addScaledVector(left, f[0]).addScaledVector(up, f[1]).addScaledVector(fwd, f[2]);
+        // elbows stay tucked under the fists in guard and turn out as the arm straightens
+        const pole = up.clone().negate().addScaledVector(left, sgn * (0.45 + out * 0.5)).addScaledVector(fwd, -0.1).normalize();
+        twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], fist, pole);
+        // the fingers roll under the hand, so the wrist is cocked up a little to line the knuckles up with the forearm
+        const fore = wp(b[S + 'Hand']).sub(wp(b[S + 'ForeArm'])).normalize(), axis = fore.clone().cross(up);
+        if (axis.lengthSq() > 0.01) rotateWorld(THREE, b[S + 'Hand'], new THREE.Quaternion().setFromAxisAngle(axis.normalize(), 0.32));
+    }
+    if (w < 1) {
+        bones.forEach((n, i) => { n.quaternion.slerp(before[i], 1 - w); });
+        b.hips.updateWorldMatrix(true, true);
+    }
 }
 
 // The reference clips turn the shoulders only so far. Carry their own wind-up and unwind further round.
@@ -4372,6 +4579,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             glbState.offHeld = Boolean(off);
             readyStance(THREE, glbState, state);
             if (!off) guardOffHand(THREE, glbState, state);
+            boxing(THREE, glbState, state);
             steadyHead(THREE, glbState, state);
             blendStances(THREE, glbState, state);
             const keep = glbState.walkLegs = THREE.MathUtils.clamp((glbState.walkLegs || 0) + (glbState.onTheMove ? 1 : -1) * (opts.dt || 1 / 60) / 0.12, 0, 1);
