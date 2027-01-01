@@ -1951,7 +1951,7 @@ const World3D = {
         if (!this._luState) {
             this._luState = GatheringAndHitboxEngine.createLevelUpState({
                 level: GameState.level || 1, xp: GameState.xp || 0, xpToNext: GameState.xpToNext || 100,
-                str: GameState.str || 12, spd: GameState.spdStat || 6, maxHp: GameState.maxHp || 100, hp: GameState.hp || 100
+                str: GameState.str || 12, spd: GameState.spdStat || 6, maxHp: (GameState.maxHp || 100) - (GameState.toughHp || 0), hp: GameState.hp || 100
             });
         }
         const res = GatheringAndHitboxEngine.grantXp(this._luState, amount, GameState.fxSettings?.levelUpJuiceEnabled !== false);
@@ -1959,7 +1959,7 @@ const World3D = {
         if (res.leveledNow) {
             GameState.level = this._luState.level; GameState.xpToNext = this._luState.xpToNext;
             GameState.str = this._luState.str; GameState.spdStat = this._luState.spd;
-            GameState.maxHp = this._luState.maxHp; GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
+            GameState.maxHp = this._luState.maxHp + (GameState.toughHp || 0); GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
             BetaUI?.toast?.(`LEVEL ${GameState.level}! (+3 STR, +1 SPD, +15 Max Vitae)`);
         }
         return res;
@@ -2157,7 +2157,7 @@ const World3D = {
             if (lStep.climaxTriggered) {
                 GameState.level = this._luState.level; GameState.xp = this._luState.xp; GameState.xpToNext = this._luState.xpToNext;
                 GameState.str = this._luState.str; GameState.spdStat = this._luState.spd;
-                GameState.maxHp = this._luState.maxHp; GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
+                GameState.maxHp = this._luState.maxHp + (GameState.toughHp || 0); GameState.hp = Math.min(GameState.maxHp, GameState.hp + 30);
                 this.triggerLevelUpJuice();
                 BetaUI?.toast?.(`⭐ LEVEL UP! LV ${GameState.level} (+3 STR, +1 SPD, +15 Max Vitae)`);
             }
@@ -2221,6 +2221,7 @@ const World3D = {
         let res = { severed: false, limbId };
         if (this.playerKinematics && typeof this.playerKinematics.damageLimb === 'function') {
             res = this.playerKinematics.damageLimb(limbId, Math.abs(dmgAmount));
+            if (res.severed && typeof Vitals !== 'undefined') Vitals.lost(limbId);
             const mob = this.playerKinematics.getMobility();
             GameState.bleedingLimbs = Math.round(mob.bleedingTotal);
         } else if (prev > -100 && next <= -100) {
@@ -2377,7 +2378,8 @@ const World3D = {
                 wallSide: GameState.wallSide || 1,
                 wallTilt: GameState.wallTilt || 0,
                 carryMode: isCarryingBody ? 'body_shoulder' : (isCarryingObj ? 'object_front' : 'none'),
-                isCrawling: Boolean(GameState._crawling),
+                // a fresh leg stump leaves you dragging yourself until it is bound
+                isCrawling: Boolean(GameState._crawling || GameState.stumps?.L_LEG || GameState.stumps?.R_LEG),
                 isDown: (typeof Vitals !== 'undefined' && Vitals.out()) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'down')
             });
             if (typeof DuelRing !== 'undefined') DuelRing.post(dt);

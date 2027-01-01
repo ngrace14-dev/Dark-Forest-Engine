@@ -216,8 +216,7 @@ const Raid = {
             if (limb && GameState.limbs) {
                 GameState.limbs[limb] = -100;
                 World3D?.applyPlayerLimbDamage?.(limb, 500);
-                World3D?.playerKinematics?.cauterizeLimbs?.();   // they want you to live
-                GameState.bleedingLimbs = 0;
+                Vitals.bandage();   // they want you to live
                 this.say(`You were caught at the gate. They took your ${{ L_ARM: 'left arm', R_ARM: 'right arm', L_LEG: 'left leg', R_LEG: 'right leg' }[limb]}.`);
             } else {
                 s.left -= 10;

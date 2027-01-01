@@ -54,7 +54,7 @@ const NavigationAgendaSystem = {
             if (!WorldNodesSystem.getActor(a.id)) WorldNodesSystem.actors.push(a);
         });
         WorldNodesSystem.actors.forEach((a, idx) => {
-            if (a.stationary) return; // posted characters hold their ground
+            if (a.stationary || a.tending) return; // posted characters hold their ground; a medic is busy
             if (a.homeX === undefined) { a.homeX = a.x; a.homeZ = a.z; }
             if (!a.agenda) a.agenda = a.role === 'GUARD' ? 'PATROL' : (a.role === 'CARAVAN' || a.role === 'EMISSARY' ? 'CARAVAN_TRADE' : 'DAILY_LIFE');
             if (a.agenda === 'HOME_POST') a.agenda = 'DAILY_LIFE';

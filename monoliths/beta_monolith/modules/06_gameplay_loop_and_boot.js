@@ -263,7 +263,7 @@ function usePlayerInventoryItem(itemId) {
     if (ef.warmth) GameState.warmth = Math.min(100, GameState.warmth + ef.warmth);
     if (ef.fuelAdd) GameState.fuel = (GameState.fuel || 0) + ef.fuelAdd;
     if (ef.speedBuffSec) GameState.speedBuffTimer = Math.max(GameState.speedBuffTimer || 0, ef.speedBuffSec);
-    if (ef.cauterize) { GameState.bleedingLimbs = 0; World3D?.playerKinematics?.cauterizeLimbs?.(); }
+    if (ef.cauterize) Vitals.bandage();
     if (ef.loreXp && typeof SkillEngine !== 'undefined') SkillEngine.evolveInField('LORE', ef.loreXp);
     if (ef.unlockAncientTome) {
         GameState.hasAncientTome = true;
@@ -470,7 +470,7 @@ function handleBetaStrike() {
         if (!chained) return false;
         spendStamina(chainCost, 0.60);
         const swingNow = pk.getSwing?.();
-        GameState._attackLockTimer = (swingNow?.duration || 1) + 0.14; GameState._bufferedStrike = 0;
+        GameState._attackLockTimer = (swingNow?.duration || 1) + 0.14 + Vitals.swingDrag(swingNow?.duration || 1); GameState._bufferedStrike = 0;
         GameState._lastComboStep = swingNow?.step || 1; GameState._pendingStrikeHit = { step: next, fired: false };
         return true;
     }
@@ -500,7 +500,7 @@ function handleBetaStrike() {
     if (!atk) return false;
     spendStamina(cost, 0.60);
     const dur = atk.duration || 0.77;
-    GameState._attackLockTimer = dur + 0.14;
+    GameState._attackLockTimer = dur + 0.14 + Vitals.swingDrag(dur);
     if (pk) {
         GameState._lastComboStep = atk.step || 1;
         GameState._pendingStrikeHit = { step: atk.step || 1, fired: false };
@@ -849,7 +849,7 @@ function stepSimulation(dt) {
     if (swing) {
         if (activeCombo?.active && GameState._lastComboStep && activeCombo.step !== GameState._lastComboStep) {
             GameState._lastComboStep = activeCombo.step;
-            GameState._attackLockTimer = (activeCombo.duration || 0.75) + 0.14;
+            GameState._attackLockTimer = (activeCombo.duration || 0.75) + 0.14 + Vitals.swingDrag(activeCombo.duration || 0.75);
             GameState._pendingStrikeHit = { step: activeCombo.step, fired: false };
             const fx = GameState.fxSettings || null;
             BetaSFX?.playSwing?.(activeCombo.step === 3 ? 0.80 : 1.02, !fx || (fx.enabled && fx.swipeEnabled));
@@ -1225,7 +1225,7 @@ function stepSimulation(dt) {
         (GameState._staminaRegenDelay || 0) > 0
     );
     if (!isStaminaBusy) {
-        const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 15 * dt;
+        const wardRegen = (GameState.crowAwakened ? 1.5 : 1.0) * 15 * Vitals.staminaRate() * dt;
         GameState.ward = Math.min(GameState.maxWard || 100, (GameState.ward || 0) + wardRegen);
         if (GameState._staminaExhausted && GameState.ward >= 20) {
             GameState._staminaExhausted = false;

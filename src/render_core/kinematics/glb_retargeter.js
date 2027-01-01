@@ -4518,6 +4518,50 @@ function seatWeapon(THREE, glbState, rig, state) {
     reachTo(THREE, glbState, 'l', gripPoint(THREE, glbState, 'l').lerp(hilt, w), out, axis, w);
 }
 
+// Knocked flat, or hauling himself along on a stump. The body is laid down whole from its rest pose,
+// so nothing of the standing walk is left in it.
+function poseGround(THREE, glbState, rig, state, crawling) {
+    const b = glbState.bones, bp = glbState.bindPose, root = glbState.root;
+    if (!b.hips || !bp) return;
+    const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
+    const wp = (n) => n.getWorldPosition(V()), spin = (axis, angle) => Q().setFromAxisAngle(axis, angle);
+    const up = V(0, 1, 0), fwd = V(Math.sin(state.yaw), 0, Math.cos(state.yaw)), left = up.clone().cross(fwd).normalize();
+    root.updateWorldMatrix(true, true);
+    const at = wp(b.hips), ground = glbState.groundY ?? state.pos.y;
+    Object.entries(bp).forEach(([slot, p]) => { if (b[slot]) { b[slot].quaternion.copy(p.quat); b[slot].position.copy(p.pos); } });
+    root.quaternion.copy(spin(up, state.yaw));
+    if (root.parent) root.quaternion.premultiply(root.parent.getWorldQuaternion(Q()).invert());
+    root.updateWorldMatrix(true, true);
+    const speed = crawling ? Math.hypot(state.vel.x, state.vel.z) : 0;
+    glbState.drag = (glbState.drag || 0) + speed * (glbState.dt || 1 / 60) * 4.2;
+    const turn = spin(left, crawling ? 1.22 : 1.52);
+    rotateWorld(THREE, b.hips, turn);
+    const lift = crawling ? -0.2 : 0;
+    [[b.spine, lift], [b.chest, lift], [b.neck, crawling ? -0.4 : -0.1], [b.head, crawling ? -0.35 : -0.05]]
+        .forEach(([bone, a]) => { if (bone && a) rotateWorld(THREE, bone, spin(left, a)); });
+    const hips = V(at.x, ground + (crawling ? 0.2 : 0.14), at.z);
+    b.hips.position.copy(b.hips.parent.worldToLocal(hips.clone()));
+    b.hips.updateWorldMatrix(true, true);
+    const local = (x, y, z) => V(hips.x, ground + y, hips.z).addScaledVector(left, x).addScaledVector(fwd, z);
+    [['l', 'L', 1], ['r', 'R', -1]].forEach(([S, T, side]) => {
+        const limbs = state.damage?.limbs, stride = Math.sin(glbState.drag + (side > 0 ? 0 : Math.PI));
+        if (!limbs?.[T + '_LEG']?.severed) {
+            twoBone(THREE, b[S + 'UpLeg'], b[S + 'Leg'], b[S + 'Foot'], local(side * 0.2, 0.09, -0.74 + 0.12 * stride * (speed > 0.05 ? 1 : 0)),
+                up.clone().multiplyScalar(-0.3).addScaledVector(left, side));
+        }
+        if (!limbs?.[T + '_ARM']?.severed) {
+            const reach = crawling ? 0.6 + 0.2 * stride * (speed > 0.05 ? 1 : 0) : 0.28 + 0.2 * (side > 0 ? 1 : 0);
+            twoBone(THREE, b[S + 'UpperArm'], b[S + 'ForeArm'], b[S + 'Hand'], local(side * (crawling ? 0.26 : 0.42), 0.07, reach),
+                left.clone().multiplyScalar(side).addScaledVector(up, 0.25));
+        }
+    });
+    root.updateWorldMatrix(true, true);
+    const low = Math.max(...[[b.head, 0.12], [b.chest, 0.14], [b.hips, 0.13], [b.lFoot, 0.07], [b.rFoot, 0.07]]
+        .map(([bone, room]) => (bone ? ground + room - wp(bone).y : -1)));
+    if (low > 0) root.position.y += low;
+    root.updateWorldMatrix(true, true);
+}
+
 export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = {}) {
     if (!THREE || !glbState?.active || !glbState.model) return null;
     if (glbState.biped && glbState.bones && !glbState.isQuadruped && !glbState.hasEmbeddedAnim && rig.lHip && rig.leftArm) {
@@ -4613,6 +4657,15 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             glbState.onHilt = leftOnHilt(THREE, glbState, rig, state);
             steadyLimbs(THREE, glbState, state);
             blendJolts(THREE, glbState, rig, state);
+        }
+        const legs = state.damage?.limbs, maimed = Boolean(legs?.L_LEG?.severed && !legs.L_LEG.prosthetic) || Boolean(legs?.R_LEG?.severed && !legs.R_LEG.prosthetic);
+        const flat = Boolean(state.isDown), dragging = !flat && maimed && Boolean(state.crawling || (legs.L_LEG.severed && legs.R_LEG.severed));
+        if (flat || dragging) poseGround(THREE, glbState, rig, state, dragging);
+        // what was in the hands lies unseen until he is up again
+        for (const item of [rig.twoHandWeaponRoot, rig.oneHandWeaponRoot, rig.offHandRoot]) {
+            if (!item) continue;
+            if ((flat || dragging) && item.visible) { item.visible = false; item.userData.dropped = true; }
+            else if (!flat && !dragging && item.userData.dropped) { item.visible = true; item.userData.dropped = false; }
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });

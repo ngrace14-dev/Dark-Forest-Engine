@@ -38,6 +38,8 @@ const BetaUI = {
         setTxt('hud-clock', DFE_DEV ? `Day ${GameState.day}/14 ${hh}:${mm}` : `Day ${GameState.day}, ${this.partOfDay()}`);
         setTxt('hud-hp-txt', Math.round(GameState.hp));
         setW('hud-hp-bar', `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`);
+        setTxt('hud-blood-txt', Math.ceil(GameState.blood ?? 100));
+        setW('hud-blood-bar', `${Math.max(0, Math.min(100, GameState.blood ?? 100))}%`);
         setTxt('hud-ward-txt', GameState._staminaExhausted ? 'Spent' : Math.round(GameState.ward));
         setW('hud-ward-bar', `${Math.max(0, Math.min(100, GameState.ward))}%`);
         const wardBarEl = document.getElementById('hud-ward-bar');
@@ -311,9 +313,8 @@ const BetaUI = {
         cautBtn.onclick = () => {
             if (GameState.tallies < 5) { this.toast('Need 5 Tallies.'); return; }
             GameState.tallies -= 5;
-            if (typeof World3D !== 'undefined' && World3D.playerKinematics) World3D.playerKinematics.cauterizeLimbs();
-            GameState.bleedingLimbs = 0;
-            BetaSFX.coin(); this.toast('Wounds cauterized & bandaged.'); this.renderModal();
+            Vitals.bandage('', false);   // a stump needs another pair of hands
+            BetaSFX.coin(); this.toast(Vitals.stumps().length ? 'Wounds dressed. The stump needs a guard or your companion.' : 'Wounds cauterized & bandaged.'); this.renderModal();
         };
         limbActions.appendChild(cautBtn);
         ['L_ARM', 'R_ARM', 'L_LEG', 'R_LEG'].forEach(lk => {
