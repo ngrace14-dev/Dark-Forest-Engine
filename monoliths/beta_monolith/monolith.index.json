@@ -4,9 +4,9 @@
   "version": "2.6.0-beta",
   "offlineFirst": true,
   "engineBridge": "beta-master-codex-2.6",
-  "stateSignature": "a70c8af2c0e07a83",
+  "stateSignature": "f962e69cac184042",
   "exportPath": "monoliths/exports/beta_monolith.html",
-  "totalExportLines": 172515,
+  "totalExportLines": 172626,
   "modules": [
     {
       "file": "node_modules/three/",
@@ -29,10 +29,10 @@
     {
       "file": "src/render_core/",
       "summary": "Isolated living renderer bundled from src/render_core/ (Palette, SpriteCache, RenderHooks)",
-      "sourceLines": 35258,
+      "sourceLines": 35368,
       "exportLineRange": [
         93842,
-        129099
+        129209
       ]
     },
     {
@@ -40,8 +40,8 @@
       "summary": "Procedural Low-Poly Blueprints, ARCH_PALETTE, 98 Assets & VillageLayoutEngine (InstancedMesh)",
       "sourceLines": 11168,
       "exportLineRange": [
-        129101,
-        140268
+        129211,
+        140378
       ]
     },
     {
@@ -49,8 +49,8 @@
       "summary": "Headless Information Economy (GraphEngine, NarrativeManifestEngine, CaravanLogisticsEngine)",
       "sourceLines": 5327,
       "exportLineRange": [
-        140270,
-        145596
+        140380,
+        145706
       ]
     },
     {
@@ -58,8 +58,8 @@
       "summary": "Pipe-delimited canons: 19 Houses, Blessed 10, 8-Stage Fuel Pipeline, Sanctuaries, Verbatim 11 Poems & 56-Skill Matrix",
       "sourceLines": 226,
       "exportLineRange": [
-        145598,
-        145824
+        145708,
+        145934
       ]
     },
     {
@@ -67,8 +67,8 @@
       "summary": "5-Stage CompactedHistoryEngine, 3-Rule Semantic Decay, Elder Futhark Runakefli Stock/Foil checksums & >185 Atrophy SkillEngine",
       "sourceLines": 297,
       "exportLineRange": [
-        145826,
-        146123
+        145936,
+        146233
       ]
     },
     {
@@ -76,8 +76,8 @@
       "summary": "Core Beta state, 7-part Kenshi limbs, 48-site Flesh-Ledger, Heat/Quarry, Forces & Procedural WebAudio SFX",
       "sourceLines": 435,
       "exportLineRange": [
-        146125,
-        146560
+        146235,
+        146670
       ]
     },
     {
@@ -85,8 +85,8 @@
       "summary": "Phase 2.4: 5x5 tile grid, 10x Denary drift, 1% LOST, 25-45% Fractal Cascade, Orphic Hydrology, Geometer (HOST_ONLY) & Weibull Void",
       "sourceLines": 445,
       "exportLineRange": [
-        146562,
-        147007
+        146672,
+        147117
       ]
     },
     {
@@ -94,8 +94,8 @@
       "summary": "Phase 2.5: Day-1 Tavern Whispers, 5 Guild Ranks & Anime Tropes, Dual Bad Deals, 19-House Flip-Flop, NPC Heat Parity & Korvan Mantle",
       "sourceLines": 248,
       "exportLineRange": [
-        147009,
-        147257
+        147119,
+        147367
       ]
     },
     {
@@ -103,8 +103,8 @@
       "summary": "Phase 2.6: 4000x4000 Overworld (3d supplies), 20x20 Cyan-Blip FoW/Kidnap, 6-Stage Facility/Inquest, Asymmetric TD & Companion Sync",
       "sourceLines": 346,
       "exportLineRange": [
-        147259,
-        147605
+        147369,
+        147715
       ]
     },
     {
@@ -112,8 +112,8 @@
       "summary": "Phase 3.1: Physicalized World Nodes, Kenshi KO/Carry/Cage Kidnap, Kenshi Dialogue, Trade Window, Entropy Shade & 7-Day Time Dilation",
       "sourceLines": 647,
       "exportLineRange": [
-        147607,
-        148254
+        147717,
+        148364
       ]
     },
     {
@@ -121,8 +121,8 @@
       "summary": "Phase 3.2: Autonomous Kenshi Agendas, Road Caravans, Procedural Coward/Snitch Agency, Agent Collisions & Physical Shift Wave",
       "sourceLines": 548,
       "exportLineRange": [
-        148256,
-        148804
+        148366,
+        148914
       ]
     },
     {
@@ -130,17 +130,17 @@
       "summary": "Phase 3.4: Physical Contract Hunters (Vesper), Roaming Wendigos, Huntsman Enforcer & Kenshi Cage Interrogation",
       "sourceLines": 293,
       "exportLineRange": [
-        148806,
-        149099
+        148916,
+        149209
       ]
     },
     {
       "file": "modules/04_three_world_viewport.js",
       "summary": "Offline Three.js r187 dual-camera viewport (60deg OTS / 25deg Classic Isometric), 19 Seats, Sanctuaries, World-Tree & Rigs",
-      "sourceLines": 3702,
+      "sourceLines": 3703,
       "exportLineRange": [
-        149101,
-        152803
+        149211,
+        152914
       ]
     },
     {
@@ -148,8 +148,8 @@
       "summary": "HUD, [M] ASCII Crow's Eye Atlas, [C] 48-Site Flesh-Ledger, [SITE] Academy/Pipeline/Sanctuaries & [L] Codex/Runakefli/56-Skill Modal",
       "sourceLines": 2299,
       "exportLineRange": [
-        152805,
-        155104
+        152916,
+        155215
       ]
     },
     {
@@ -157,8 +157,8 @@
       "summary": "Oblivion-style Unified Master Menu (Character & 56 Skills, Master Item Selection & Paper-Doll, Decoupled Magic Spellbook, World Hub) & Quick-Cast HUD",
       "sourceLines": 619,
       "exportLineRange": [
-        155106,
-        155725
+        155217,
+        155836
       ]
     },
     {
@@ -166,8 +166,8 @@
       "summary": "World map [M]: tilted relief, cloud, place markers",
       "sourceLines": 496,
       "exportLineRange": [
-        155727,
-        156223
+        155838,
+        156334
       ]
     },
     {
@@ -175,8 +175,8 @@
       "summary": "Save system: autosave, continue screen, save files",
       "sourceLines": 278,
       "exportLineRange": [
-        156225,
-        156503
+        156336,
+        156614
       ]
     },
     {
@@ -184,8 +184,8 @@
       "summary": "Old growth redwoods streamed around the player",
       "sourceLines": 175,
       "exportLineRange": [
-        156505,
-        156680
+        156616,
+        156791
       ]
     },
     {
@@ -193,8 +193,8 @@
       "summary": "Sparring ring: one swordsman, hits decided by blade contact",
       "sourceLines": 327,
       "exportLineRange": [
-        156682,
-        157009
+        156793,
+        157120
       ]
     },
     {
@@ -202,8 +202,8 @@
       "summary": "Knockout, bleeding and permanent death",
       "sourceLines": 383,
       "exportLineRange": [
-        157011,
-        157394
+        157122,
+        157505
       ]
     },
     {
@@ -211,8 +211,8 @@
       "summary": "The character's life, told at death",
       "sourceLines": 175,
       "exportLineRange": [
-        157396,
-        157571
+        157507,
+        157682
       ]
     },
     {
@@ -220,8 +220,8 @@
       "summary": "Raids on the Crown's fuel and the sentence for failing",
       "sourceLines": 331,
       "exportLineRange": [
-        157573,
-        157904
+        157684,
+        158015
       ]
     },
     {
@@ -229,8 +229,8 @@
       "summary": "Key light and real shadows, flame pools, cool fill and vignette",
       "sourceLines": 214,
       "exportLineRange": [
-        157906,
-        158120
+        158017,
+        158231
       ]
     },
     {
@@ -238,8 +238,8 @@
       "summary": "Worn armour as separate skinned pieces that can be put on and taken off",
       "sourceLines": 217,
       "exportLineRange": [
-        158122,
-        158339
+        158233,
+        158450
       ]
     },
     {
@@ -247,8 +247,8 @@
       "summary": "Meshy house copies and street props for the Capital",
       "sourceLines": 237,
       "exportLineRange": [
-        158341,
-        158578
+        158452,
+        158689
       ]
     },
     {
@@ -256,8 +256,8 @@
       "summary": "Meshy townsfolk models in place of the studio mannequins",
       "sourceLines": 310,
       "exportLineRange": [
-        158580,
-        158890
+        158691,
+        159001
       ]
     },
     {
@@ -265,8 +265,8 @@
       "summary": "Lighter copies of walls, paving and torches far from the player",
       "sourceLines": 46,
       "exportLineRange": [
-        158892,
-        158938
+        159003,
+        159049
       ]
     },
     {
@@ -274,8 +274,8 @@
       "summary": "Painted redwood forest floor, mixed in patches",
       "sourceLines": 47,
       "exportLineRange": [
-        158940,
-        158987
+        159051,
+        159098
       ]
     },
     {
@@ -283,8 +283,8 @@
       "summary": "Faint outline round the player, filled where hidden",
       "sourceLines": 87,
       "exportLineRange": [
-        158989,
-        159076
+        159100,
+        159187
       ]
     },
     {
@@ -292,8 +292,8 @@
       "summary": "Forest logs, stone and fern; textured capital monuments",
       "sourceLines": 159,
       "exportLineRange": [
-        159078,
-        159237
+        159189,
+        159348
       ]
     },
     {
@@ -301,8 +301,8 @@
       "summary": "Blood trail texture",
       "sourceLines": 2,
       "exportLineRange": [
-        159239,
-        159241
+        159350,
+        159352
       ]
     },
     {
@@ -310,8 +310,8 @@
       "summary": "The opening: manor party, Wendigo, hedge maze, run for the Capital, Shift",
       "sourceLines": 1203,
       "exportLineRange": [
-        159243,
-        160446
+        159354,
+        160557
       ]
     },
     {
@@ -319,8 +319,8 @@
       "summary": "The opening dressed: manor, grounds, root snags and wheat",
       "sourceLines": 469,
       "exportLineRange": [
-        160448,
-        160917
+        160559,
+        161028
       ]
     },
     {
@@ -328,8 +328,8 @@
       "summary": "Automatic dodge with proficiency odds and direction suggestion",
       "sourceLines": 49,
       "exportLineRange": [
-        160919,
-        160968
+        161030,
+        161079
       ]
     },
     {
@@ -337,8 +337,8 @@
       "summary": "The companion as career master and guild tutorial",
       "sourceLines": 69,
       "exportLineRange": [
-        160970,
-        161039
+        161081,
+        161150
       ]
     },
     {
@@ -346,8 +346,8 @@
       "summary": "Stealth: sight cones, hearing, darkness, walls, suspicion meter, search, alarm and takedowns",
       "sourceLines": 161,
       "exportLineRange": [
-        161041,
-        161202
+        161152,
+        161313
       ]
     },
     {
@@ -355,8 +355,8 @@
       "summary": "Shared monster hunting brain: senses, memory, search, routing and pacing",
       "sourceLines": 351,
       "exportLineRange": [
-        161204,
-        161555
+        161315,
+        161666
       ]
     },
     {
@@ -364,8 +364,8 @@
       "summary": "Trunk cover, blood trail, noise and lessons for monsters in the world",
       "sourceLines": 241,
       "exportLineRange": [
-        161557,
-        161798
+        161668,
+        161909
       ]
     },
     {
@@ -373,8 +373,8 @@
       "summary": "Wolf, bear and python tactics on top of the hunt brain",
       "sourceLines": 124,
       "exportLineRange": [
-        161800,
-        161924
+        161911,
+        162035
       ]
     },
     {
@@ -382,8 +382,8 @@
       "summary": "Lore traits: fire, night senses, stench, feeding growth, the ice heart",
       "sourceLines": 119,
       "exportLineRange": [
-        161926,
-        162045
+        162037,
+        162156
       ]
     },
     {
@@ -391,8 +391,8 @@
       "summary": "Territory, hunger, thirst and sleep",
       "sourceLines": 85,
       "exportLineRange": [
-        162047,
-        162132
+        162158,
+        162243
       ]
     },
     {
@@ -400,8 +400,8 @@
       "summary": "Control room of the monster brain: shared, fading memory of how the player fights",
       "sourceLines": 153,
       "exportLineRange": [
-        162134,
-        162287
+        162245,
+        162398
       ]
     },
     {
@@ -409,8 +409,8 @@
       "summary": "Director over all monsters: menace gauge, one attacking group at a time, relief",
       "sourceLines": 54,
       "exportLineRange": [
-        162289,
-        162343
+        162400,
+        162454
       ]
     },
     {
@@ -418,8 +418,8 @@
       "summary": "Hollow redwoods to hide in, holding your breath, and hunters that learn to check",
       "sourceLines": 156,
       "exportLineRange": [
-        162345,
-        162501
+        162456,
+        162612
       ]
     },
     {
@@ -427,8 +427,8 @@
       "summary": "Decoy stone, and tricks (stone, fire) that wear off with use",
       "sourceLines": 78,
       "exportLineRange": [
-        162503,
-        162581
+        162614,
+        162692
       ]
     },
     {
@@ -436,8 +436,8 @@
       "summary": "Positional footsteps, breathing, twigs; birds go quiet",
       "sourceLines": 105,
       "exportLineRange": [
-        162583,
-        162688
+        162694,
+        162799
       ]
     },
     {
@@ -445,8 +445,8 @@
       "summary": "Rune charm motion tracker with a cost",
       "sourceLines": 90,
       "exportLineRange": [
-        162690,
-        162780
+        162801,
+        162891
       ]
     },
     {
@@ -454,8 +454,8 @@
       "summary": "Spell effects kit: clock, noise, premultiplied blend, palettes",
       "sourceLines": 69,
       "exportLineRange": [
-        162782,
-        162851
+        162893,
+        162962
       ]
     },
     {
@@ -463,8 +463,8 @@
       "summary": "Pooled two-cloud particle system",
       "sourceLines": 161,
       "exportLineRange": [
-        162853,
-        163014
+        162964,
+        163125
       ]
     },
     {
@@ -472,8 +472,8 @@
       "summary": "Pooled ribbons: lightning, trails, void, blood",
       "sourceLines": 112,
       "exportLineRange": [
-        163016,
-        163128
+        163127,
+        163239
       ]
     },
     {
@@ -481,8 +481,8 @@
       "summary": "Ground marks: sigil, ring, scorch, frost, blood, rune, stain",
       "sourceLines": 128,
       "exportLineRange": [
-        163130,
-        163258
+        163241,
+        163369
       ]
     },
     {
@@ -490,8 +490,8 @@
       "summary": "Pooled spell lights, shell meshes, flash and camera kick",
       "sourceLines": 179,
       "exportLineRange": [
-        163260,
-        163439
+        163371,
+        163550
       ]
     },
     {
@@ -499,8 +499,8 @@
       "summary": "Five-stage spell director and hit response for every foe",
       "sourceLines": 168,
       "exportLineRange": [
-        163441,
-        163609
+        163552,
+        163720
       ]
     },
     {
@@ -508,8 +508,8 @@
       "summary": "Fire school",
       "sourceLines": 38,
       "exportLineRange": [
-        163611,
-        163649
+        163722,
+        163760
       ]
     },
     {
@@ -517,8 +517,8 @@
       "summary": "Lightning school",
       "sourceLines": 57,
       "exportLineRange": [
-        163651,
-        163708
+        163762,
+        163819
       ]
     },
     {
@@ -526,8 +526,8 @@
       "summary": "Frost school and solid debris",
       "sourceLines": 87,
       "exportLineRange": [
-        163710,
-        163797
+        163821,
+        163908
       ]
     },
     {
@@ -535,8 +535,8 @@
       "summary": "Void school",
       "sourceLines": 65,
       "exportLineRange": [
-        163799,
-        163864
+        163910,
+        163975
       ]
     },
     {
@@ -544,8 +544,8 @@
       "summary": "Arcane school",
       "sourceLines": 37,
       "exportLineRange": [
-        163866,
-        163903
+        163977,
+        164014
       ]
     },
     {
@@ -553,8 +553,8 @@
       "summary": "Blood school",
       "sourceLines": 39,
       "exportLineRange": [
-        163905,
-        163944
+        164016,
+        164055
       ]
     },
     {
@@ -562,8 +562,8 @@
       "summary": "Molten fissure",
       "sourceLines": 28,
       "exportLineRange": [
-        163946,
-        163974
+        164057,
+        164085
       ]
     },
     {
@@ -571,8 +571,8 @@
       "summary": "Swing phases, spell buffer, lunge, lean and landing weight",
       "sourceLines": 156,
       "exportLineRange": [
-        163976,
-        164132
+        164087,
+        164243
       ]
     },
     {
@@ -580,8 +580,8 @@
       "summary": "How struck enemies reel, stagger and fall",
       "sourceLines": 144,
       "exportLineRange": [
-        164134,
-        164278
+        164245,
+        164389
       ]
     },
     {
@@ -589,8 +589,8 @@
       "summary": "Enemy attack warnings drawn over every effect",
       "sourceLines": 79,
       "exportLineRange": [
-        164280,
-        164359
+        164391,
+        164470
       ]
     },
     {
@@ -598,8 +598,8 @@
       "summary": "HUD feedback: ready pop, refused shake, sized damage numbers",
       "sourceLines": 41,
       "exportLineRange": [
-        164361,
-        164402
+        164472,
+        164513
       ]
     },
     {
@@ -607,8 +607,8 @@
       "summary": "Runecraft: eight carved tiers, runes, bindrunes, echoes, daily trials and the Crow's Eye window",
       "sourceLines": 1636,
       "exportLineRange": [
-        164404,
-        166040
+        164515,
+        166151
       ]
     },
     {
@@ -616,8 +616,8 @@
       "summary": "Runecraft effects redrawn with the spell kit",
       "sourceLines": 159,
       "exportLineRange": [
-        166042,
-        166201
+        166153,
+        166312
       ]
     },
     {
@@ -625,8 +625,8 @@
       "summary": "CC0 reference animation clips",
       "sourceLines": 6,
       "exportLineRange": [
-        166203,
-        166209
+        166314,
+        166320
       ]
     },
     {
@@ -634,8 +634,8 @@
       "summary": "Dire wolf packs: Muro two-rule hunting, lunges, procedural skinning and gaits",
       "sourceLines": 702,
       "exportLineRange": [
-        166211,
-        166913
+        166322,
+        167024
       ]
     },
     {
@@ -643,8 +643,8 @@
       "summary": "Brown bear hunting behaviour; appears once a bear model exists",
       "sourceLines": 248,
       "exportLineRange": [
-        166915,
-        167163
+        167026,
+        167274
       ]
     },
     {
@@ -652,8 +652,8 @@
       "summary": "Armoury: class armour sets as bodies, forged weapon models in the hand",
       "sourceLines": 122,
       "exportLineRange": [
-        167165,
-        167287
+        167276,
+        167398
       ]
     },
     {
@@ -661,8 +661,8 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom",
       "sourceLines": 342,
       "exportLineRange": [
-        167289,
-        167631
+        167400,
+        167742
       ]
     },
     {
@@ -670,8 +670,8 @@
       "summary": "Farmable seams, herbs and timber; forest undergrowth",
       "sourceLines": 147,
       "exportLineRange": [
-        167633,
-        167780
+        167744,
+        167891
       ]
     },
     {
@@ -679,8 +679,8 @@
       "summary": "Uses for gathered materials: forge, cook, salve, sell",
       "sourceLines": 76,
       "exportLineRange": [
-        167782,
-        167858
+        167893,
+        167969
       ]
     },
     {
@@ -688,8 +688,8 @@
       "summary": "Scenery between the camera and the player thins out",
       "sourceLines": 75,
       "exportLineRange": [
-        167860,
-        167935
+        167971,
+        168046
       ]
     },
     {
@@ -697,8 +697,8 @@
       "summary": "Crisp stone surface on the castle",
       "sourceLines": 65,
       "exportLineRange": [
-        167937,
-        168002
+        168048,
+        168113
       ]
     },
     {
@@ -706,8 +706,8 @@
       "summary": "Castle cliff, cart road, runic streets and aqueduct",
       "sourceLines": 568,
       "exportLineRange": [
-        168004,
-        168572
+        168115,
+        168683
       ]
     },
     {
@@ -715,8 +715,8 @@
       "summary": "Graphics settings: light by default, turned up by the player",
       "sourceLines": 187,
       "exportLineRange": [
-        168574,
-        168761
+        168685,
+        168872
       ]
     },
     {
@@ -724,8 +724,8 @@
       "summary": "The lab GPU grass on the hill and beyond the walls",
       "sourceLines": 115,
       "exportLineRange": [
-        168763,
-        168878
+        168874,
+        168989
       ]
     },
     {
@@ -733,8 +733,8 @@
       "summary": "The great market street from the plaza to the highway gate",
       "sourceLines": 217,
       "exportLineRange": [
-        168880,
-        169097
+        168991,
+        169208
       ]
     },
     {
@@ -742,8 +742,8 @@
       "summary": "Touch controls and phone layout",
       "sourceLines": 162,
       "exportLineRange": [
-        169099,
-        169261
+        169210,
+        169372
       ]
     },
     {
@@ -751,8 +751,8 @@
       "summary": "Co-op host authority",
       "sourceLines": 137,
       "exportLineRange": [
-        169263,
-        169400
+        169374,
+        169511
       ]
     },
     {
@@ -760,8 +760,8 @@
       "summary": "Woods contracts from the living world",
       "sourceLines": 186,
       "exportLineRange": [
-        169402,
-        169588
+        169513,
+        169699
       ]
     },
     {
@@ -769,8 +769,8 @@
       "summary": "Leafborn: wild monster in the deep woods and the earned Leafborn form",
       "sourceLines": 337,
       "exportLineRange": [
-        169590,
-        169927
+        169701,
+        170038
       ]
     },
     {
@@ -778,8 +778,8 @@
       "summary": "The wild Leafborn hunts in borrowed, leaf-made shapes",
       "sourceLines": 202,
       "exportLineRange": [
-        169929,
-        170131
+        170040,
+        170242
       ]
     },
     {
@@ -787,8 +787,8 @@
       "summary": "The Guild Hall interior, a scene of its own",
       "sourceLines": 741,
       "exportLineRange": [
-        170133,
-        170874
+        170244,
+        170985
       ]
     },
     {
@@ -796,8 +796,8 @@
       "summary": "The menus as players see them; the testing panels stay behind ?dev",
       "sourceLines": 267,
       "exportLineRange": [
-        170876,
-        171143
+        170987,
+        171254
       ]
     },
     {
@@ -805,8 +805,8 @@
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap",
       "sourceLines": 1366,
       "exportLineRange": [
-        171145,
-        172511
+        171256,
+        172622
       ]
     }
   ]

@@ -1942,7 +1942,7 @@ function plantFeet(THREE, glbState, state) {
     const mem = glbState.plant || (glbState.plant = { l: {}, r: {}, still: 0 });
     if (free) { mem.l = {}; mem.r = {}; glbState.fight = null; return; }
     const standing = Math.hypot(state.vel.x, state.vel.z) < 4.5;   // a lunge moves him; a flat-out run keeps its own legs
-    if (striking && standing && !/crossbow|rifle/.test(state.weaponType || '')) { mem.l = {}; mem.r = {}; mem.rear = null; glbState.footOut = 1; fightingFeet(THREE, glbState, state); return; }
+    if (striking && standing && !glbState.onTheMove && !/crossbow|rifle/.test(state.weaponType || '')) { mem.l = {}; mem.r = {}; mem.rear = null; glbState.footOut = 1; fightingFeet(THREE, glbState, state); return; }
     // coming out of a blow the feet stay where it left them, and turn back into the stance over a few frames
     if (glbState.fight) {
         for (const S of ['l', 'r']) mem[S] = { at: { x: glbState.fight[S].at.x, z: glbState.fight[S].at.z } };
@@ -1950,7 +1950,7 @@ function plantFeet(THREE, glbState, state) {
         glbState.settle = { from: glbState.fight.weight, t: 0 };
         glbState.fight = null;
     }
-    if (striking) {
+    if (striking && !glbState.onTheMove) {
         // the step of a blow: the rear foot holds the ground while the lead foot picks up and travels
         const wp = (n) => n.getWorldPosition(new THREE.Vector3());
         glbState.root.updateWorldMatrix(true, true);
@@ -2756,6 +2756,92 @@ function smoothTransitions(THREE, glbState, state) {
     });
 }
 
+// Striking on the move: the legs keep walking or running under the blow instead of taking the standing fight stance.
+// A lunge from standing moves him too, so speed alone does not say it: he has to be asking to move, or to have
+// run into the blow and not yet come to rest.
+function noteStrikeOnTheMove(glbState, state) {
+    const speed = Math.hypot(state.vel.x, state.vel.z), striking = Boolean(state.combo?.active || state.actionAttack?.active);
+    if (striking && !glbState.wasStriking) glbState.ranIn = (glbState.entrySpeed || 0) > 2;
+    glbState.wasStriking = striking;
+    if (!striking || speed < 1.2) glbState.ranIn = false;
+    if (!striking) glbState.entrySpeed = speed;
+    glbState.onTheMove = striking && ((Boolean(state.moveHeld) && speed > 0.6) || glbState.ranIn);
+}
+
+// The last word on the drawn pose. No bone may flip or jump between two frames:
+//  - an upper arm or forearm that rolls about itself is eased round, and the limb below is turned back by the
+//    same amount, so hands and blade stay exactly where the pose put them;
+//  - a fist, a leg or an empty arm has a top turning speed, so changing move is a motion and not a cut.
+const ELBOW_TURN = 0.35, ROLL_TURN = 0.38, FIST_TURN = 0.6, THIGH_TURN = 0.5, SHIN_TURN = 0.6, BARE_ARM_TURN = 0.6; // radians a frame at 60
+function steadyLimbs(THREE, glbState, state) {
+    const b = glbState.bones, step = (glbState.dt || 1 / 60) * 60;
+    const mem = glbState.steady || (glbState.steady = { q: {}, way: {} });
+    const free = state.dodge?.active || state.vault?.active || state.parkour?.active || state.wallMove || state.isMounted;
+    const bare = !state.weaponType || state.weaponType === 'unarmed';
+    const turnTo = (key, most) => {
+        const bone = b[key], last = mem.q[key];
+        if (!bone || !last || free) return;
+        const turn = last.angleTo(bone.quaternion);
+        if (turn > most * step) bone.quaternion.copy(last.clone().slerp(bone.quaternion, (most * step) / turn));
+    };
+    const unroll = (key, childKey) => {
+        const bone = b[key], child = b[childKey], last = mem.q[key];
+        if (!bone || !child || child.parent !== bone || !last) return;
+        const axis = child.position.clone().normalize();
+        const d = last.clone().invert().multiply(bone.quaternion);
+        if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+        let roll = 2 * Math.atan2(d.x * axis.x + d.y * axis.y + d.z * axis.z, d.w);
+        // half a turn off, either way round would do: stay with the way it was already going
+        if (Math.abs(roll) > 2.5 && mem.way[key] && Math.sign(roll) !== mem.way[key]) roll += mem.way[key] * Math.PI * 2;
+        const most = ROLL_TURN * step;
+        if (Math.abs(roll) <= most) { mem.way[key] = 0; return; }
+        mem.way[key] = Math.sign(roll);
+        const back = new THREE.Quaternion().setFromAxisAngle(axis, Math.sign(roll) * most - roll);
+        bone.quaternion.multiply(back);
+        child.quaternion.premultiply(back.invert());
+    };
+    // an elbow does not whip round the line from shoulder to wrist: ease it, hand and blade staying put
+    const elbows = mem.elbows || (mem.elbows = {});
+    for (const S of ['l', 'r']) {
+        const upper = b[S + 'UpperArm'], fore = b[S + 'ForeArm'], hand = b[S + 'Hand'];
+        if (!upper || !fore || !hand || !b.chest || free) { delete elbows[S]; continue; }
+        glbState.root.updateWorldMatrix(true, true);
+        const wp = (n) => n.getWorldPosition(new THREE.Vector3()), wq = (n) => n.getWorldQuaternion(new THREE.Quaternion());
+        const shoulder = wp(upper), axis = wp(hand).sub(shoulder).normalize(), chest = wq(b.chest);
+        const out = wp(fore).sub(shoulder);
+        out.addScaledVector(axis, -out.dot(axis));
+        if (out.length() < 0.04) continue; // a straight arm has no side to its elbow
+        out.normalize();
+        if (elbows[S]) {
+            const was = elbows[S].clone().applyQuaternion(chest);
+            was.addScaledVector(axis, -was.dot(axis));
+            const turn = was.length() > 0.2 ? was.normalize().angleTo(out) : 0, most = ELBOW_TURN * step;
+            if (turn > most) {
+                const way = Math.sign(was.clone().cross(out).dot(axis)) || 1;
+                const q = new THREE.Quaternion().setFromAxisAngle(axis, way * (most - turn));
+                const grip = wq(hand);
+                upper.quaternion.copy(wq(upper.parent).invert().multiply(q.multiply(wq(upper))));
+                upper.updateWorldMatrix(false, true);
+                hand.quaternion.copy(wq(hand.parent).invert().multiply(grip));
+                out.copy(was).applyAxisAngle(axis, way * most);
+            }
+        }
+        elbows[S] = out.applyQuaternion(chest.invert());
+    }
+    for (const S of ['l', 'r']) {
+        if (bare) { turnTo(S + 'UpperArm', BARE_ARM_TURN); turnTo(S + 'ForeArm', BARE_ARM_TURN); }
+        unroll(S + 'UpperArm', S + 'ForeArm');
+        unroll(S + 'ForeArm', S + 'Hand');
+        turnTo(S + 'Hand', FIST_TURN);
+        turnTo(S + 'UpLeg', THIGH_TURN);
+        turnTo(S + 'Leg', SHIN_TURN);
+        for (const part of ['UpperArm', 'ForeArm', 'Hand', 'UpLeg', 'Leg']) {
+            const bone = b[S + part];
+            if (bone) (mem.q[S + part] || (mem.q[S + part] = new THREE.Quaternion())).copy(bone.quaternion);
+        }
+    }
+}
+
 function canPose(glbState) {
     const b = glbState.bones;
     return Boolean(b.hips && glbState.bindPose && glbState.biped && ['l', 'r'].every((S) => ['UpLeg', 'Leg', 'Foot'].every((k) => b[S + k])));
@@ -2766,8 +2852,8 @@ function poseGait(THREE, glbState, rig, state) {
     const dt = glbState.dt || 1 / 60, moved = Math.hypot(state.vel.x, state.vel.z);
     // the stride eases into a change of pace; following the speed exactly throws the feet about
     if (state.pivot?.active) glbState.gaitSpeed = moved;
-    const speed = glbState.gaitSpeed = (glbState.gaitSpeed ?? moved) + (moved - (glbState.gaitSpeed ?? moved)) * (1 - Math.exp(-6 * dt));
-    const free = !state.isCrouching && !state.isMounted && (state.jumpPhase === 'NONE' || (state.jumpPhase === 'ANTIC' && !state.jumpWasStationary)) && !state.combo?.active && !state.dodge?.active
+    const speed = glbState.gaitSpeed = (glbState.gaitSpeed ?? moved) + (moved - (glbState.gaitSpeed ?? moved)) * (1 - Math.exp(-(glbState.onTheMove ? 18 : 6) * dt));
+    const free = !state.isCrouching && !state.isMounted && (state.jumpPhase === 'NONE' || (state.jumpPhase === 'ANTIC' && !state.jumpWasStationary)) && (!state.combo?.active || glbState.onTheMove) && !state.dodge?.active
         && !state.wallRun?.active && !state.vault?.active && !state.parkour?.active && !state.pickup?.active && !state.parry?.active
         && !state.injuredGait;
     const want = free ? THREE.MathUtils.smoothstep(speed, 0.12, 0.85) : 0;
@@ -3975,6 +4061,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         const bb = glbState.bones;
         if (bb.rHand) applyAdditiveBoneEuler(THREE, bb.rHand, bb.rHand.quaternion.clone(), 0.08, 0, -0.06);
         if (bb.lHand) applyAdditiveBoneEuler(THREE, bb.lHand, bb.lHand.quaternion.clone(), 0.08, 0, 0.06);
+        noteStrikeOnTheMove(glbState, state);
         poseGait(THREE, glbState, rig, state);
         poseStance(THREE, glbState, rig, state);
         posePivot(THREE, glbState, rig, state);
@@ -3998,6 +4085,10 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
         if (!opts.draft) {
             hingeLegs(THREE, glbState, state);
             limitAnkles(THREE, glbState, state);
+            // the walking legs, kept aside (as they point, not as they bend from the hips) for a blow struck on the move
+            const LEGS = ['lUpLeg', 'lLeg', 'lFoot', 'rUpLeg', 'rLeg', 'rFoot'];
+            const walking = glbState.onTheMove || glbState.walkLegs > 0 ? (glbState.root.updateWorldMatrix(true, true), LEGS.map((k) => bb[k]?.getWorldQuaternion(new THREE.Quaternion()))) : null;
+            const walkHeight = walking && bb.hips ? bb.hips.getWorldPosition(new THREE.Vector3()).y : null;
             swingBody(THREE, glbState, state);
             const off = rig.offHandRoot?.visible && state.offHandType !== 'scabbard' && bb.lHand ? rig.offHandRoot : null;
             const inHand = off ? (bb.lHand.updateWorldMatrix(true, false), bb.lHand.matrixWorld.clone().invert().multiply((off.updateMatrixWorld(true), off.matrixWorld))) : null;
@@ -4013,6 +4104,23 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             if (!off) guardOffHand(THREE, glbState, state);
             steadyHead(THREE, glbState, state);
             blendStances(THREE, glbState, state);
+            const keep = glbState.walkLegs = THREE.MathUtils.clamp((glbState.walkLegs || 0) + (glbState.onTheMove ? 1 : -1) * (opts.dt || 1 / 60) / 0.12, 0, 1);
+            if (keep > 0 && walking) {
+                // the blow keeps its hips and trunk, so it still lands where it is aimed; only the legs are handed back
+                glbState.root.updateWorldMatrix(true, true);
+                if (walkHeight !== null) {
+                    const at = bb.hips.getWorldPosition(new THREE.Vector3());
+                    at.y += (walkHeight - at.y) * keep;
+                    bb.hips.position.copy(bb.hips.parent.worldToLocal(at));
+                    bb.hips.updateWorldMatrix(true, true);
+                }
+                LEGS.forEach((k, i) => {
+                    if (!bb[k]) return;
+                    const local = bb[k].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(walking[i]);
+                    bb[k].quaternion.slerp(local, keep);
+                    bb[k].updateWorldMatrix(false, true);
+                });
+            }
             plantFeet(THREE, glbState, state);
             keepTall(THREE, glbState, state);
             floorClear(THREE, glbState, state);
@@ -4023,6 +4131,7 @@ export function retargetProceduralPoseToGlb(THREE, glbState, rig, state, opts = 
             keepBothHands(THREE, glbState, rig, state);
             placeElbows(THREE, glbState, state);
             glbState.onHilt = leftOnHilt(THREE, glbState, rig, state);
+            steadyLimbs(THREE, glbState, state);
         }
         glbState.root.updateMatrixWorld(true);
         glbState.model.traverse((node) => { if (node.isSkinnedMesh && node.skeleton) node.skeleton.update(); });

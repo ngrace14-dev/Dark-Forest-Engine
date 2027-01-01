@@ -4032,7 +4032,8 @@ export function createKinematicsController(THREE, opts = {}) {
         return true;
     };
 
-    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, vy, isJump = false, isWallRunning = false, wallSide = 1, wallTilt = 0, carryMode = null, isCrawling = null } = {}) {
+    ctrl.stepFromExternal = function stepFromExternal(dt, { x, z, yaw, isRunning = false, isCrouched = false, vy, isJump = false, isWallRunning = false, wallSide = 1, wallTilt = 0, carryMode = null, isCrawling = null, moveHeld = false } = {}) {
+        state.moveHeld = Boolean(moveHeld);
         const clampedDt = kClamp(dt, 0.001, 0.05);
         const slerpAlpha = 1 - Math.exp(-state.slerpRate * clampedDt);
         const moveAlpha = 1 - Math.exp(-14.0 * clampedDt);
