@@ -4,8 +4,35 @@ const Lighting = {
     KEY: { color: 0xffdcae, intensity: 2.5, offset: [86, 66, 50] },
     FILL: { ambient: 0.30, sky: 0x86a6dc, ground: 0x33241a, hemi: 0.68 },
     EXPOSURE: 1.2,
+    // what the light becomes: full night, and the low red of dawn and dusk
+    NIGHT: { key: 0x8fa6d6, power: 1.0, ambient: 0.24, hemi: 0.62, sky: 0x4a63a0, ground: 0x15141c, lamp: 15, pools: 0.6 },
+    LOW_SUN: { key: 0xff9a55, power: 1.9 },
     REACH: 38,           // metres of real shadow around the player
     world: null, nextSweep: 0, clock: 0,
+
+    // 1 in full day, 0 in full night, and how low the sun is in between
+    hour() {
+        if (typeof Opening !== 'undefined' && Opening.active) return { day: 1, low: 0, turn: 0 };    // the opening is lit by hand
+        const h = (((GameState.clock || 0) % 24) + 24) % 24, ramp = (a, b, v) => { const u = Math.max(0, Math.min(1, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
+        const day = ramp(5, 7.5, h) * (1 - ramp(18, 20.5, h));
+        return { day, low: Math.min(1, 4 * day * (1 - day) + 0.35 * (1 - ramp(7.5, 9.5, h)) * day + 0.35 * ramp(16, 18, h) * day), turn: day > 0.02 ? (h - 12.75) / 7.75 : 0.35 };
+    },
+    byTheHour(sun) {
+        const { day, low, turn } = this.hour(), N = this.NIGHT, mix = (a, b) => a + (b - a) * day, c = this.tint || (this.tint = [new THREE.Color(), new THREE.Color()]);
+        const blend = (to, night, noon) => to.copy(c[0].setHex(night)).lerp(c[1].setHex(noon), day);
+        blend(sun.color, N.key, this.KEY.color).lerp(c[0].setHex(this.LOW_SUN.key), low * 0.75);
+        sun.intensity = mix(N.power, this.KEY.intensity) * (1 - low * 0.12);
+        for (const n of this.fills) {
+            if (n.isHemisphereLight) { n.intensity = mix(N.hemi, this.FILL.hemi); blend(n.color, N.sky, this.FILL.sky); blend(n.groundColor, N.ground, this.FILL.ground); }
+            else n.intensity = mix(N.ambient, this.FILL.ambient);
+        }
+        this.hero.intensity = mix(N.lamp, 9);
+        this.poolGlow = mix(N.pools, 0.34);
+        this.dayNow = day;
+        // the sun swings over from east to west; the shadows turn with it
+        const a = turn * 0.6, o = this.KEY.offset;
+        return [o[0] * Math.cos(a) - o[2] * Math.sin(a), o[1] * (1 - low * 0.22), o[0] * Math.sin(a) + o[2] * Math.cos(a)];
+    },
 
     // after the frame is drawn: glow, unless the machine has been set to low detail
     finish(world) {
@@ -37,7 +64,9 @@ const Lighting = {
         this.shade = CinematicLook.contactShade(THREE, 0.7);
         this.shade.material.opacity = 0.75;
         scene.add(this.shade);
+        this.fills = [];
         scene.traverse((n) => {
+            if (n.isAmbientLight || n.isHemisphereLight) this.fills.push(n);
             if (n.isAmbientLight) n.intensity = this.FILL.ambient;
             if (n.isHemisphereLight) { n.intensity = this.FILL.hemi; n.color.setHex(this.FILL.sky); n.groundColor.setHex(this.FILL.ground); }
         });
@@ -169,7 +198,7 @@ const Lighting = {
         if (!this.world) this.install(world);
         this.clock += dt;
         const x = GameState.x, z = GameState.z, y = world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0;
-        const sun = world.sunLight, o = this.KEY.offset;
+        const sun = world.sunLight, o = this.byTheHour(sun);
         const low = GameState.fxSettings?.qualityTier === 'low' || world._smBudget?.gradeName === 'low';   // chosen, or stepped down to
         sun.castShadow = !low; world.renderer.shadowMap.enabled = !low;
         sun.position.set(x + o[0], y + o[1], z + o[2]); sun.target.position.set(x, y, z);
@@ -177,7 +206,7 @@ const Lighting = {
         this.sheet.visible = paved && !low; this.sheet.position.set(x, 0.1, z);
         this.hero.position.set(x + 0.6, y + 3.0, z + 1.4);
         const flicker = 1 + Math.sin(this.clock * 11) * 0.06 + Math.sin(this.clock * 27) * 0.04;
-        if (this.pools) this.pools.material.opacity = 0.34 * flicker;
+        if (this.pools) this.pools.material.opacity = this.poolGlow * flicker;
         if (this.halo) this.halo.uniforms.flicker.value = flicker;
         if (this.fire) this.fire.uniforms.time.value = this.clock;
         if (this.clock >= this.nextSweep) { this.nextSweep = this.clock + 2; this.sweep(); }

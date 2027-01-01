@@ -42,7 +42,7 @@ body.touch canvas, body.touch #touch { touch-action:none; }
 #touch .stick { pointer-events:none; }
 #touch .stick { left:calc(14px + env(safe-area-inset-left)); bottom:calc(20px + env(safe-area-inset-bottom)); width:132px; height:132px; border-radius:50%; border:1.5px solid rgba(253,230,138,.45); background:rgba(10,12,18,.38); }
 #touch .knob { position:absolute; left:38px; top:38px; width:56px; height:56px; border-radius:50%; background:rgba(253,230,138,.55); }
-#touch button { width:56px; height:56px; border-radius:50%; border:1.5px solid rgba(253,230,138,.5); background:rgba(14,12,10,.62); color:#fde68a; font:700 11px 'JetBrains Mono',monospace; padding:0; margin-right:env(safe-area-inset-right); margin-bottom:env(safe-area-inset-bottom); }
+#touch button { width:56px; height:56px; border-radius:50%; border:1.5px solid rgba(253,230,138,.5); background:rgba(14,12,10,.62); color:#fde68a; font:700 11px Georgia,serif; padding:0; margin-right:env(safe-area-inset-right); margin-bottom:env(safe-area-inset-bottom); }
 #touch button.held { background:rgba(217,119,6,.75); }
 #touch .big { width:78px; height:78px; right:16px; bottom:34px; font-size:13px; }
 #touch .a { right:104px; bottom:20px; } #touch .b { right:98px; bottom:86px; } #touch .c { right:30px; bottom:122px; }
@@ -73,7 +73,6 @@ body.touch .modal-body > * { flex-shrink:0; }
 body.touch #df-opening .keys, body.touch-menu #df-opening { display:none; }
 body.touch #df-opening .goal { top:calc(214px + env(safe-area-inset-top)); width:88vw; font-size:12px; letter-spacing:1px; }
 @media (orientation:landscape) { body.touch #df-opening .goal { top:calc(14px + env(safe-area-inset-top)); width:42vw; } }
-body.touch #hud-root > .hud-row:first-child > .iron-card div:has(> #hud-hunger) { display:none; }
 body.touch #df-opening button { bottom:auto; top:calc(8px + env(safe-area-inset-top)); right:8px; min-height:34px; }
 body.touch #df-opening .say { bottom:236px; font-size:15px; }
 @media (orientation:landscape) { body.touch #df-opening .say { bottom:8px; width:min(48vw,520px); font-size:13px; } }

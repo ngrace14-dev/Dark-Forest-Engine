@@ -13,9 +13,9 @@ const CinematicLook = {
         c.fog_vertex = c.fog_vertex.replace('vFogDepth = - mvPosition.z;', 'vFogDepth = - mvPosition.z;\n\tvMistY = dot( viewMatrix[ 1 ].xyz, mvPosition.xyz - viewMatrix[ 3 ].xyz );');
         c.fog_pars_fragment = c.fog_pars_fragment.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\tvarying float vMistY;');
         c.fog_fragment = c.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
-            `float mist = ${f(amount)} * exp( - max( vMistY, 0.0 ) / ${f(m.height)} ) * smoothstep( ${f(m.from)}, ${f(m.to)}, vFogDepth );
+            `float lowMist = ${f(amount)} * exp( - max( vMistY, 0.0 ) / ${f(m.height)} ) * smoothstep( ${f(m.from)}, ${f(m.to)}, vFogDepth );
 	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * 2.2 + vec3( 0.035, 0.032, 0.040 ), mist );`);
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * 2.2 + vec3( 0.035, 0.032, 0.040 ), lowMist );`);
     },
 
     film(THREE, renderer, exposure) {

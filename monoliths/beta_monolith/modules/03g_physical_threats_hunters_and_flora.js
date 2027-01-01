@@ -203,7 +203,7 @@ const HostileThreatsSystem = {
                                 events.push({ kind: 'THREAT_AUTOBLOCKED', threat: t, dmg: 0, xpGain: blk.xpGain });
                             } else {
                                 Vitals.hurt(blk.damage, t.kind === 'WENDIGO', t.name);
-                                const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
+                                const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + (GameState.beat || 0) * 17) % 7 + 7) % 7];
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.(t.kind === 'WENDIGO' ? 'vertical_slash' : 'slash', 1.15);
                                     World3D.triggerParryFeedback?.('normal');
@@ -222,7 +222,7 @@ const HostileThreatsSystem = {
                         } else {
                             Vitals.hurt(14, t.kind === 'WENDIGO', t.name);
                             learned.landed(t.plan, 'hit');
-                            const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + GameState.clock * 17) % 7 + 7) % 7];
+                            const hitZ = ['CHEST', 'STOMACH', 'L_ARM', 'R_ARM', 'L_LEG', 'R_LEG', 'HEAD'][Math.floor((t.x * 11 + (GameState.beat || 0) * 17) % 7 + 7) % 7];
                             if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 14);
                             events.push({ kind: 'THREAT_STRIKE', threat: t, dmg: 14, hitLimbId: hitZ });
                         }

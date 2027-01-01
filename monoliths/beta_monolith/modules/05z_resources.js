@@ -9,7 +9,7 @@ const Resources = {
         herb: { name: 'Herb bed', model: 'env_herb_patch', give: 'healing herbs', skill: 'SURVIVAL', secs: 2.5, stock: 4, size: 1.1, regrow: 2, verb: 'Gathering' }
     },
     SCENERY: [['env_fern_clump', 520, 1.5], ['env_stump_roots', 70, 2.6], ['env_fallen_log', 50, 3.6], ['env_stone_outcrop', 60, 2.0]],
-    nodes: [], job: null, models: {}, built: false, bar: null,
+    nodes: [], beds: [], at: null, job: null, models: {}, built: false, bar: null,
 
     rand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
     // nodes sit in small clusters in the woods outside the barrier, the same places every run
@@ -58,35 +58,46 @@ const Resources = {
         const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
         const place = (model, spots, size, sink) => {
             const mesh = new THREE.InstancedMesh(model.geo, model.material, spots.length);
-            spots.forEach((s, i) => {
+            const all = spots.map((s) => {
                 const k = size * s.grow;
                 M.compose(new THREE.Vector3(s.x, (World3D.sampleGroundHeight?.(s.x, s.z) || 0) - sink * k, s.z), q.setFromAxisAngle(up, s.turn), new THREE.Vector3(k, k, k));
-                mesh.setMatrixAt(i, M);
+                return { x: s.x, z: s.z, m: M.clone() };
             });
+            mesh.count = 0;
             mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false;
             World3D.scene.add(mesh);
+            this.beds.push({ mesh, all });
             return mesh;
         };
         for (const [kind, k] of Object.entries(this.KINDS)) {
             const model = await this.fetch(k.model);
             if (model) place(model, this.nodes.filter((n) => n.kind === kind), k.size, 0.03);
         }
-        // undergrowth, in patches, thinning away from the Capital; each patch its own batch so far ones are not drawn
+        // undergrowth, thinning away from the Capital
         const r = this.rand(4021);
-        this.patches = [];
-        const cells = new Map();
         for (const [id, count, size] of this.SCENERY) {
             const model = await this.fetch(id);
             if (!model) continue;
+            const spots = [];
             for (let i = 0; i < count; i++) {
                 const ang = r() * Math.PI * 2, rad = 372 + r() * r() * 620;
-                const s = { x: Math.sin(ang) * rad, z: Math.cos(ang) * rad, turn: r() * 6.3, grow: 0.65 + r() * 0.6 };
-                const key = `${id}:${Math.floor(s.x / 320)}:${Math.floor(s.z / 320)}`;
-                if (!cells.has(key)) cells.set(key, { model, size, spots: [] });
-                cells.get(key).spots.push(s);
+                spots.push({ x: Math.sin(ang) * rad, z: Math.cos(ang) * rad, turn: r() * 6.3, grow: 0.65 + r() * 0.6 });
             }
+            place(model, spots, size, 0.06);
         }
-        for (const c of cells.values()) this.patches.push({ x: c.spots[0].x, z: c.spots[0].z, mesh: place(c.model, c.spots, c.size, 0.06) });
+        this.at = null;
+    },
+
+    // only what stands near enough to be in the picture is handed to the card
+    show(px, pz) {
+        const far = Math.min(180, Graphics.reach + 14);
+        if (this.at && this.at.far === far && Math.hypot(px - this.at.x, pz - this.at.z) < 6) return;
+        this.at = { x: px, z: pz, far };
+        for (const { mesh, all } of this.beds) {
+            let n = 0;
+            for (const s of all) if (Math.hypot(s.x - px, s.z - pz) < far) mesh.setMatrixAt(n++, s.m);
+            mesh.count = n; mesh.visible = n > 0; mesh.instanceMatrix.needsUpdate = true;
+        }
     },
 
     nearest(px, pz) {
@@ -107,7 +118,7 @@ const Resources = {
     step(dt, px, pz) {
         if (typeof Opening !== 'undefined' && Opening.active) return;
         if (!this.built && World3D?.scene && Math.hypot(px, pz) > 250) this.build();
-        if (this.patches) for (const p of this.patches) p.mesh.visible = Math.hypot(p.x - px, p.z - pz) < 340;
+        this.show(px, pz);
         const j = this.job;
         if (!j) return;
         const k = this.KINDS[j.n.kind];

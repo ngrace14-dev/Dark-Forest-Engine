@@ -248,7 +248,7 @@ const NavigationAgendaSystem = {
                     tx = a.x + Math.cos(ang) * 16; tz = a.z + Math.sin(ang) * 16; spd = (a.speed || 2.8) * 1.35;
                     a.currentTask = 'Fleeing Approach';
                 } else {
-                    const grazeAng = (GameState.clock * 0.35 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    const grazeAng = ((GameState.beat || 0) * 0.35 + (a.wpIdx || 0)) % (Math.PI * 2);
                     tx = a.homeX + Math.cos(grazeAng) * 12; tz = a.homeZ + Math.sin(grazeAng) * 12; spd = (a.speed || 2.6) * 0.65;
                     a.currentTask = 'Grazing Outside Barrier';
                 }
@@ -286,7 +286,7 @@ const NavigationAgendaSystem = {
                         }
                     }
                 } else {
-                    const pAng = (GameState.clock * 0.55 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    const pAng = ((GameState.beat || 0) * 0.55 + (a.wpIdx || 0)) % (Math.PI * 2);
                     tx = a.homeX + Math.cos(pAng) * 18; tz = a.homeZ + Math.sin(pAng) * 18; spd = (a.speed || 3.8) * 0.65;
                     a.currentTask = 'Prowling Forest Perimeter';
                 }
@@ -326,7 +326,7 @@ const NavigationAgendaSystem = {
                         }
                     }
                 } else {
-                    const bAng = (GameState.clock * 0.4 + (a.wpIdx || 0)) % (Math.PI * 2);
+                    const bAng = ((GameState.beat || 0) * 0.4 + (a.wpIdx || 0)) % (Math.PI * 2);
                     tx = a.homeX + Math.cos(bAng) * 14; tz = a.homeZ + Math.sin(bAng) * 14; spd = (a.speed || 3.0) * 0.7;
                     a.currentTask = 'Road Ambush Watch';
                 }
@@ -354,7 +354,7 @@ const NavigationAgendaSystem = {
                                 events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a, dmg: 0, xpGain: blk.xpGain });
                             } else {
                                 Vitals.hurt(blk.damage, false, a.name);
-                                const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
+                                const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + (GameState.beat || 0) * 13) % 6 + 6) % 6];
                                 if (blk.partial && typeof World3D !== 'undefined') {
                                     World3D.playerKinematics?.triggerAutoBlockGuard?.('slash', 1.15);
                                     World3D.triggerParryFeedback?.('normal');
@@ -371,7 +371,7 @@ const NavigationAgendaSystem = {
                             events.push({ kind: 'GUARD_AUTOBLOCKED', guard: a });
                         } else {
                             Vitals.hurt(12, false, a.name);
-                            const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + GameState.clock * 13) % 6 + 6) % 6];
+                            const hitZ = ['CHEST', 'L_ARM', 'R_ARM', 'STOMACH', 'L_LEG', 'R_LEG'][Math.floor((a.x * 7 + (GameState.beat || 0) * 13) % 6 + 6) % 6];
                             if (typeof World3D !== 'undefined') World3D.playerKinematics?.damageLimb?.(hitZ, 12);
                             events.push({ kind: 'GUARD_STRIKE', guard: a, hitLimbId: hitZ });
                         }
@@ -388,7 +388,7 @@ const NavigationAgendaSystem = {
                         }
                     }
                 } else {
-                    const patrolAng = (GameState.clock * 0.6) % (Math.PI * 2);
+                    const patrolAng = ((GameState.beat || 0) * 0.6) % (Math.PI * 2);
                     tx = a.homeX + Math.cos(patrolAng) * 8; tz = a.homeZ + Math.sin(patrolAng) * 8;
                 }
             } else if (a.waypoints && a.waypoints.day) {

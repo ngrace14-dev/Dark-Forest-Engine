@@ -352,6 +352,15 @@ export function createCampfireSystem(THREE, opts = {}) {
     const fireLight = new THREE.PointLight(0xff8c2b, 3.5, 24, 1.5);
     fireLight.position.set(0, 1.35, 0); group.add(fireLight);
     const bounceMat = new THREE.MeshBasicMaterial({ color: 0xff7b1a, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+    // firelight dies away towards the edge; without this it is a plate with a rim
+    if (typeof document !== 'undefined') {
+        const c = document.createElement('canvas'); c.width = c.height = 64;
+        const g = c.getContext?.('2d'), fade = g?.createRadialGradient?.(32, 32, 0, 32, 32, 32);
+        if (fade) {
+            for (const [at, v] of [[0, 255], [0.35, 130], [0.7, 32], [1, 0]]) fade.addColorStop(at, `rgb(${v},${v},${v})`);
+            g.fillStyle = fade; g.fillRect(0, 0, 64, 64); bounceMat.alphaMap = new THREE.CanvasTexture(c);
+        }
+    }
     const bounceDisc = new THREE.Mesh(new THREE.CircleGeometry(3.8, 28), bounceMat);
     bounceDisc.rotation.x = -Math.PI / 2; bounceDisc.position.y = 0.045; group.add(bounceDisc);
 

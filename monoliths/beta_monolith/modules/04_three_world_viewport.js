@@ -3175,30 +3175,22 @@ const World3D = {
             if (!entry) {
                 const grp = new THREE.Group();
                 grp.name = `coop_partner_${p.peerId}`;
-                let rig = null;
-                if (this.procLoader) {
-                    rig = this.procLoader.instantiate('paladin_knight', { lod: 'TACTICAL' });
-                    rig.scale.setScalar(0.42);
-                    const bones = {};
-                    rig.traverse((ch) => { if (ch.userData?.isBone && ch.name) bones[ch.name] = ch; });
-                    rig.userData.bones = bones;
-                    grp.add(rig);
-                } else {
-                    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.4, 8), new THREE.MeshPhongMaterial({ color: 0x22d3ee, flatShading: true }));
-                    body.position.y = 0.72;
-                    grp.add(body);
-                }
+                // one of the people of this world, each partner a different one
+                const stand = { id: p.peerId, name: '', role: ['GUARD', 'SMITH', 'MERCHANT'][idx % 3], x: 0, z: 0, isMoving: false };
+                const rig = Townsfolk.build(stand, idx + 11, 'ALLY', p.frame === 'female' ? 'female' : 'standard');
+                if (!rig) return;                        // the models are still loading; try again next frame
+                grp.add(rig);
                 const ring = new THREE.Mesh(
                     new THREE.RingGeometry(0.52, 0.68, 24),
-                    new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+                    new THREE.MeshBasicMaterial({ color: 0xb89a5e, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
                 );
                 ring.rotation.x = -Math.PI * 0.5;
                 ring.position.y = 0.09;
                 grp.add(ring);
-                this._attachContactShadow?.(grp, 1.15, 0x22d3ee);
+                this._attachContactShadow?.(grp, 1.0);
                 this.scene.add(grp);
                 const swipeRig = typeof CombatVfxEngine !== 'undefined' ? CombatVfxEngine.createSwipeRig(THREE, this.scene, { palette: 'cyan' }) : null;
-                entry = { group: grp, rig, swipeRig, preset: typeof MotionBlocksEngine !== 'undefined' ? MotionBlocksEngine.getPresetForRole('GUARD', idx + 5) : null };
+                entry = { group: grp, rig, swipeRig, stand };
                 this.remoteCoopMeshes[p.peerId] = entry;
             }
             const rx = p.renderX ?? p.x ?? 0;
@@ -3209,13 +3201,8 @@ const World3D = {
             if (entry.group.parent !== home) home.add(entry.group);
             entry.group.position.set(rx, p.hall ? GuildHall.FLOOR : gy, rz);
             entry.group.rotation.y = p.heading || 0;
-            if (entry.rig?.userData?.bones && typeof MotionBlocksEngine !== 'undefined' && entry.preset) {
-                MotionBlocksEngine.applyToBones(entry.rig.userData.bones, t, {
-                    ...entry.preset,
-                    legs: p.isSprinting ? 'sprint' : (p.isMoving ? 'walk' : 'idle'),
-                    isMoving: Boolean(p.isMoving)
-                }, dt);
-            }
+            Object.assign(entry.stand, { x: rx, z: rz, isMoving: Boolean(p.isMoving) });
+            entry.rig.userData.customMixer.update(dt);
             if (entry.swipeRig && typeof CombatVfxEngine !== 'undefined') {
                 CombatVfxEngine.updateSwipe(THREE, entry.swipeRig, dt, { enabled: true, palette: 'cyan', reach: 1.1 });
             }
@@ -3642,7 +3629,7 @@ const World3D = {
             city.traverse((n) => { if (n.isInstancedMesh && n.visible && n.name.startsWith('Instanced_spiked_curtain_wall_')) ring.push(n); });
             const farWall = await this.loadKitMesh('kit_wall_far', { width: span + 0.15, longSideX: true });
             ring.forEach((n) => DistanceDetail.add(n, farWall, 65));
-            DistanceDetail.add(posts, await this.loadKitMesh('kit_torch_far', { height: 3.6 }), 50);
+            DistanceDetail.add(posts, await this.loadKitMesh('kit_torch_far', { height: 3.6 }), 26);
         }
         const braziers = [[7, 20], [-7, 20], [7, -20], [-7, -20]].map(([x, z]) => ({ x, z }));
         scatter(await this.loadKitMesh('kit_brazier', { height: 1.5 }), braziers, 'capital_braziers');

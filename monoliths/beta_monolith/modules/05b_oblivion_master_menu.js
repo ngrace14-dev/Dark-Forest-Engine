@@ -18,12 +18,15 @@ const OblivionMasterMenu = {
         return null;
     },
 
+    // spells are shown by their rune
+    glyph(s) { return JSON.stringify(s || '').match(/[\u16A0-\u16F8]/)?.[0] || s?.icon || '·'; },
+
     syncHudExtras(setTxt, setW) {
         const ld = this._getLoadout();
         if (!ld || typeof ItemAndMagicCatalog === 'undefined') return;
         const maxM = ld.maxMagicka || 100;
         const curM = Math.max(0, Math.min(maxM, ld.magicka ?? maxM));
-        setTxt('hud-magicka-txt', `${Math.round(curM)} / ${maxM}`);
+        setTxt('hud-magicka-txt', Math.round(curM));
         setW('hud-magicka-bar', `${(curM / maxM) * 100}%`);
 
         const wpn = ld.equipped?.weapon ? ItemAndMagicCatalog.getItemById(ld.equipped.weapon) : null;
@@ -33,14 +36,14 @@ const OblivionMasterMenu = {
         const dmg = ItemAndMagicCatalog.computeWeaponDamage(ld, GameState.str || 12, mAtt);
         setTxt('hud-wpn-icon', wpn?.icon || '✊');
         setTxt('hud-wpn-name', wpn?.name || 'Unarmed');
-        setTxt('hud-wpn-sub', `[J] ${dmg} DMG${activeSt ? ` • ${activeSt.label}` : ''}`);
+        setTxt('hud-wpn-sub', `Damage ${dmg}`);
 
         const sp = ItemAndMagicCatalog.getSpellById(ld.activeSpellId);
         const cd = sp ? (ld.spellCooldowns?.[sp.id] || 0) : 0;
-        setTxt('hud-spl-icon', sp?.icon || '✨');
+        setTxt('hud-spl-icon', this.glyph(sp));
         setTxt('hud-spl-name', sp?.name || 'No Spell');
-        const lightTag = (sp?.id === 'illumination' && ld.illuminationActive) ? 'ON' : `${sp?.magickaCost || 0} MP`;
-        setTxt('hud-spl-sub', cd > 0.05 ? `Recharging ${cd.toFixed(1)}s` : `[Y/RMB] Cast • ${lightTag}`);
+        const lightTag = (sp?.id === 'illumination' && ld.illuminationActive) ? 'lit' : `${sp?.magickaCost || 0} magicka`;
+        setTxt('hud-spl-sub', cd > 0.05 ? `Ready in ${Math.ceil(cd)}s` : lightTag);
 
         const qb = typeof document !== 'undefined' ? document.getElementById('hud-quickbar') : null;
         if (qb) {
@@ -56,7 +59,7 @@ const OblivionMasterMenu = {
                     if (bind?.kind === 'SPELL') {
                         const s = ItemAndMagicCatalog.getSpellById(bind.id);
                         if (s) {
-                            icon = s.icon;
+                            icon = this.glyph(s);
                             title = `[${k}] ${s.name} (${s.magickaCost} MP)`;
                             const scd = ld.spellCooldowns?.[s.id] || 0;
                             onCd = scd > 0.05;
@@ -117,7 +120,7 @@ const OblivionMasterMenu = {
         const cap = ItemAndMagicCatalog.computeCarryCapacity(ld, GameState.str || 12);
         const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
         const stLbl = pk?.getActiveWeaponStance?.()?.label || 'Default';
-        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span class="font-display" style="color:#fde68a;font-weight:700;font-size:11px;">EQUIPPED PAPER-DOLL</span><span class="font-mono-ui" style="font-size:10px;color:#94a3b8;">DMG <b style="color:#fca5a5;">${dmg}</b> · ARM <b style="color:#67e8f9;">${arm}</b> · WT <b style="color:${wt > cap ? '#f87171' : '#fde68a'};">${wt}/${cap}kg</b></span></div>`;
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span class="font-display" style="color:#e3cd9b;font-weight:700;font-size:11px;">EQUIPPED PAPER-DOLL</span><span class="font-mono-ui" style="font-size:10px;color:#a09580;">DMG <b style="color:#cf9a8c;">${dmg}</b> · ARM <b style="color:#d3bd92;">${arm}</b> · WT <b style="color:${wt > cap ? '#c0705f' : '#e3cd9b'};">${wt}/${cap}kg</b></span></div>`;
         const grid = document.createElement('div');
         grid.className = 'obl-paperdoll';
         [
@@ -129,7 +132,7 @@ const OblivionMasterMenu = {
             const it = id ? ItemAndMagicCatalog.getItemById(id) : null;
             const chip = document.createElement('div');
             chip.className = 'obl-slot-chip';
-            chip.innerHTML = `<span style="color:#94a3b8;">${lbl}</span><span style="color:${it ? '#fde68a' : '#475569'};font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">${it ? `${it.icon} ${it.name}` : 'Empty'}</span>`;
+            chip.innerHTML = `<span style="color:#a09580;">${lbl}</span><span style="color:${it ? '#e3cd9b' : '#544a3a'};font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;">${it ? `${it.icon} ${it.name}` : 'Empty'}</span>`;
             if (it && slot !== 'palette' && !(slot === 'weapon' && id === 'wpn_unarmed_cestus')) {
                 const uBtn = document.createElement('button');
                 uBtn.className = 'btn-ui';
@@ -149,9 +152,9 @@ const OblivionMasterMenu = {
         });
         card.appendChild(grid);
         const stFoot = document.createElement('div');
-        stFoot.style.cssText = 'font-size:10px;color:#94a3b8;margin-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;';
+        stFoot.style.cssText = 'font-size:10px;color:#a09580;margin-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;';
         const curFrame = pk?.getBodyFrame?.() || GameState.fxSettings?.playerBodyFrame || 'standard';
-        stFoot.innerHTML = `<span>Stance: <b style="color:#67e8f9;">${stLbl}</b></span><span>Spell: <b style="color:#c7d2fe;">${ItemAndMagicCatalog.getSpellById(ld.activeSpellId)?.name || 'None'}</b></span>`;
+        stFoot.innerHTML = `<span>Stance: <b style="color:#d3bd92;">${stLbl}</b></span><span>Spell: <b style="color:#cfd3dc;">${ItemAndMagicCatalog.getSpellById(ld.activeSpellId)?.name || 'None'}</b></span>`;
         const frmBtn = document.createElement('button');
         frmBtn.className = `btn-ui ${curFrame === 'female' ? 'active' : ''}`;
         frmBtn.style.cssText = 'padding:2px 7px;font-size:10px;';
@@ -187,7 +190,7 @@ const OblivionMasterMenu = {
             const c = document.createElement('div');
             c.className = 'sub-card';
             c.style.borderColor = '#3d3122';
-            c.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-weight:700;color:#fde68a;font-size:11px;">${sk.name}</span><span class="badge" style="color:${tier.color};border-color:${tier.color};">${tier.label}</span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;margin-top:2px;"><span>${sk.group} · Seat: ${sk.seat.toUpperCase()}</span><b style="color:#e2e8f0;">${sk.points.toFixed(1)} / 200</b></div><div class="obl-skill-bar"><div class="obl-skill-fill" style="width:${pct}%;background:${tier.color};"></div></div>`;
+            c.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;"><span style="font-weight:700;color:#e3cd9b;font-size:11px;">${sk.name}</span><span class="badge" style="color:${tier.color};border-color:${tier.color};">${tier.label}</span></div><div style="display:flex;justify-content:space-between;font-size:10px;color:#a09580;margin-top:2px;"><span>${sk.group} · Seat: ${sk.seat.toUpperCase()}</span><b style="color:#e4dac6;">${sk.points.toFixed(1)} / 200</b></div><div class="obl-skill-bar"><div class="obl-skill-fill" style="width:${pct}%;background:${tier.color};"></div></div>`;
             g.appendChild(c);
         });
         bodyEl.appendChild(g);
@@ -212,8 +215,8 @@ const OblivionMasterMenu = {
                 const fav = GameState.houseFavor?.[h.id] ?? h.favor;
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.style.borderLeft = `3px solid ${h.blessed10 ? '#fbbf24' : '#475569'}`;
-                c.innerHTML = `<div style="font-weight:700;color:#fde68a;font-size:11px;">#${h.blessedRank} ${h.name}</div><div style="font-size:10px;color:#67e8f9;">${h.seat} • Favor: <b>${fav}</b></div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">${h.monopoly}</div>`;
+                c.style.borderLeft = `3px solid ${h.blessed10 ? '#d2a24c' : '#544a3a'}`;
+                c.innerHTML = `<div style="font-weight:700;color:#e3cd9b;font-size:11px;">#${h.blessedRank} ${h.name}</div><div style="font-size:10px;color:#d3bd92;">${h.seat} • Favor: <b>${fav}</b></div><div style="font-size:10px;color:#a09580;margin-top:2px;">${h.monopoly}</div>`;
                 g.appendChild(c);
             });
             bodyEl.appendChild(g);
@@ -227,19 +230,19 @@ const OblivionMasterMenu = {
         const mDef = SkillEngine.getSkill('MELEE_DEF')?.points || 20;
         const lorePts = SkillEngine.getSkill('LORE')?.points || 20;
         const blk = SkillEngine.getMeleeDefenseProfile ? SkillEngine.getMeleeDefenseProfile() : { effectiveChance: 0.35 };
-        left.innerHTML = `<div class="font-display" style="color:#fde68a;font-weight:700;font-size:12px;">ATTRIBUTES &amp; VITAL LEDGER</div>
+        left.innerHTML = `<div class="font-display" style="color:#e3cd9b;font-weight:700;font-size:12px;">ATTRIBUTES &amp; VITAL LEDGER</div>
             <div class="grid-2" style="font-size:11px;">
-                <div class="sub-card"><div>Level: <b style="color:#fde68a;">${GameState.level || 1}</b> (${Math.round(GameState.xp || 0)}/${GameState.xpToNext || 100} XP)</div><div>STR: <b style="color:#fca5a5;">${GameState.str || 12}</b> · SPD: <b style="color:#67e8f9;">${GameState.spdStat || 6}</b></div><div>Att: <b>${mAtt.toFixed(1)}</b> · Def: <b>${mDef.toFixed(1)}</b></div></div>
-                <div class="sub-card"><div>Vitae: <b style="color:#f87171;">${Math.round(GameState.hp)}/${GameState.maxHp}</b></div><div>Magicka: <b style="color:#a5b4fc;">${Math.round(ld.magicka)}/${ld.maxMagicka}</b></div><div>Ward: <b style="color:#22d3ee;">${Math.round(GameState.ward)}%</b> · Block: <b>${Math.round(blk.effectiveChance * 100)}%</b></div></div>
-                <div class="sub-card"><div>Runic Lore: <b style="color:#c084fc;">${lorePts.toFixed(1)}</b></div><div>Density: <b style="color:#f472b6;">${GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity}</b></div><div>Heat: <b style="color:#f87171;">${GameState.heat}/600</b></div></div>
-                <div class="sub-card"><div>Tallies: <b style="color:#fde68a;">${GameState.tallies}T</b> · Fuel: <b style="color:#22d3ee;">${GameState.fuel}</b></div><div>Hunger: <b>${Math.round(GameState.hunger)}%</b> · Warmth: <b>${Math.round(GameState.warmth)}%</b></div></div>
+                <div class="sub-card"><div>Level: <b style="color:#e3cd9b;">${GameState.level || 1}</b> (${Math.round(GameState.xp || 0)}/${GameState.xpToNext || 100} XP)</div><div>STR: <b style="color:#cf9a8c;">${GameState.str || 12}</b> · SPD: <b style="color:#d3bd92;">${GameState.spdStat || 6}</b></div><div>Att: <b>${mAtt.toFixed(1)}</b> · Def: <b>${mDef.toFixed(1)}</b></div></div>
+                <div class="sub-card"><div>Vitae: <b style="color:#c0705f;">${Math.round(GameState.hp)}/${GameState.maxHp}</b></div><div>Magicka: <b style="color:#a9b2c9;">${Math.round(ld.magicka)}/${ld.maxMagicka}</b></div><div>Ward: <b style="color:#c9a66b;">${Math.round(GameState.ward)}%</b> · Block: <b>${Math.round(blk.effectiveChance * 100)}%</b></div></div>
+                <div class="sub-card"><div>Runic Lore: <b style="color:#b9a0a8;">${lorePts.toFixed(1)}</b></div><div>Heat: <b style="color:#c0705f;">${GameState.heat}/600</b></div></div>
+                <div class="sub-card"><div>Tallies: <b style="color:#e3cd9b;">${GameState.tallies}T</b> · Fuel: <b style="color:#c9a66b;">${GameState.fuel}</b></div><div>Hunger: <b>${Math.round(GameState.hunger)}%</b> · Warmth: <b>${Math.round(GameState.warmth)}%</b></div></div>
             </div>`;
         const limbBox = document.createElement('div');
         limbBox.className = 'sub-card';
         const kLimbs = typeof World3D !== 'undefined' ? World3D.playerKinematics?.state?.damage?.limbs : null;
-        limbBox.innerHTML = `<div style="font-size:11px;color:#fca5a5;font-weight:700;margin-bottom:5px;">BODY</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${LIMB_KEYS.map(k => {
+        limbBox.innerHTML = `<div style="font-size:11px;color:#cf9a8c;font-weight:700;margin-bottom:5px;">BODY</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${LIMB_KEYS.map(k => {
             const ks = kLimbs?.[k];
-            return `<span class="badge" style="color:${ks?.severed ? '#f87171' : '#e2e8f0'};">${k}: ${ks?.severed ? 'SEVERED' : (ks?.prosthetic || `${Math.round(GameState.limbs[k])}%`)}</span>`;
+            return `<span class="badge" style="color:${ks?.severed ? '#c0705f' : '#e4dac6'};">${k}: ${ks?.severed ? 'SEVERED' : (ks?.prosthetic || `${Math.round(GameState.limbs[k])}%`)}</span>`;
         }).join('')}</div>`;
         left.appendChild(limbBox);
         const right = document.createElement('div');
@@ -251,7 +254,7 @@ const OblivionMasterMenu = {
     _buildQuickSlotBinder(ld, kind, id, label) {
         const qRow = document.createElement('div');
         qRow.style.cssText = 'display:flex;align-items:center;gap:4px;flex-wrap:wrap;border-top:1px solid #2b241c;padding-top:6px;';
-        qRow.innerHTML = `<span style="font-size:10px;color:#94a3b8;margin-right:2px;">Bind Quick-Slot:</span>`;
+        qRow.innerHTML = `<span style="font-size:10px;color:#a09580;margin-right:2px;">Bind Quick-Slot:</span>`;
         ItemAndMagicCatalog.QUICK_SLOT_KEYS.forEach(k => {
             const b = document.createElement('button');
             const boundHere = ld.quickSlots?.[k]?.kind === kind && ld.quickSlots?.[k]?.id === id;
@@ -274,7 +277,7 @@ const OblivionMasterMenu = {
         box.className = 'sub-card';
         box.style.cssText = 'border-color:#78552b;flex:1;display:flex;flex-direction:column;gap:7px;';
         if (!sel) {
-            box.innerHTML = '<div style="color:#94a3b8;font-size:11px;">Select an item on the left to inspect stats, lore, equip, or quick-bind.</div>';
+            box.innerHTML = '<div style="color:#a09580;font-size:11px;">Select an item on the left to inspect stats, lore, equip, or quick-bind.</div>';
             right.appendChild(box);
             return;
         }
@@ -282,24 +285,24 @@ const OblivionMasterMenu = {
         const isEq = Boolean(sel.slot && ld.equipped?.[sel.slot] === sel.id);
         const qKey = this._findQuickKey(ld, 'ITEM', sel.id);
         const pills = [];
-        if (sel.damage) pills.push(`<span class="badge" style="color:#fca5a5;">⚔️ DMG ${sel.damage}</span>`);
-        if (sel.reach) pills.push(`<span class="badge" style="color:#fde68a;">📏 ${sel.reach}m</span>`);
-        if (sel.armor) pills.push(`<span class="badge" style="color:#67e8f9;">🛡️ ARM +${sel.armor}</span>`);
-        if (sel.carryBonus) pills.push(`<span class="badge" style="color:#34d399;">🎒 +${sel.carryBonus}kg</span>`);
+        if (sel.damage) pills.push(`<span class="badge" style="color:#cf9a8c;">⚔️ DMG ${sel.damage}</span>`);
+        if (sel.reach) pills.push(`<span class="badge" style="color:#e3cd9b;">📏 ${sel.reach}m</span>`);
+        if (sel.armor) pills.push(`<span class="badge" style="color:#d3bd92;">🛡️ ARM +${sel.armor}</span>`);
+        if (sel.carryBonus) pills.push(`<span class="badge" style="color:#9fae7c;">🎒 +${sel.carryBonus}kg</span>`);
         if (sel.providesLight) pills.push(`<span class="badge" style="color:#fef08a;">💡 Dynamic Light</span>`);
-        pills.push(`<span class="badge">⚖️ ${sel.weight}kg</span>`, `<span class="badge" style="color:#fde68a;">🪙 ${sel.value}T</span>`);
-        if (qKey) pills.push(`<span class="badge" style="color:#22d3ee;">SLOT [${qKey}]</span>`);
-        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:28px;">${sel.icon}</span><div><div class="font-display" style="color:#fde68a;font-weight:800;font-size:13px;">${sel.name}</div><div style="font-size:10px;color:#94a3b8;">${sel.houseOrigin} • ${(sel.slot || sel.category).toUpperCase()} • Owned: <b style="color:${qty > 0 ? '#34d399' : '#f87171'};">${qty}</b>${isEq ? ' • <b style="color:#34d399;">EQUIPPED</b>' : ''}</div></div></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${pills.join('')}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${sel.lore}</div>`;
+        pills.push(`<span class="badge">⚖️ ${sel.weight}kg</span>`, `<span class="badge" style="color:#e3cd9b;">🪙 ${sel.value}T</span>`);
+        if (qKey) pills.push(`<span class="badge" style="color:#c9a66b;">SLOT [${qKey}]</span>`);
+        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:28px;">${sel.icon}</span><div><div class="font-display" style="color:#e3cd9b;font-weight:800;font-size:13px;">${sel.name}</div><div style="font-size:10px;color:#a09580;">${sel.houseOrigin} • ${(sel.slot || sel.category).toUpperCase()} • Owned: <b style="color:${qty > 0 ? '#9fae7c' : '#c0705f'};">${qty}</b>${isEq ? ' • <b style="color:#9fae7c;">EQUIPPED</b>' : ''}</div></div></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${pills.join('')}</div><div style="font-size:11px;color:#cbbfa8;line-height:1.45;">${sel.lore}</div>`;
 
         const pk = typeof World3D !== 'undefined' ? World3D.playerKinematics : null;
         if (isEq && sel.slot === 'weapon' && pk) {
             const stList = pk.getWeaponStances?.() || [];
             if (stList.length) {
                 const stRow = document.createElement('div');
-                stRow.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;';
+                stRow.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:10px;color:#cbbfa8;';
                 stRow.innerHTML = `<span>30-Stance Posture:</span>`;
                 const sSel = document.createElement('select');
-                sSel.style.cssText = 'flex:1;background:#0c0a08;color:#67e8f9;border:1px solid #57442d;border-radius:4px;padding:3px 6px;font-size:11px;';
+                sSel.style.cssText = 'flex:1;background:#0c0a08;color:#d3bd92;border:1px solid #57442d;border-radius:4px;padding:3px 6px;font-size:11px;';
                 const curSt = pk.getActiveWeaponStance?.();
                 stList.forEach((s, i) => {
                     const o = document.createElement('option');
@@ -376,7 +379,7 @@ const OblivionMasterMenu = {
         inp.type = 'text';
         inp.placeholder = 'Filter items by name, house, or slot...';
         inp.value = GameState.itemSearch || '';
-        inp.style.cssText = 'flex:1;background:#0c0a08;color:#fde68a;border:1px solid #57442d;border-radius:4px;padding:4px 8px;font-size:11px;font-family:monospace;';
+        inp.style.cssText = 'flex:1;background:#0c0a08;color:#e3cd9b;border:1px solid #57442d;border-radius:4px;padding:4px 8px;font-size:11px;font-family:var(--type);';
         inp.oninput = (e) => { GameState.itemSearch = e.target.value; BetaUI.renderModal(); };
         searchRow.appendChild(inp);
         left.appendChild(searchRow);
@@ -400,7 +403,7 @@ const OblivionMasterMenu = {
             const row = document.createElement('div');
             row.className = `obl-row${ld.selectedItemId === it.id ? ' selected' : ''}${isEq ? ' equipped' : ''}`;
             const ratingTxt = it.damage ? `⚔️${it.damage}` : (it.armor ? `🛡️${it.armor}` : (it.stackable ? `x${qty}` : (qty > 0 ? 'OWNED' : 'CATALOG')));
-            row.innerHTML = `<span style="font-size:16px;text-align:center;">${it.icon}</span><div style="min-width:0;"><div style="font-weight:700;color:${isEq ? '#6ee7b7' : '#fde68a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.name}${isEq ? ' [E]' : ''}${qKey ? ` [${qKey}]` : ''}</div><div style="font-size:9px;color:#94a3b8;">${it.houseOrigin} · ${(it.slot || it.category).toUpperCase()}</div></div><span style="font-family:monospace;font-size:10px;color:#cbd5e1;">${ratingTxt}</span><span style="font-family:monospace;font-size:10px;color:#94a3b8;">${it.weight}kg</span>`;
+            row.innerHTML = `<span style="font-size:16px;text-align:center;">${it.icon}</span><div style="min-width:0;"><div style="font-weight:700;color:${isEq ? '#6ee7b7' : '#e3cd9b'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.name}${isEq ? ' [E]' : ''}${qKey ? ` [${qKey}]` : ''}</div><div style="font-size:9px;color:#a09580;">${it.houseOrigin} · ${(it.slot || it.category).toUpperCase()}</div></div><span style="font-family:var(--type);font-size:10px;color:#cbbfa8;">${ratingTxt}</span><span style="font-family:var(--type);font-size:10px;color:#a09580;">${it.weight}kg</span>`;
             row.onclick = () => { ld.selectedItemId = it.id; BetaUI.renderModal(); };
             row.ondblclick = () => {
                 if (it.slot && it.slot !== 'consumable' && it.slot !== 'relic') {
@@ -417,7 +420,7 @@ const OblivionMasterMenu = {
             listEl.appendChild(row);
         });
         if (!filtered.length) {
-            listEl.innerHTML = '<div style="padding:14px;color:#64748b;font-size:11px;text-align:center;">You carry nothing of that kind.</div>';
+            listEl.innerHTML = '<div style="padding:14px;color:#7d7362;font-size:11px;text-align:center;">You carry nothing of that kind.</div>';
         }
         left.appendChild(listEl);
 
@@ -461,7 +464,7 @@ const OblivionMasterMenu = {
             effects.forEach(ef => {
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.innerHTML = `<div style="font-weight:700;color:#fde68a;">${ef.icon} ${ef.name}</div><div style="font-size:11px;color:#94a3b8;margin-top:3px;">${ef.desc}</div>`;
+                c.innerHTML = `<div style="font-weight:700;color:#e3cd9b;">${ef.name}</div><div style="font-size:11px;color:#a09580;margin-top:3px;">${ef.desc}</div>`;
                 if (ef.off) {
                     const b = document.createElement('button');
                     b.className = 'btn-ui crimson';
@@ -472,7 +475,7 @@ const OblivionMasterMenu = {
                 }
                 g.appendChild(c);
             });
-            if (!effects.length) g.innerHTML = '<div class="sub-card" style="color:#94a3b8;">No active sustained enchantments or effects.</div>';
+            if (!effects.length) g.innerHTML = '<div class="sub-card" style="color:#a09580;">No active sustained enchantments or effects.</div>';
             bodyEl.appendChild(g);
             return;
         }
@@ -492,7 +495,7 @@ const OblivionMasterMenu = {
             const qKey = this._findQuickKey(ld, 'SPELL', sp.id);
             const row = document.createElement('div');
             row.className = `obl-row${ld.selectedSpellId === sp.id ? ' selected' : ''}${isAct ? ' equipped' : ''}`;
-            row.innerHTML = `<span style="font-size:16px;text-align:center;">${sp.icon}</span><div style="min-width:0;"><div style="font-weight:700;color:${isAct ? '#a5b4fc' : '#fde68a'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sp.name}${isAct ? ' [ACTIVE]' : ''}${qKey ? ` [${qKey}]` : ''}</div><div style="font-size:9px;color:#94a3b8;">${sp.runeGlyph} · ${sp.school.replace('_', ' ')}</div></div><span style="font-family:monospace;font-size:10px;color:#93c5fd;">${sp.magickaCost} MP</span><span style="font-family:monospace;font-size:10px;color:#94a3b8;">${sp.cooldown}s</span>`;
+            row.innerHTML = `<span style="font-size:16px;text-align:center;" class="rune">${this.glyph(sp)}</span><div style="min-width:0;"><div style="font-weight:700;color:${isAct ? '#a9b2c9' : '#e3cd9b'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sp.name}${isAct ? ' [ACTIVE]' : ''}${qKey ? ` [${qKey}]` : ''}</div><div style="font-size:9px;color:#a09580;">${sp.runeGlyph} · ${sp.school.replace('_', ' ')}</div></div><span style="font-family:var(--type);font-size:10px;color:#a9b2bd;">${sp.magickaCost} MP</span><span style="font-family:var(--type);font-size:10px;color:#a09580;">${sp.cooldown}s</span>`;
             row.onclick = () => { ld.selectedSpellId = sp.id; BetaUI.renderModal(); };
             row.ondblclick = () => {
                 ItemAndMagicCatalog.equipActiveSpell(ld, sp.id);
@@ -514,25 +517,25 @@ const OblivionMasterMenu = {
         const curSp = ItemAndMagicCatalog.getSpellById(ld.activeSpellId);
         const top = document.createElement('div');
         top.className = 'sub-card';
-        top.style.borderColor = '#4f46e5';
-        top.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><span class="font-display" style="color:#c7d2fe;font-weight:700;font-size:11px;">ACTIVE CAST SLOT ([Y] / RIGHT-CLICK)</span><span class="font-mono-ui" style="font-size:10px;color:#93c5fd;">MP ${Math.round(ld.magicka)}/${ld.maxMagicka}</span></div><div style="font-size:12px;color:#fde68a;font-weight:700;margin-top:4px;">${curSp ? `${curSp.icon} ${curSp.name} (${curSp.magickaCost} MP)` : 'None'}</div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">Melee [J] is strictly physical — lightning &amp; illumination are castable spells.</div>`;
+        top.style.borderColor = '#434a68';
+        top.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><span class="font-display" style="color:#cfd3dc;font-weight:700;font-size:11px;">ACTIVE CAST SLOT ([Y] / RIGHT-CLICK)</span><span class="font-mono-ui" style="font-size:10px;color:#a9b2bd;">MP ${Math.round(ld.magicka)}/${ld.maxMagicka}</span></div><div style="font-size:12px;color:#e3cd9b;font-weight:700;margin-top:4px;">${curSp ? `${curSp.icon} ${curSp.name} (${curSp.magickaCost} MP)` : 'None'}</div><div style="font-size:10px;color:#a09580;margin-top:2px;">Melee [J] is strictly physical — lightning &amp; illumination are castable spells.</div>`;
         right.appendChild(top);
 
         const box = document.createElement('div');
         box.className = 'sub-card';
         box.style.cssText = 'border-color:#78552b;flex:1;display:flex;flex-direction:column;gap:8px;';
         if (!sel) {
-            box.innerHTML = '<div style="color:#94a3b8;font-size:11px;">Select a spell on the left to inspect, equip, cast, or bind to [3]–[8].</div>';
+            box.innerHTML = '<div style="color:#a09580;font-size:11px;">Select a spell on the left to inspect, equip, cast, or bind to [3]–[8].</div>';
             right.appendChild(box);
             return;
         }
         const isAct = ld.activeSpellId === sel.id;
-        const pills = [`<span class="badge" style="color:#93c5fd;">💧 ${sel.magickaCost} MP</span>`, `<span class="badge">⏱️ ${sel.cooldown}s CD</span>`, `<span class="badge" style="color:#fde68a;">${sel.runeGlyph}</span>`];
-        if (sel.damage) pills.push(`<span class="badge" style="color:#fca5a5;">💥 ${sel.damage} DMG</span>`);
-        if (sel.radius) pills.push(`<span class="badge" style="color:#67e8f9;">◎ ${sel.radius}m AoE</span>`);
+        const pills = [`<span class="badge" style="color:#a9b2bd;">💧 ${sel.magickaCost} MP</span>`, `<span class="badge">⏱️ ${sel.cooldown}s CD</span>`, `<span class="badge" style="color:#e3cd9b;">${sel.runeGlyph}</span>`];
+        if (sel.damage) pills.push(`<span class="badge" style="color:#cf9a8c;">💥 ${sel.damage} DMG</span>`);
+        if (sel.radius) pills.push(`<span class="badge" style="color:#d3bd92;">◎ ${sel.radius}m AoE</span>`);
         if (sel.range) pills.push(`<span class="badge">🎯 ${sel.range}m Range</span>`);
-        if (sel.isToggle) pills.push(`<span class="badge" style="color:#34d399;">TOGGLE AURA</span>`);
-        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:30px;">${sel.icon}</span><div><div class="font-display" style="color:#fde68a;font-weight:800;font-size:13px;">${sel.name}</div><div style="font-size:10px;color:#94a3b8;">${sel.school.replace('_', ' ')} • Trains: <b style="color:#c7d2fe;">${sel.skillId}</b></div></div></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${pills.join('')}</div><div style="font-size:11px;color:#cbd5e1;line-height:1.45;">${sel.lore}</div>`;
+        if (sel.isToggle) pills.push(`<span class="badge" style="color:#9fae7c;">TOGGLE AURA</span>`);
+        box.innerHTML = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:30px;" class="rune">${this.glyph(sel)}</span><div><div class="font-display" style="color:#e3cd9b;font-weight:800;font-size:13px;">${sel.name}</div><div style="font-size:10px;color:#a09580;">${sel.school.replace('_', ' ')} • Trains: <b style="color:#cfd3dc;">${sel.skillId}</b></div></div></div><div style="display:flex;flex-wrap:wrap;gap:4px;">${pills.join('')}</div><div style="font-size:11px;color:#cbbfa8;line-height:1.45;">${sel.lore}</div>`;
 
         const actRow = document.createElement('div');
         actRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
@@ -547,7 +550,7 @@ const OblivionMasterMenu = {
         };
         const castBtn = document.createElement('button');
         castBtn.className = 'btn-ui';
-        castBtn.style.cssText = 'border-color:#818cf8;color:#e0e7ff;background:linear-gradient(180deg,#312e81 0%,#1e1b4b 100%);';
+        castBtn.style.cssText = 'border-color:#8089a8;color:#e0e7ff;background:linear-gradient(180deg,#312e81 0%,#1e1b4b 100%);';
         castBtn.textContent = `✨ CAST ${sel.name.toUpperCase()}`;
         castBtn.onclick = () => {
             BetaUI.closeModal();
@@ -580,7 +583,7 @@ const OblivionMasterMenu = {
             const c = document.createElement('div');
             c.className = 'sub-card';
             c.style.borderColor = '#57442d';
-            c.innerHTML = `<div class="font-display" style="color:#fde68a;font-weight:700;font-size:12px;">${title}</div><div style="font-size:11px;color:#94a3b8;margin:4px 0 7px;">${desc}</div>`;
+            c.innerHTML = `<div class="font-display" style="color:#e3cd9b;font-weight:700;font-size:12px;">${title}</div><div style="font-size:11px;color:#a09580;margin:4px 0 7px;">${desc}</div>`;
             const b = document.createElement('button');
             b.className = 'btn-ui amber';
             b.textContent = label || 'OPEN PANEL';
@@ -593,7 +596,7 @@ const OblivionMasterMenu = {
         const togCard = document.createElement('div');
         togCard.className = 'sub-card';
         togCard.style.borderColor = '#57442d';
-        togCard.innerHTML = `<div class="font-display" style="color:#67e8f9;font-weight:700;font-size:11px;margin-bottom:6px;">QUICK WORLD &amp; VIEW TOGGLES</div>`;
+        togCard.innerHTML = `<div class="font-display" style="color:#d3bd92;font-weight:700;font-size:11px;margin-bottom:6px;">QUICK WORLD &amp; VIEW TOGGLES</div>`;
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
         [

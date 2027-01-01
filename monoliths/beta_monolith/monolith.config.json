@@ -344,6 +344,10 @@
       "summary": "The Guild Hall interior, a scene of its own"
     },
     {
+      "file": "05zl_player_menus.js",
+      "summary": "The menus as players see them; the testing panels stay behind ?dev"
+    },
+    {
       "file": "06_gameplay_loop_and_boot.js",
       "summary": "Hotkeys [V/F/C/M/L/X/Z/T/E], 14-day Shift, 19:00 Sunset Scribe Audit, 7-part bleed, >185 atrophy rollover & BetaMonolith bootstrap"
     }

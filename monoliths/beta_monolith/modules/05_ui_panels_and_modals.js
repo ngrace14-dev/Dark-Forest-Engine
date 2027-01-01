@@ -35,50 +35,50 @@ const BetaUI = {
 
         const hh = String(Math.floor(GameState.clock)).padStart(2, '0');
         const mm = String(Math.floor((GameState.clock % 1) * 60)).padStart(2, '0');
-        setTxt('hud-clock', `DAY ${GameState.day}/14 • ${hh}:${mm}`);
-        setTxt('hud-hp-txt', `${Math.round(GameState.hp)} / ${GameState.maxHp}`);
+        setTxt('hud-clock', DFE_DEV ? `Day ${GameState.day}/14 ${hh}:${mm}` : `Day ${GameState.day}, ${this.partOfDay()}`);
+        setTxt('hud-hp-txt', Math.round(GameState.hp));
         setW('hud-hp-bar', `${Math.max(0, Math.min(100, (GameState.hp / GameState.maxHp) * 100))}%`);
-        setTxt('hud-ward-txt', GameState._staminaExhausted ? `EXHAUSTED (${Math.round(GameState.ward)}%)` : `${Math.round(GameState.ward)}%`);
+        setTxt('hud-ward-txt', GameState._staminaExhausted ? 'Spent' : Math.round(GameState.ward));
         setW('hud-ward-bar', `${Math.max(0, Math.min(100, GameState.ward))}%`);
         const wardBarEl = document.getElementById('hud-ward-bar');
         if (wardBarEl) {
-            wardBarEl.style.background = GameState._staminaExhausted ? '#ef4444' : (GameState.ward < 25 ? '#f59e0b' : '#22d3ee');
+            wardBarEl.style.background = GameState._staminaExhausted ? '#a63a2e' : (GameState.ward < 25 ? '#b98a3a' : '#8c9560');
         }
         setTxt('hud-hunger', `${Math.round(GameState.hunger)}%`);
         setTxt('hud-warmth', `${Math.round(GameState.warmth)}%`);
         setTxt('hud-tallies', GameState.tallies);
         setTxt('hud-fuel', GameState.fuel);
         setTxt('hud-density', GameState.sensoryVoid ? '0 (VOID)' : GameState.storyDensity);
-        setTxt('hud-heat', `${GameState.heat}/600`);
-        setTxt('hud-identity', (GameState.wendigoForm || GameState.vampire) ? Feral.name() : GameState.sworn ? 'SWORN SHADE' : (GameState.mode === 'QUARRY' ? 'TERMINUS QUARRY' : (GameState.title ? GameState.title.toUpperCase() : 'SEEKER')));
+        setTxt('hud-heat', GameState.heat); setCls('hud-heat-row', 'hidden', !(GameState.heat > 0));
+        setTxt('hud-identity', (GameState.wendigoForm || GameState.vampire) ? Feral.name() : GameState.sworn ? 'Sworn Shade' : (GameState.mode === 'QUARRY' ? 'Quarry prisoner' : (GameState.title || 'Seeker')));
 
         const near = this.nearestSite();
         const tile = TileGrid5x5.toTile(GameState.x, GameState.z);
         const biome = RelativityTimeSystem.getBiome(GameState.x, GameState.z);
         const distMiRaw = Math.hypot(GameState.x, GameState.z) / WORLD_SCALE.UNITS_PER_MILE;
         const distMi = distMiRaw < 10 ? distMiRaw.toFixed(2) : Math.round(distMiRaw);
-        setTxt('hud-site-name', MicroPhysicsAndVoid.corruptLabel(near.dist < 32 ? near.data.name.toUpperCase() : `${biome.replace('_', ' ')} (${distMi} MI • NEAR: ${near.data.name.toUpperCase()})`));
-        setTxt('hud-coords', DFE_DEV ? `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x` : `${distMi} mi from the Capital`);
+        setTxt('hud-site-name', MicroPhysicsAndVoid.corruptLabel(this.placeName(near, biome)));
+        setTxt('hud-coords', DFE_DEV ? `XZ: (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) • ${distMi} mi • Tile [${tile.key}] • Drift ${TileGrid5x5.currentDenaryDrift}x` : this.wayHome());
         const nearNode = WorldNodesSystem.findNearestNode(GameState.x, GameState.z, 7.5);
         const nearPortal = (typeof World3D !== 'undefined' && World3D.findNearestWeavePortal) ? World3D.findNearestWeavePortal(6.5) : null;
         const carried = WorldNodesSystem.carriedActorId ? WorldNodesSystem.getActor(WorldNodesSystem.carriedActorId) : null;
-        let promptTxt = 'Move [WASD] • Strike [J] • Look around [SITE]';
-        if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] LOCK ${carried.name.toUpperCase()} IN ${nearNode.data.name.toUpperCase()} • [R] DROP/BIND`;
-        else if (carried) promptTxt = `Carrying ${carried.name} • Walk to a Cage [E] or [R] Drop/Bind`;
+        let promptTxt = '';
+        if (carried && nearNode?.kind === 'CAGE') promptTxt = `[E] Lock ${carried.name} in the cage   [R] Put down`;
+        else if (carried) promptTxt = `Carrying ${carried.name}   [R] Put down`;
         else if (nearPortal) promptTxt = nearPortal.type === 'PURPLE_POCKET'
-            ? `[E] SCRY PURPLE POCKET PORTAL (PARTY ONLY · CANNOT ENTER)`
-            : `[E] ENTER THE WEAVE MAGIC TAVERN (${nearPortal.isRandomWorldDoor ? (nearPortal.settlementName || 'RANDOM DOOR') : 'PLAYER PORTAL'})`;
-        else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] PICK UP KO'D ${nearNode.data.name.toUpperCase()}` : `[E] TALK (KENSHI) TO ${nearNode.data.name.toUpperCase()} • [J] STRIKE/KO`;
-        else if (nearNode?.kind === 'BOARD') promptTxt = `[E] OPEN ${nearNode.data.name.toUpperCase()} (JOB & CAREERS BOARD)`;
-        else if (nearNode?.kind === 'CAGE') promptTxt = `[E] INSPECT ${nearNode.data.name.toUpperCase()} (${nearNode.data.prisoners.length} Caged)`;
-        else if (Fuel.cartAt(GameState.x, GameState.z)) promptTxt = '[E] PLAN A RAID ON THE CONVOY\'S FUEL';
-        else if (Feral.corpse()) promptTxt = '[E] FEED ON THE CORPSE';
-        else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] PICK UP LUMINOUS SEED (HERALD LIFECYCLE)';
-        else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] PLANT SEED INTO WORLD-TREE';
-        if (GuildHall.inside) { promptTxt = GuildHall.prompt() || 'Look around the hall • The door leads back out'; setTxt('hud-site-name', 'THE GUILD HALL'); }
+            ? '[E] Look into the pocket'
+            : '[E] Step into the Weave tavern';
+        else if (nearNode?.kind === 'ACTOR') promptTxt = nearNode.data.isKO ? `[E] Pick up ${nearNode.data.name}` : `[E] Talk to ${nearNode.data.name}`;
+        else if (nearNode?.kind === 'BOARD') promptTxt = '[E] Read the quest board';
+        else if (nearNode?.kind === 'CAGE') promptTxt = `[E] Look in the cage${nearNode.data.prisoners.length ? ` (${nearNode.data.prisoners.length} held)` : ''}`;
+        else if (Fuel.cartAt(GameState.x, GameState.z)) promptTxt = '[E] Plan a raid on this convoy';
+        else if (Feral.corpse()) promptTxt = '[E] Feed';
+        else if (!HeraldSeedLifecycle.seedNode.pickedUp && Math.hypot(HeraldSeedLifecycle.seedNode.x - GameState.x, HeraldSeedLifecycle.seedNode.z - GameState.z) < 10) promptTxt = '[E] Pick up the seed';
+        else if (HeraldSeedLifecycle.carryingSeed && Math.hypot(SANCTUARIES.world_tree.x - GameState.x, SANCTUARIES.world_tree.z - GameState.z) < 16) promptTxt = '[E] Plant the seed';
+        if (GuildHall.inside) { promptTxt = GuildHall.prompt() || ''; setTxt('hud-site-name', 'The Guild Hall'); }
         else if (GuildHall.atDoor()) promptTxt = GuildHall.prompt();
         setTxt('hud-prompt', promptTxt);
-        setTxt('btn-cam', GameState.camMode === 'ISO' ? '[V] View: High' : '[V] View: Close');
+        setTxt('btn-cam', GameState.camMode === 'ISO' ? 'View: far [V]' : 'View: near [V]');
         if (DFE_DEV) document.getElementById('btn-forge')?.style.removeProperty('display');
         setCls('btn-focus', 'active', GameState.focusActive);
         setCls('btn-void', 'active', GameState.sensoryVoid);
@@ -90,47 +90,48 @@ const BetaUI = {
         if (typeof OblivionMasterMenu !== 'undefined') OblivionMasterMenu.syncHudExtras(setTxt, setW);
 
         const pills = [];
-        if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#fca5a5; border-color:#ef4444;">STAMINA EXHAUSTED</span>`);
-        if (GameState.playerAutoDodge) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#06b6d4;">AUTO-DODGE [0]</span>`);
+        if (!DFE_DEV) { setHtml('hud-status-pills', this.conditions(carried).map((t) => `<span class="badge" style="color:#cbbfa8;">${t}</span>`).join('')); return; }
+        if (GameState._staminaExhausted) pills.push(`<span class="badge" style="color:#cf9a8c; border-color:#a63a2e;">STAMINA EXHAUSTED</span>`);
+        if (GameState.playerAutoDodge) pills.push(`<span class="badge" style="color:#d3bd92; border-color:#8c7447;">AUTO-DODGE [0]</span>`);
         if (GameState.playerAutoBlock) {
             const blkProf = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
             const pctStr = blkProf ? ` ${Math.round(blkProf.effectiveChance * 100)}%` : '';
-            pills.push(`<span class="badge" style="color:#67e8f9; border-color:#06b6d4;">🛡️ AUTO-BLOCK [9]${pctStr}</span>`);
+            pills.push(`<span class="badge" style="color:#d3bd92; border-color:#8c7447;">🛡️ AUTO-BLOCK [9]${pctStr}</span>`);
         }
-        if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f8fafc; border-color:#cbd5e1;">1931 CINEMA B&amp;W</span>`);
-        if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#94a3b8; border-color:#475569;">COMBAT FX: OFF</span>`);
-        if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
-        if (carried) pills.push(`<span class="badge" style="color:#fbbf24;">CARRYING: ${carried.name}</span>`);
-        if (HeraldSeedLifecycle.carryingSeed) pills.push(`<span class="badge" style="color:#4ade80;">CARRYING SEED (-WARMTH)</span>`);
-        if (GameState.foundationFireTimer > 0) pills.push(`<span class="badge" style="color:#fbbf24; border-color:#f59e0b;">FOUNDATION FIRE +200%</span>`);
-        if (GameState.crowAwakened) pills.push(`<span class="badge" style="color:#22d3ee;">CROW 1.5x WARD</span>`);
-        if (GameState.orbMarkActive) pills.push(`<span class="badge" style="color:#fca5a5;">HUNTSMAN MARK</span>`);
-        if (GameState.heraldOfSeed) pills.push(`<span class="badge" style="color:#4ade80;">HERALD OF THE SEED</span>`);
-        if (GameState.perfectBreakthrough) pills.push(`<span class="badge" style="color:#e879f9;">195+ BREAKTHROUGH</span>`);
-        if (MicroPhysicsAndVoid.voidTaint > 0) pills.push(`<span class="badge" style="color:#c084fc;">VOID TAINT ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (${MicroPhysicsAndVoid.weibullBloomMult}x)</span>`);
-        if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#f43f5e;">10x ENTROPY / 2.5x SURGE</span>`);
+        if (GameState.classicCinema) pills.push(`<span class="badge" style="color:#f1e8d6; border-color:#cbbfa8;">1931 CINEMA B&amp;W</span>`);
+        if (GameState.fxSettings && !GameState.fxSettings.enabled) pills.push(`<span class="badge" style="color:#a09580; border-color:#544a3a;">COMBAT FX: OFF</span>`);
+        if (RelativityTimeSystem.inTimeDilation) pills.push(`<span class="badge" style="color:#d3bd92; border-color:#c9a66b;">TIME DILATION (+${RelativityTimeSystem.dilationDaysRemaining}D)</span>`);
+        if (carried) pills.push(`<span class="badge" style="color:#d2a24c;">CARRYING: ${carried.name}</span>`);
+        if (HeraldSeedLifecycle.carryingSeed) pills.push(`<span class="badge" style="color:#9fae7c;">CARRYING SEED (-WARMTH)</span>`);
+        if (GameState.foundationFireTimer > 0) pills.push(`<span class="badge" style="color:#d2a24c; border-color:#b98a3a;">FOUNDATION FIRE +200%</span>`);
+        if (GameState.crowAwakened) pills.push(`<span class="badge" style="color:#c9a66b;">CROW 1.5x WARD</span>`);
+        if (GameState.orbMarkActive) pills.push(`<span class="badge" style="color:#cf9a8c;">HUNTSMAN MARK</span>`);
+        if (GameState.heraldOfSeed) pills.push(`<span class="badge" style="color:#9fae7c;">HERALD OF THE SEED</span>`);
+        if (GameState.perfectBreakthrough) pills.push(`<span class="badge" style="color:#b9a0a8;">195+ BREAKTHROUGH</span>`);
+        if (MicroPhysicsAndVoid.voidTaint > 0) pills.push(`<span class="badge" style="color:#b9a0a8;">VOID TAINT ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (${MicroPhysicsAndVoid.weibullBloomMult}x)</span>`);
+        if (GeometerSystem.entropyMultiplier > 1) pills.push(`<span class="badge" style="color:#b5523f;">10x ENTROPY / 2.5x SURGE</span>`);
         const shadeHouse = NOBLE_HOUSES_19[EntropyShadeSystem.currentVillageIdx];
-        if (shadeHouse) pills.push(`<span class="badge" style="color:#d8b4fe;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
-        if (GameState.onWall) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">WALL-RUN (${GameState.wallSide < 0 ? 'L' : 'R'})</span>`);
-        else if (!GameState.onGround && GameState.coyoteTimer > 0) pills.push(`<span class="badge" style="color:#fbbf24;">COYOTE ${GameState.coyoteTimer.toFixed(2)}s</span>`);
+        if (shadeHouse) pills.push(`<span class="badge" style="color:#c9b4ba;">SHADE @ ${shadeHouse.seat.toUpperCase()}</span>`);
+        if (GameState.onWall) pills.push(`<span class="badge" style="color:#b9a57c; border-color:#8c7447;">WALL-RUN (${GameState.wallSide < 0 ? 'L' : 'R'})</span>`);
+        else if (!GameState.onGround && GameState.coyoteTimer > 0) pills.push(`<span class="badge" style="color:#d2a24c;">COYOTE ${GameState.coyoteTimer.toFixed(2)}s</span>`);
         if (typeof NavigationAgendaSystem !== 'undefined') {
             const safe = NavigationAgendaSystem.isAnchoredSafe(GameState.x, GameState.z);
-            pills.push(`<span class="badge" style="color:${safe ? '#34d399' : '#fca5a5'};">${safe ? 'SAFE ANCHORED' : 'EXPOSED CHURN'}</span>`);
+            pills.push(`<span class="badge" style="color:${safe ? '#9fae7c' : '#cf9a8c'};">${safe ? 'SAFE ANCHORED' : 'EXPOSED CHURN'}</span>`);
             if (NavigationAgendaSystem.worldFeed.length) {
-                pills.push(`<span class="badge" style="color:#bae6fd;">${NavigationAgendaSystem.worldFeed[0]}</span>`);
+                pills.push(`<span class="badge" style="color:#d3bd92;">${NavigationAgendaSystem.worldFeed[0]}</span>`);
             }
         }
         if (typeof TomographicPipeline !== 'undefined' && TomographicPipeline.enabled) {
-            pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0284c7;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
+            pills.push(`<span class="badge" style="color:#b9a57c; border-color:#8c7447;">MRI SLICE ${Math.round(TomographicPipeline.clipMax * 48)}/48</span>`);
         }
         if (typeof CoopSessionManager !== 'undefined' && CoopSessionManager.mode !== 'OFFLINE') {
             const pCnt = CoopSessionManager.getPeers().length;
-            pills.push(`<span class="badge" style="color:#67e8f9; border-color:#22d3ee;">CO-OP ${CoopSessionManager.mode === 'WEBSOCKET' ? 'WS' : 'LOCAL'} (${pCnt + 1}P)</span>`);
+            pills.push(`<span class="badge" style="color:#d3bd92; border-color:#c9a66b;">CO-OP ${CoopSessionManager.mode === 'WEBSOCKET' ? 'WS' : 'LOCAL'} (${pCnt + 1}P)</span>`);
         }
         if (typeof WeaveEngine !== 'undefined' && GameState.weaveState) {
             const wt = WeaveEngine.getWeaveTelemetry(GameState.weaveState);
-            if (wt.unlocked) pills.push(`<span class="badge" style="color:#38bdf8; border-color:#0ea5e9;">THE WEAVE (${wt.activeRandomDoors}/50 DOORS)</span>`);
-            if (GameState.hasAncientTome || GameState.weaveState.hasAncientTome) pills.push(`<span class="badge" style="color:#c084fc; border-color:#9333ea;">POCKET TOME (${wt.pocketItems} STORED)</span>`);
+            if (wt.unlocked) pills.push(`<span class="badge" style="color:#b9a57c; border-color:#8c7447;">THE WEAVE (${wt.activeRandomDoors}/50 DOORS)</span>`);
+            if (GameState.hasAncientTome || GameState.weaveState.hasAncientTome) pills.push(`<span class="badge" style="color:#b9a0a8; border-color:#7a5f69;">POCKET TOME (${wt.pocketItems} STORED)</span>`);
         }
         setHtml('hud-status-pills', pills.join(''));
     },
@@ -254,8 +255,8 @@ const BetaUI = {
             const lodTxt = NavigationAgendaSystem.lodStats
                 ? ` • Ring LOD: ${NavigationAgendaSystem.lodStats.fullPhys} Full / ${NavigationAgendaSystem.lodStats.macroRail} Macro (${NavigationAgendaSystem.lodStats.cpuSavedPct}% CPU Saved)`
                 : '';
-            feedCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount} • Barrier Blocks: ${NavigationAgendaSystem.barrierBlocksCount || 0}${lodTxt})</div>` +
-                (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbd5e1;">${l}</div>`).join('') || '<div style="font-size:11px; color:#64748b;">Caravans patrolling roads...</div>');
+            feedCard.innerHTML = `<div style="color:#b9a57c; font-weight:700; margin-bottom:4px;">LIVE KENSHI EMERGENT WORLD FEED (Deliveries: ${NavigationAgendaSystem.deliveriesCount} • NPC Barters: ${NavigationAgendaSystem.npcTradesCount} • Shade Hits: ${WorldCollisionSystem.shadeCollisions} • Snitches: ${NavigationAgendaSystem.snitchCount} • Barrier Blocks: ${NavigationAgendaSystem.barrierBlocksCount || 0}${lodTxt})</div>` +
+                (NavigationAgendaSystem.worldFeed.slice(0, 6).map(l => `<div style="font-size:11px; color:#cbbfa8;">${l}</div>`).join('') || '<div style="font-size:11px; color:#7d7362;">Caravans patrolling roads...</div>');
             bodyEl.appendChild(feedCard);
         }
         const dreams = [
@@ -271,7 +272,7 @@ const BetaUI = {
         dreams.forEach((d, idx) => {
             const c = document.createElement('div');
             c.className = 'sub-card';
-            c.innerHTML = `<div style="font-size:11px; color:#67e8f9; font-weight:700;">${d}</div><div style="font-size:10px; color:#94a3b8; margin:4px 0;">Symbolic Dream (+2 Story Density)</div>`;
+            c.innerHTML = `<div style="font-size:11px; color:#d3bd92; font-weight:700;">${d}</div><div style="font-size:10px; color:#a09580; margin:4px 0;">Symbolic Dream (+2 Story Density)</div>`;
             const b = document.createElement('button');
             b.className = 'btn-ui';
             b.textContent = 'WEAVE DREAM';
@@ -298,10 +299,10 @@ const BetaUI = {
         const badges = LIMB_KEYS.map(k => {
             const ks = kLimbs?.[k];
             const st = ks?.severed ? 'SEVERED [STUMP]' : (ks?.prosthetic ? `${ks.prosthetic}` : `${Math.round(GameState.limbs[k])}%`);
-            const col = ks?.severed ? '#f87171' : (ks?.prosthetic ? '#22d3ee' : '#e2e8f0');
+            const col = ks?.severed ? '#c0705f' : (ks?.prosthetic ? '#c9a66b' : '#e4dac6');
             return `<span class="badge" style="color:${col};">${k}: ${st}</span>`;
         }).join('');
-        limbRow.innerHTML = `<div style="font-size:11px; color:#fca5a5; font-weight:700; margin-bottom:4px;">BODY (A LIMB IS LOST AT -100%)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>`;
+        limbRow.innerHTML = `<div style="font-size:11px; color:#cf9a8c; font-weight:700; margin-bottom:4px;">BODY (A LIMB IS LOST AT -100%)</div><div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>`;
         const limbActions = document.createElement('div');
         limbActions.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
         const cautBtn = document.createElement('button');
@@ -341,7 +342,7 @@ const BetaUI = {
             const cost = 15 + tier * 10;
             const card = document.createElement('div');
             card.className = 'sub-card';
-            card.innerHTML = `<div style="font-weight:700; color:#fde68a;">${site.name} — ${site.rune}</div><div style="font-size:11px; color:#94a3b8; margin:3px 0 6px;">Tier ${tier}/8 • ${site.bonus}</div>`;
+            card.innerHTML = `<div style="font-weight:700; color:#e3cd9b;">${site.name} — ${site.rune}</div><div style="font-size:11px; color:#a09580; margin:3px 0 6px;">Tier ${tier}/8 • ${site.bonus}</div>`;
             const btn = document.createElement('button');
             btn.className = 'btn-ui amber';
             btn.textContent = tier >= 8 ? 'MAX TIER VIII' : `CARVE TIER ${tier + 1} (${cost}T)`;
@@ -387,24 +388,24 @@ const BetaUI = {
         } else if (GameState.activeTab === 'POLITICS') {
             this.renderSitePoliticsTab(near, bodyEl);
         } else if (GameState.activeTab === 'PIPELINE') {
-            bodyEl.innerHTML = `<div class="grid-2">${FUEL_PIPELINE_8.map(s => `<div class="sub-card"><div style="color:#22d3ee; font-weight:700;">Stage ${s.stage}: ${s.name}</div><div style="font-size:11px; color:#cbd5e1;">Houses: ${s.houses.join(', ').toUpperCase()}</div><div style="font-size:10px; color:#94a3b8;">${s.input} → ${s.output} (Stock: ${s.stock})</div></div>`).join('')}</div>`;
+            bodyEl.innerHTML = `<div class="grid-2">${FUEL_PIPELINE_8.map(s => `<div class="sub-card"><div style="color:#c9a66b; font-weight:700;">Stage ${s.stage}: ${s.name}</div><div style="font-size:11px; color:#cbbfa8;">Houses: ${s.houses.join(', ').toUpperCase()}</div><div style="font-size:10px; color:#a09580;">${s.input} → ${s.output} (Stock: ${s.stock})</div></div>`).join('')}</div>`;
             const b10 = document.createElement('div');
             b10.className = 'sub-card';
-            b10.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:4px;">THE BLESSED TEN AND THE NINETEEN HOUSES</div><div class="grid-3">${NOBLE_HOUSES_19.map(h => `<div style="font-size:10px; border-left:2px solid ${h.blessed10 ? '#fbbf24' : '#475569'}; padding-left:6px;"><b>#${h.blessedRank} ${h.name}</b><br><span style="color:#94a3b8;">${h.seat} • ${h.memoryFrame}</span></div>`).join('')}</div>`;
+            b10.innerHTML = `<div style="color:#e3cd9b; font-weight:700; margin-bottom:4px;">THE BLESSED TEN AND THE NINETEEN HOUSES</div><div class="grid-3">${NOBLE_HOUSES_19.map(h => `<div style="font-size:10px; border-left:2px solid ${h.blessed10 ? '#d2a24c' : '#544a3a'}; padding-left:6px;"><b>#${h.blessedRank} ${h.name}</b><br><span style="color:#a09580;">${h.seat} • ${h.memoryFrame}</span></div>`).join('')}</div>`;
             bodyEl.appendChild(b10);
         } else if (GameState.activeTab === 'ACADEMY') {
             const seatId = near.kind === 'HOUSE' ? near.data.id : 'aethel';
             const seatSkills = SKILL_MATRIX_56.filter(s => s.seat === seatId);
             const hNote = document.createElement('div');
             hNote.className = 'sub-card';
-            hNote.innerHTML = `<div style="font-size:11px; color:#67e8f9;">Seat True Master Disciplines at <b>${near.data.name}</b> (Cap: <b>150/200</b>). Points 151–200 require live field crucibles; >185 decays daily unless maintained.</div>`;
+            hNote.innerHTML = `<div style="font-size:11px; color:#d3bd92;">Seat True Master Disciplines at <b>${near.data.name}</b> (Cap: <b>150/200</b>). Points 151–200 require live field crucibles; >185 decays daily unless maintained.</div>`;
             bodyEl.appendChild(hNote);
             const list = document.createElement('div');
             list.className = 'grid-2';
             (seatSkills.length ? seatSkills : SKILL_MATRIX_56.slice(0, 8)).forEach(sk => {
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.innerHTML = `<div style="font-weight:700; color:#fde68a;">${sk.name} <span class="badge">${sk.group}</span></div><div style="font-size:11px; color:#94a3b8;">${sk.points.toFixed(1)} / 200 (Master Cap 150)</div>`;
+                c.innerHTML = `<div style="font-weight:700; color:#e3cd9b;">${sk.name} <span class="badge">${sk.group}</span></div><div style="font-size:11px; color:#a09580;">${sk.points.toFixed(1)} / 200 (Master Cap 150)</div>`;
                 const btn = document.createElement('button');
                 btn.className = 'btn-ui';
                 btn.style.marginTop = '4px';
@@ -416,13 +417,13 @@ const BetaUI = {
             bodyEl.appendChild(list);
         } else {
             const avail = [...SKILL_MATRIX_56, VOID_NAVIGATOR_CAREER].filter(s => SkillEngine.canSeeCareerOnBoard(s, GameState.day, GameState.houseFavor));
-            bodyEl.innerHTML = `<div class="sub-card"><div style="color:#fde68a; font-weight:700;">VILLAGE CAREERS BOARD (DAY ${GameState.day})</div><div style="font-size:11px; color:#94a3b8;">Day-1 boards strictly expose Tier-1 Foundation careers (${avail.length} unlocked). Advance days/proficiency for Tiers 2–6 & Void-Navigator.</div></div>`;
+            bodyEl.innerHTML = `<div class="sub-card"><div style="color:#e3cd9b; font-weight:700;">VILLAGE CAREERS BOARD (DAY ${GameState.day})</div><div style="font-size:11px; color:#a09580;">Day-1 boards strictly expose Tier-1 Foundation careers (${avail.length} unlocked). Advance days/proficiency for Tiers 2–6 & Void-Navigator.</div></div>`;
             const g = document.createElement('div');
             g.className = 'grid-2';
             avail.forEach(sk => {
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.innerHTML = `<div style="font-weight:700; color:#34d399;">Tier ${sk.tier} • ${sk.name}</div><div style="font-size:10px; color:#94a3b8;">Seat: ${sk.seat.toUpperCase()} • ${sk.points.toFixed(1)}/200</div>`;
+                c.innerHTML = `<div style="font-weight:700; color:#9fae7c;">Tier ${sk.tier} • ${sk.name}</div><div style="font-size:10px; color:#a09580;">Seat: ${sk.seat.toUpperCase()} • ${sk.points.toFixed(1)}/200</div>`;
                 const b = document.createElement('button');
                 b.className = 'btn-ui';
                 b.style.marginTop = '4px';
@@ -441,10 +442,10 @@ const BetaUI = {
         if (near.kind === 'HOUSE') {
             const h = near.data;
             card.innerHTML = `
-                <div style="font-weight:700; color:#fde68a;">${h.name} (${h.seat})</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Ruler: <b>${h.ruler}</b> • Secondary Seat: ${h.secondarySeat}</div>
-                <div style="font-size:11px; color:#67e8f9;">Monopoly: ${h.monopoly} (${h.pipelineStage})</div>
-                <div style="font-size:11px; color:#fca5a5; margin-top:4px;">Classified Secret: ${h.secret}</div>
+                <div style="font-weight:700; color:#e3cd9b;">${h.name} (${h.seat})</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Ruler: <b>${h.ruler}</b> • Secondary Seat: ${h.secondarySeat}</div>
+                <div style="font-size:11px; color:#d3bd92;">Monopoly: ${h.monopoly} (${h.pipelineStage})</div>
+                <div style="font-size:11px; color:#cf9a8c; margin-top:4px;">Classified Secret: ${h.secret}</div>
             `;
             const act = document.createElement('div');
             act.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;';
@@ -471,7 +472,7 @@ const BetaUI = {
             act.appendChild(btnWine);
             card.appendChild(act);
         } else {
-            card.innerHTML = `<div style="font-weight:700; color:#fde68a;">${near.data.name}</div><div style="font-size:11px; color:#cbd5e1; margin:4px 0;">${near.data.desc || near.data.secret || ''}</div>`;
+            card.innerHTML = `<div style="font-weight:700; color:#e3cd9b;">${near.data.name}</div><div style="font-size:11px; color:#cbbfa8; margin:4px 0;">${near.data.desc || near.data.secret || ''}</div>`;
         }
         bodyEl.appendChild(card);
 
@@ -479,13 +480,13 @@ const BetaUI = {
         sWrap.className = 'grid-2';
         sWrap.innerHTML = `
             <div class="sub-card">
-                <div style="color:#fbbf24; font-weight:700;">${GameState.epitaphFound ? 'EPITAPH (#21) & ' : ''}AEGI'S REST (4 PARAGONS)</div>
-                ${GameState.epitaphFound ? `<div style="font-size:10px; color:#cbd5e1; margin:4px 0;">Epitaph Sigil: ${SANCTUARIES.epitaph.sigil}</div>` : ''}
-                <div style="font-size:10px; color:#94a3b8;">${SANCTUARIES.aegis_rest.paragons.map(p => `• <b>${p.name}</b>: ${p.discipline}`).join('<br>')}</div>
+                <div style="color:#d2a24c; font-weight:700;">${GameState.epitaphFound ? 'EPITAPH (#21) & ' : ''}AEGI'S REST (4 PARAGONS)</div>
+                ${GameState.epitaphFound ? `<div style="font-size:10px; color:#cbbfa8; margin:4px 0;">Epitaph Sigil: ${SANCTUARIES.epitaph.sigil}</div>` : ''}
+                <div style="font-size:10px; color:#a09580;">${SANCTUARIES.aegis_rest.paragons.map(p => `• <b>${p.name}</b>: ${p.discipline}`).join('<br>')}</div>
             </div>
             <div class="sub-card">
-                <div style="color:#4ade80; font-weight:700;">WORLD-TREE, 300 SIEGE, VOID GAUNTLET & TRINITY</div>
-                <div style="font-size:10px; color:#cbd5e1; margin:4px 0;">Quick Travel / Sanctuary Rites:</div>
+                <div style="color:#9fae7c; font-weight:700;">WORLD-TREE, 300 SIEGE, VOID GAUNTLET & TRINITY</div>
+                <div style="font-size:10px; color:#cbbfa8; margin:4px 0;">Quick Travel / Sanctuary Rites:</div>
             </div>
         `;
         const rites = sWrap.children[1];
@@ -522,7 +523,7 @@ const BetaUI = {
             const bar = document.createElement('div');
             bar.className = 'sub-card';
             bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; align-items:center;';
-            bar.innerHTML = `<span style="font-size:11px; color:#67e8f9;">DECAY MODE:</span>`;
+            bar.innerHTML = `<span style="font-size:11px; color:#d3bd92;">DECAY MODE:</span>`;
             ['VERBATIM', 'CAESURA', 'STONE', 'BONE', 'NURSERY'].forEach(m => {
                 const b = document.createElement('button');
                 b.className = `btn-ui ${CompactedHistoryEngine.decayMode === m ? 'active' : ''}`;
@@ -543,14 +544,14 @@ const BetaUI = {
                 const text = CompactedHistoryEngine.applySemanticDecay(p.verbatim, CompactedHistoryEngine.decayMode);
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.innerHTML = `<div style="font-weight:700; color:#fde68a;">${p.title} <span class="badge">${p.epistemicClass}</span></div><div style="font-size:11px; color:#e2e8f0; margin:4px 0; font-style:italic;">"${text}"</div><div style="font-size:10px; color:#94a3b8;">Ceiling: ${p.ceiling} • Counter: #${p.counterId} • Fossils: ${p.fossils.join(', ')}</div>`;
+                c.innerHTML = `<div style="font-weight:700; color:#e3cd9b;">${p.title} <span class="badge">${p.epistemicClass}</span></div><div style="font-size:11px; color:#e4dac6; margin:4px 0; font-style:italic;">"${text}"</div><div style="font-size:10px; color:#a09580;">Ceiling: ${p.ceiling} • Counter: #${p.counterId} • Fossils: ${p.fossils.join(', ')}</div>`;
                 pGrid.appendChild(c);
             });
             bodyEl.appendChild(pGrid);
             if (CompactedHistoryEngine.packets.length) {
                 const hCard = document.createElement('div');
                 hCard.className = 'sub-card';
-                hCard.innerHTML = `<div style="color:#c084fc; font-weight:700;">LIVE 5-STAGE COMPACTED HISTORY & 19 TOMBSTONES</div>${CompactedHistoryEngine.packets.slice(0, 4).map(pk => `<div style="font-size:10px; color:#cbd5e1; margin-top:3px;">${pk.renderedText}</div>`).join('')}`;
+                hCard.innerHTML = `<div style="color:#b9a0a8; font-weight:700;">LIVE 5-STAGE COMPACTED HISTORY & 19 TOMBSTONES</div>${CompactedHistoryEngine.packets.slice(0, 4).map(pk => `<div style="font-size:10px; color:#cbbfa8; margin-top:3px;">${pk.renderedText}</div>`).join('')}`;
                 bodyEl.appendChild(hCard);
             }
         } else if (GameState.activeTab === 'TALLIES') {
@@ -565,7 +566,7 @@ const BetaUI = {
                 const v = RunicTallyEngine.verifySplitTally(t.stockShard, t.foilShard);
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.innerHTML = `<div style="color:#fde68a; font-weight:700;">${t.seal} ${t.formula}</div><div style="font-size:12px; color:#22d3ee; margin:3px 0;">${t.runes}</div><div style="font-size:11px; color:#cbd5e1;">Notches: ${t.notches} • <b>${v.reason}</b></div>`;
+                c.innerHTML = `<div style="color:#e3cd9b; font-weight:700;">${t.seal} ${t.formula}</div><div style="font-size:12px; color:#c9a66b; margin:3px 0;">${t.runes}</div><div style="font-size:11px; color:#cbbfa8;">Notches: ${t.notches} • <b>${v.reason}</b></div>`;
                 g.appendChild(c);
             });
             bodyEl.appendChild(g);
@@ -598,7 +599,7 @@ const BetaUI = {
 
         const bar = document.createElement('div');
         bar.className = 'sub-card';
-        bar.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div style="color:#fde68a;font-weight:700;">CASCADING STORY LOOPS // MACRO → MICRO</div><span class="badge" style="color:${aud.valid ? '#34d399' : '#f87171'};">AUDIT ${aud.valid ? 'PASS' : 'FAIL'} (${aud.score}/100)</span></div>`;
+        bar.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div style="color:#e3cd9b;font-weight:700;">CASCADING STORY LOOPS // MACRO → MICRO</div><span class="badge" style="color:${aud.valid ? '#9fae7c' : '#c0705f'};">AUDIT ${aud.valid ? 'PASS' : 'FAIL'} (${aud.score}/100)</span></div>`;
         const archRow = document.createElement('div');
         archRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;';
         [['FUEL_LEDGER_PARADOX', 'Fuel Paradox'], ['AQUIFER_MIRAGE_COLLAPSE', 'Dry Siphon'], ['SIX_THOUSAND_YEAR_BOLT', 'Link #14 (6k Gap)'], ['PALE_CAP_CULTIVATION_TRAP', '5% Huntsman Trap']].forEach(([arch, lbl]) => {
@@ -622,13 +623,13 @@ const BetaUI = {
     renderStoryLoopStageCard(bodyEl, cas, beat, aud, ctx) {
         const card = document.createElement('div');
         card.className = 'sub-card';
-        card.style.borderColor = beat?.quadrant === 'HEAD_FAKE' ? '#f87171' : (beat?.quadrant === 'REHOOK' ? '#c084fc' : '#22d3ee');
-        const meta = beat?.concreteLever ? `<div style="font-size:10px;color:#fbbf24;">Specificity: <b>${beat.concreteLever}</b></div>`
-            : beat?.frame ? `<div style="font-size:10px;color:#38bdf8;">Question Frame: <b>${beat.frame}</b></div>`
-            : beat?.headFakeType ? `<div style="font-size:10px;color:#fca5a5;">Head Fake (${beat.headFakeType}) breaks: <i>"${beat.defaultPrediction}"</i><br><span style="color:#34d399;">Partial Payoff: ${beat.partialPayoff}</span></div>`
-            : beat?.connector ? `<div style="font-size:10px;color:#d8b4fe;">Rehook (${beat.connector}) • Pattern Interrupt: <b>${beat.patternInterrupt?.visualCue}</b></div>`
-            : (beat?.nextArcHook ? `<div style="font-size:10px;color:#fde68a;">Next Seed: <i>${beat.nextArcHook}</i></div>` : '');
-        card.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div style="font-weight:700;color:#67e8f9;">${cas.title}</div><span class="badge">L${(beat?.loopIndex ?? 0) + 1}/${cas.loops.length} • ${beat?.quadrant} ${beat?.cadenceSec ? `(${beat.cadenceSec}s)` : ''}</span></div><div style="font-size:12px;color:#f8fafc;line-height:1.4;margin-bottom:6px;">${beat?.text || ''}</div>${meta}`;
+        card.style.borderColor = beat?.quadrant === 'HEAD_FAKE' ? '#c0705f' : (beat?.quadrant === 'REHOOK' ? '#b9a0a8' : '#c9a66b');
+        const meta = beat?.concreteLever ? `<div style="font-size:10px;color:#d2a24c;">Specificity: <b>${beat.concreteLever}</b></div>`
+            : beat?.frame ? `<div style="font-size:10px;color:#b9a57c;">Question Frame: <b>${beat.frame}</b></div>`
+            : beat?.headFakeType ? `<div style="font-size:10px;color:#cf9a8c;">Head Fake (${beat.headFakeType}) breaks: <i>"${beat.defaultPrediction}"</i><br><span style="color:#9fae7c;">Partial Payoff: ${beat.partialPayoff}</span></div>`
+            : beat?.connector ? `<div style="font-size:10px;color:#c9b4ba;">Rehook (${beat.connector}) • Pattern Interrupt: <b>${beat.patternInterrupt?.visualCue}</b></div>`
+            : (beat?.nextArcHook ? `<div style="font-size:10px;color:#e3cd9b;">Next Seed: <i>${beat.nextArcHook}</i></div>` : '');
+        card.innerHTML = `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px;"><div style="font-weight:700;color:#d3bd92;">${cas.title}</div><span class="badge">L${(beat?.loopIndex ?? 0) + 1}/${cas.loops.length} • ${beat?.quadrant} ${beat?.cadenceSec ? `(${beat.cadenceSec}s)` : ''}</span></div><div style="font-size:12px;color:#f1e8d6;line-height:1.4;margin-bottom:6px;">${beat?.text || ''}</div>${meta}`;
         const btn = document.createElement('button');
         btn.className = beat?.resolved ? 'btn-ui active' : 'btn-ui amber';
         btn.style.marginTop = '8px';
@@ -657,7 +658,7 @@ const BetaUI = {
         if (cas.runtime.historyLog.length) {
             const log = document.createElement('div');
             log.className = 'sub-card';
-            log.innerHTML = `<div style="color:#94a3b8;font-weight:700;margin-bottom:4px;">SEAM LOG (${cas.runtime.beatsRevealed} beats • ${cas.runtime.partialPayoffsDelivered} payoffs • ${cas.runtime.patternInterruptsFired} interrupts)</div>` + cas.runtime.historyLog.slice(-6).map(e => `<div style="font-size:10px;color:#cbd5e1;margin-top:3px;"><b>[L${e.loopIndex + 1} ${e.quadrant}]</b> ${e.text}</div>`).join('');
+            log.innerHTML = `<div style="color:#a09580;font-weight:700;margin-bottom:4px;">SEAM LOG (${cas.runtime.beatsRevealed} beats • ${cas.runtime.partialPayoffsDelivered} payoffs • ${cas.runtime.patternInterruptsFired} interrupts)</div>` + cas.runtime.historyLog.slice(-6).map(e => `<div style="font-size:10px;color:#cbbfa8;margin-top:3px;"><b>[L${e.loopIndex + 1} ${e.quadrant}]</b> ${e.text}</div>`).join('');
             bodyEl.appendChild(log);
         }
     },
@@ -666,21 +667,21 @@ const BetaUI = {
         if (GameState.activeTab === 'SKILLS') {
             const note = document.createElement('div');
             note.className = 'sub-card';
-            note.innerHTML = `<div style="font-size:11px; color:#67e8f9;">Canonical <b>56-Skill Matrix</b> (10 Core + 12 Combat + 34 Jobs) • True Master Cap: <b>150/200</b> • Differential Atrophy &gt;185: <b>1.50/d</b> Combat vs. <b>0.20/d</b> Practical • Perfect Breakthrough: 3+ skills &gt;195.</div>`;
+            note.innerHTML = `<div style="font-size:11px; color:#d3bd92;">Canonical <b>56-Skill Matrix</b> (10 Core + 12 Combat + 34 Jobs) • True Master Cap: <b>150/200</b> • Differential Atrophy &gt;185: <b>1.50/d</b> Combat vs. <b>0.20/d</b> Practical • Perfect Breakthrough: 3+ skills &gt;195.</div>`;
             bodyEl.appendChild(note);
             const g = document.createElement('div');
             g.className = 'grid-3';
             SKILL_MATRIX_56.forEach(sk => {
                 const c = document.createElement('div');
                 c.className = 'sub-card';
-                c.innerHTML = `<div style="font-size:11px; font-weight:700; color:#fde68a;">${sk.name}</div><div style="font-size:10px; color:#94a3b8;">${sk.group} T${sk.tier} • ${sk.seat.toUpperCase()} • ${sk.points.toFixed(1)}/200 (${sk.atrophyClass})</div>`;
+                c.innerHTML = `<div style="font-size:11px; font-weight:700; color:#e3cd9b;">${sk.name}</div><div style="font-size:10px; color:#a09580;">${sk.group} T${sk.tier} • ${sk.seat.toUpperCase()} • ${sk.points.toFixed(1)}/200 (${sk.atrophyClass})</div>`;
                 g.appendChild(c);
             });
             bodyEl.appendChild(g);
             return;
         }
 
-        bodyEl.innerHTML = `<div class="sub-card"><div style="color:#fca5a5; font-weight:700;">TERMINUS QUARRY & THE ENDGAME TRINITY</div><div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Current Endgame State: <b>${GameState.endgameState || 'ACTIVE SEEKER'}</b> • Quarry Hours: ${GameState.quarryHours}</div></div>`;
+        bodyEl.innerHTML = `<div class="sub-card"><div style="color:#cf9a8c; font-weight:700;">TERMINUS QUARRY & THE ENDGAME TRINITY</div><div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Current Endgame State: <b>${GameState.endgameState || 'ACTIVE SEEKER'}</b> • Quarry Hours: ${GameState.quarryHours}</div></div>`;
         const row = document.createElement('div');
         row.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px;';
         [
@@ -708,14 +709,14 @@ const BetaUI = {
         topGrid.className = 'grid-2';
         topGrid.innerHTML = `
             <div class="sub-card">
-                <div style="color:#38bdf8; font-weight:700;">ORPHIC HYDROLOGY & THE GEOMETER (${GeometerSystem.isHostView ? 'HOST_ONLY' : 'CLIENT'})</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Great Lake Sink: (${OrphicHydrology.greatLakeSink.x}, ${OrphicHydrology.greatLakeSink.z}) • 4 Tectonic Vectors + 2 Dune Infinity Feeds</div>
-                <div style="font-size:11px; color:#fbbf24;">Dissonance: ${GeometerSystem.geologicalDissonance.toFixed(2)} • ${gv.visible ? `Stage ${gv.stage}: ${gv.dialogue}` : (GeometerSystem.slain ? 'SLAIN (10x Entropy / 2.5x Surge)' : 'Dormant / Redacted')}</div>
+                <div style="color:#b9a57c; font-weight:700;">ORPHIC HYDROLOGY & THE GEOMETER (${GeometerSystem.isHostView ? 'HOST_ONLY' : 'CLIENT'})</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Great Lake Sink: (${OrphicHydrology.greatLakeSink.x}, ${OrphicHydrology.greatLakeSink.z}) • 4 Tectonic Vectors + 2 Dune Infinity Feeds</div>
+                <div style="font-size:11px; color:#d2a24c;">Dissonance: ${GeometerSystem.geologicalDissonance.toFixed(2)} • ${gv.visible ? `Stage ${gv.stage}: ${gv.dialogue}` : (GeometerSystem.slain ? 'SLAIN (10x Entropy / 2.5x Surge)' : 'Dormant / Redacted')}</div>
             </div>
             <div class="sub-card">
                 <div style="color:#a855f7; font-weight:700;">STOCHASTIC MICRO-PHYSICS & WEIBULL VOID</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Material Permutations: ${MicroPhysicsAndVoid.materialPermutations.length} (Ironbark density: ${MicroPhysicsAndVoid.materials.Ironbark.density})</div>
-                <div style="font-size:11px; color:#f472b6;">Phase Breaches: ${MicroPhysicsAndVoid.phaseBreaches.length} (5x5 Zones: ${MicroPhysicsAndVoid.corruptionZones.length}) • Void Taint: ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (Weibull: ${MicroPhysicsAndVoid.weibullBloomMult}x, Shatters: ${MicroPhysicsAndVoid.shatterCount})</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Material Permutations: ${MicroPhysicsAndVoid.materialPermutations.length} (Ironbark density: ${MicroPhysicsAndVoid.materials.Ironbark.density})</div>
+                <div style="font-size:11px; color:#c49a8e;">Phase Breaches: ${MicroPhysicsAndVoid.phaseBreaches.length} (5x5 Zones: ${MicroPhysicsAndVoid.corruptionZones.length}) • Void Taint: ${Math.round(MicroPhysicsAndVoid.voidTaint * 100)}% (Weibull: ${MicroPhysicsAndVoid.weibullBloomMult}x, Shatters: ${MicroPhysicsAndVoid.shatterCount})</div>
             </div>
         `;
         bodyEl.appendChild(topGrid);
@@ -745,7 +746,7 @@ const BetaUI = {
         FractalCascadeSystem.guildContracts.slice(0, 6).forEach(ct => {
             const card = document.createElement('div');
             card.className = 'sub-card';
-            card.innerHTML = `<div style="font-weight:700; color:#fde68a;">${ct.title} <span class="badge">${ct.kind}</span></div><div style="font-size:10px; color:#94a3b8;">Reward: +${ct.rewardTallies}T • ${ct.resolved ? 'RESOLVED' : 'OPEN'}</div>`;
+            card.innerHTML = `<div style="font-weight:700; color:#e3cd9b;">${ct.title} <span class="badge">${ct.kind}</span></div><div style="font-size:10px; color:#a09580;">Reward: +${ct.rewardTallies}T • ${ct.resolved ? 'RESOLVED' : 'OPEN'}</div>`;
             if (!ct.resolved) {
                 const b = document.createElement('button');
                 b.className = 'btn-ui amber';
@@ -764,14 +765,14 @@ const BetaUI = {
         const w = TavernWhisperAndDossier.getDay1Whisper(GameState.day);
         const top = document.createElement('div');
         top.className = 'sub-card';
-        top.innerHTML = `<div style="color:#fbbf24; font-weight:700;">DAY-1 TAVERN WHISPERS & GUILD RANK: ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}</div><div style="font-size:11px; color:#cbd5e1; margin:4px 0; font-style:italic;">"${w}"</div><div style="font-size:11px; color:#67e8f9;">Current House Patron: <b>${GuildAndPoliticsSystem.patronHouseId.toUpperCase()}</b> (Flips: ${GuildAndPoliticsSystem.allegianceHistory.length - 1}) • Favor: ${GameState.houseFavor[seatId] || 40}%</div>`;
+        top.innerHTML = `<div style="color:#d2a24c; font-weight:700;">DAY-1 TAVERN WHISPERS & GUILD RANK: ${GuildAndPoliticsSystem.ranks[GuildAndPoliticsSystem.guildRankIdx]}</div><div style="font-size:11px; color:#cbbfa8; margin:4px 0; font-style:italic;">"${w}"</div><div style="font-size:11px; color:#d3bd92;">Current House Patron: <b>${GuildAndPoliticsSystem.patronHouseId.toUpperCase()}</b> (Flips: ${GuildAndPoliticsSystem.allegianceHistory.length - 1}) • Favor: ${GameState.houseFavor[seatId] || 40}%</div>`;
         bodyEl.appendChild(top);
 
         const gRow = document.createElement('div');
         gRow.className = 'grid-2';
         const gCard = document.createElement('div');
         gCard.className = 'sub-card';
-        gCard.innerHTML = `<div style="color:#34d399; font-weight:700; margin-bottom:4px;">5 ANIME TROPES & BAD DEALS</div>`;
+        gCard.innerHTML = `<div style="color:#9fae7c; font-weight:700; margin-bottom:4px;">5 ANIME TROPES & BAD DEALS</div>`;
         GuildAndPoliticsSystem.animeTropes.forEach(tr => {
             const b = document.createElement('button');
             b.className = 'btn-ui';
@@ -797,7 +798,7 @@ const BetaUI = {
         const cCard = document.createElement('div');
         cCard.className = 'sub-card';
         const ac = ContractHunterSystem.activeContract;
-        cCard.innerHTML = `<div style="color:#c084fc; font-weight:700; margin-bottom:4px;">CONTRACT HUNTER & KNOWN CHARACTERS DOSSIER</div><div style="font-size:11px; color:#cbd5e1; margin-bottom:6px;">${ac ? `Active: ${ac.reagent} (${ac.hunterStatus})` : 'No active liaison contract.'}</div>`;
+        cCard.innerHTML = `<div style="color:#b9a0a8; font-weight:700; margin-bottom:4px;">CONTRACT HUNTER & KNOWN CHARACTERS DOSSIER</div><div style="font-size:11px; color:#cbbfa8; margin-bottom:6px;">${ac ? `Active: ${ac.reagent} (${ac.hunterStatus})` : 'No active liaison contract.'}</div>`;
         if (!ac) {
             const b1 = document.createElement('button'); b1.className = 'btn-ui amber'; b1.textContent = 'ACCEPT LIAISON CONTRACT (5x XP)';
             b1.onclick = () => { ContractHunterSystem.acceptLiaisonContract('gatherer', 'Pale-Cap Extract'); this.toast('Accepted Liaison Contract — Shadow Contract Hunter stalking!'); this.renderModal(); };
@@ -820,7 +821,7 @@ const BetaUI = {
     renderKorvanTab(bodyEl) {
         const top = document.createElement('div');
         top.className = 'sub-card';
-        top.innerHTML = `<div style="color:#fca5a5; font-weight:700;">${KorvanSystem.name} • MANTLE HOLDER: ${HuntsmanMantleSystem.holderName}</div><div style="font-size:11px; color:#cbd5e1;">Heralds Mutated: ${KorvanSystem.heraldWendigos.length} • 24h Huntsman's Scorn: ${HuntsmanMantleSystem.scornHoursRemaining}h • Baseline: ${HuntsmanMantleSystem.lastHarvestedStats}</div>`;
+        top.innerHTML = `<div style="color:#cf9a8c; font-weight:700;">${KorvanSystem.name} • MANTLE HOLDER: ${HuntsmanMantleSystem.holderName}</div><div style="font-size:11px; color:#cbbfa8;">Heralds Mutated: ${KorvanSystem.heraldWendigos.length} • 24h Huntsman's Scorn: ${HuntsmanMantleSystem.scornHoursRemaining}h • Baseline: ${HuntsmanMantleSystem.lastHarvestedStats}</div>`;
         bodyEl.appendChild(top);
 
         const row = document.createElement('div');
@@ -840,7 +841,7 @@ const BetaUI = {
         TavernWhisperAndDossier.knownCharacters.forEach(c => {
             const card = document.createElement('div');
             card.className = 'sub-card';
-            card.innerHTML = `<div style="font-weight:700; color:#fde68a;">${c.name} <span class="badge">${c.status}</span></div><div style="font-size:10px; color:#94a3b8;">${c.occupation} (Cap ${c.trainerCap}) • Tile [${c.tile}] • Heat ${c.heat}/600 (${c.posters} Posters)</div>`;
+            card.innerHTML = `<div style="font-weight:700; color:#e3cd9b;">${c.name} <span class="badge">${c.status}</span></div><div style="font-size:10px; color:#a09580;">${c.occupation} (Cap ${c.trainerCap}) • Tile [${c.tile}] • Heat ${c.heat}/600 (${c.posters} Posters)</div>`;
             dGrid.appendChild(card);
         });
         bodyEl.appendChild(dGrid);
@@ -855,14 +856,14 @@ const BetaUI = {
         top.className = 'grid-2';
         top.innerHTML = `
             <div class="sub-card">
-                <div style="color:#22d3ee; font-weight:700;">4000x4000 OVERWORLD (500k SQ. MI.) & 3-DAY SUPPLY LOOP</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Party: (${Math.round(Overworld4000System.partyX)}, ${Math.round(Overworld4000System.partyY)}) • Supplies: ${Overworld4000System.suppliesDays}d • ${Overworld4000System.returningToCamp ? `AUTO-RETURN (${Overworld4000System.returnTrekHoursRemaining}h)` : 'Field March Ready'}</div>
-                <div style="font-size:10px; color:#94a3b8;">20x20 Sector: ${TacticalSector20x20.cyanBlips.length} Cyan Blips • FoW Explored: ${TacticalSector20x20.exploredCells.size}/400 • Prisoners: ${TacticalSector20x20.prisoners.length}</div>
+                <div style="color:#c9a66b; font-weight:700;">4000x4000 OVERWORLD (500k SQ. MI.) & 3-DAY SUPPLY LOOP</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Party: (${Math.round(Overworld4000System.partyX)}, ${Math.round(Overworld4000System.partyY)}) • Supplies: ${Overworld4000System.suppliesDays}d • ${Overworld4000System.returningToCamp ? `AUTO-RETURN (${Overworld4000System.returnTrekHoursRemaining}h)` : 'Field March Ready'}</div>
+                <div style="font-size:10px; color:#a09580;">20x20 Sector: ${TacticalSector20x20.cyanBlips.length} Cyan Blips • FoW Explored: ${TacticalSector20x20.exploredCells.size}/400 • Prisoners: ${TacticalSector20x20.prisoners.length}</div>
             </div>
             <div class="sub-card">
-                <div style="color:#fbbf24; font-weight:700;">ASYMMETRIC VILLAGE TD & WATCH DOGS SYNC BRIDGE</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Order Wall Guards: ${AsymmetricTDSystem.orderLayer.wallGuardsMobilized ? 'MOBILIZED (3.8m/1.6m/1.2m)' : 'Standby'} • Fuel Runs: ${AsymmetricTDSystem.orderLayer.fuelExpeditionsCompleted}</div>
-                <div style="font-size:10px; color:#fca5a5;">Sovereign Probing Waves: ${AsymmetricTDSystem.sovereignLayer.probingWaves} • Evolutions: ${AsymmetricTDSystem.sovereignLayer.evolvedUnits.map(u => u.to).join(', ') || 'None'}</div>
+                <div style="color:#d2a24c; font-weight:700;">ASYMMETRIC VILLAGE TD & WATCH DOGS SYNC BRIDGE</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Order Wall Guards: ${AsymmetricTDSystem.orderLayer.wallGuardsMobilized ? 'MOBILIZED (3.8m/1.6m/1.2m)' : 'Standby'} • Fuel Runs: ${AsymmetricTDSystem.orderLayer.fuelExpeditionsCompleted}</div>
+                <div style="font-size:10px; color:#cf9a8c;">Sovereign Probing Waves: ${AsymmetricTDSystem.sovereignLayer.probingWaves} • Evolutions: ${AsymmetricTDSystem.sovereignLayer.evolvedUnits.map(u => u.to).join(', ') || 'None'}</div>
             </div>
         `;
         bodyEl.appendChild(top);
@@ -888,17 +889,17 @@ const BetaUI = {
             const coopCard = document.createElement('div');
             coopCard.className = 'sub-card';
             coopCard.id = 'coop-card';
-            coopCard.style.cssText = 'border-color:#22d3ee; margin-top:4px;';
+            coopCard.style.cssText = 'border-color:#c9a66b; margin-top:4px;';
             coopCard.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-                    <div style="color:#67e8f9; font-weight:700;">🤝 CO-OP PARTY (2–4 PLAYERS)</div>
-                    <span class="badge" style="color:${Coop.role ? '#34d399' : '#94a3b8'};">${Coop.role ? (Coop.role === 'host' ? 'HOSTING' : 'GUEST') : 'PLAYING ALONE'} • ${peers.length + 1}/4</span>
+                    <div style="color:#d3bd92; font-weight:700;">🤝 CO-OP PARTY (2–4 PLAYERS)</div>
+                    <span class="badge" style="color:${Coop.role ? '#9fae7c' : '#a09580'};">${Coop.role ? (Coop.role === 'host' ? 'HOSTING' : 'GUEST') : 'PLAYING ALONE'} • ${peers.length + 1}/4</span>
                 </div>
-                <div style="font-size:10px; color:#94a3b8; margin-bottom:6px;">
+                <div style="font-size:10px; color:#a09580; margin-bottom:6px;">
                     One player hosts and everyone else joins. The world, its beasts and its clock are the host's. A guest's own save is left untouched.
                 </div>
                 <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
-                    <input id="coop-ws-input" type="text" aria-label="Party server address" value="${CoopSessionManager.wsUrl}" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:6px; font-size:16px; width:220px; max-width:100%; font-family:monospace;">
+                    <input id="coop-ws-input" type="text" aria-label="Party server address" value="${CoopSessionManager.wsUrl}" style="background:#15110c; color:#d3bd92; border:1px solid #3f372b; border-radius:4px; padding:6px; font-size:16px; width:220px; max-width:100%; font-family:monospace;">
                     <button id="coop-btn-ws" class="btn-ui">HOST</button>
                     <button id="coop-btn-join" class="btn-ui">JOIN</button>
                     <button id="coop-btn-local" class="btn-ui">HOST IN THIS BROWSER</button>
@@ -906,8 +907,8 @@ const BetaUI = {
                     <button id="coop-btn-ping" class="btn-ui amber">📡 PING PARTY</button>
                     <button id="coop-btn-off" class="btn-ui crimson">LEAVE</button>
                 </div>
-                <div style="font-size:10px; color:#cbd5e1;">
-                    <b>Connected Allies (${peers.length}):</b> ${peers.length ? peers.map(p => `<span class="badge" style="color:#67e8f9;">${p.playerName} (${Math.round(p.hp)}/${p.maxHp} HP • ${Math.round(p.x)},${Math.round(p.z)})</span>`).join(' ') : '<span style="color:#64748b;">Waiting for Co-Op Seekers...</span>'}
+                <div style="font-size:10px; color:#cbbfa8;">
+                    <b>Connected Allies (${peers.length}):</b> ${peers.length ? peers.map(p => `<span class="badge" style="color:#d3bd92;">${p.playerName} (${Math.round(p.hp)}/${p.maxHp} HP • ${Math.round(p.x)},${Math.round(p.z)})</span>`).join(' ') : '<span style="color:#7d7362;">Waiting for Co-Op Seekers...</span>'}
                 </div>
             `;
             for (const [id, role, local] of [['ws', 'host'], ['join', 'guest'], ['local', 'host', true], ['local-join', 'guest', true]]) {
@@ -938,7 +939,7 @@ const BetaUI = {
         FacilityGrid6Stage.slots.forEach(s => {
             const card = document.createElement('div');
             card.className = 'sub-card';
-            card.innerHTML = `<div style="font-size:11px; font-weight:700; color:#fde68a;">Stage ${s.stage}: ${s.name}</div><div style="font-size:10px; color:#94a3b8;">${s.built ? 'BUILT' : 'UNBUILT'} • Mount: ${s.mountHeightM}m • Guards: ${s.guardsAssigned}</div>`;
+            card.innerHTML = `<div style="font-size:11px; font-weight:700; color:#e3cd9b;">Stage ${s.stage}: ${s.name}</div><div style="font-size:10px; color:#a09580;">${s.built ? 'BUILT' : 'UNBUILT'} • Mount: ${s.mountHeightM}m • Guards: ${s.guardsAssigned}</div>`;
             if (!s.built) {
                 const b = document.createElement('button'); b.className = 'btn-ui amber'; b.style.marginTop = '4px'; b.textContent = 'BUILD (20T)';
                 b.onclick = () => { const r = FacilityGrid6Stage.upgradeSlot(s.id); this.toast(r.ok ? `Built ${s.name}` : r.reason); this.renderModal(); };
@@ -956,23 +957,23 @@ const BetaUI = {
         const box = document.createElement('div');
         box.className = 'sub-card';
         box.innerHTML = `
-            <div id="betaGlbDrop" style="border:2px dashed #22d3ee; border-radius:6px; padding:14px; text-align:center; color:#a5f3fc; cursor:pointer; background:#05080f;">
+            <div id="betaGlbDrop" style="border:2px dashed #c9a66b; border-radius:6px; padding:14px; text-align:center; color:#d3bd92; cursor:pointer; background:#05080f;">
                 Drag &amp; Drop any <b>.glb</b> here (or click to browse) to save into IndexedDB &amp; hot-swap live 3D Actors / Props!
                 <input id="betaGlbFile" type="file" accept=".glb,.gltf" class="hidden">
             </div>
             <div class="grid-3" style="margin-top:10px;">
-                <div><div style="font-size:10px; color:#94a3b8;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#0a0f18; color:#fde68a; border:1px solid #334155; padding:5px;">${typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' ? `<optgroup label="Capital City 1 — 7-Ring District Slots (10)">${Object.values(CAPITAL_BUILDING_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
-                <div><div style="font-size:10px; color:#94a3b8;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#0a0f18; color:#67e8f9; border:1px solid #334155; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
-                <div><div style="font-size:10px; color:#94a3b8;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#0a0f18; color:#fff; border:1px solid #334155; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
+                <div><div style="font-size:10px; color:#a09580;">Target Frame / Slot</div><select id="betaSlotSel" style="width:100%; background:#15110c; color:#e3cd9b; border:1px solid #3f372b; padding:5px;">${typeof CAPITAL_BUILDING_MANIFEST !== 'undefined' ? `<optgroup label="Capital City 1 — 7-Ring District Slots (10)">${Object.values(CAPITAL_BUILDING_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}${typeof ACTOR_CATEGORY_FRAME_MANIFEST !== 'undefined' ? `<optgroup label="Actor Category &amp; Preset Frames (Sorted)">${Object.values(ACTOR_CATEGORY_FRAME_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>` : ''}<optgroup label="Characters, Dragons &amp; Siege">${Object.values(ASSET_MANIFEST).map(s => `<option value="${s.id}">${s.label}</option>`).join('')}</optgroup>${typeof AAA_ENV_MANIFEST !== 'undefined' ? `<optgroup label="AAA Environment &amp; V1 Props">${Object.values(AAA_ENV_MANIFEST).map(s => `<option value="${s.id}">[${s.id}] ${s.label}</option>`).join('')}</optgroup>` : ''}</select></div>
+                <div><div style="font-size:10px; color:#a09580;">Bloodline Tint (13)</div><select id="betaTintSel" style="width:100%; background:#15110c; color:#d3bd92; border:1px solid #3f372b; padding:5px;">${Object.values(BLOODLINE_TINTS).map(b => `<option value="${b.id}">${b.name}</option>`).join('')}</select></div>
+                <div><div style="font-size:10px; color:#a09580;">Scale &amp; 90° Rotation</div><div style="display:flex; gap:6px;"><input id="betaGlbScale" type="number" step="0.1" min="0.55" max="14" value="1.0" style="width:72px; background:#15110c; color:#fff; border:1px solid #3f372b; padding:4px;"><button id="betaGlbRot" class="btn-ui">↻ 90° (0°)</button></div></div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; gap:8px; flex-wrap:wrap;">
-                <label style="font-size:11px; color:#cbd5e1;"><input id="betaTitanChk" type="checkbox"> Titan Stage VI–VIII Glow Pulse</label>
+                <label style="font-size:11px; color:#cbbfa8;"><input id="betaTitanChk" type="checkbox"> Titan Stage VI–VIII Glow Pulse</label>
                 <div style="display:flex; gap:6px;">
                     <button id="betaOpenRigEditor" class="btn-ui amber">🛠️ OPEN STANDALONE RIG &amp; BONE EDITOR</button>
                     <button id="betaGlbClear" class="btn-ui crimson">CLEAR SLOT OVERRIDE</button>
                 </div>
             </div>
-            <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; font-size:10px; color:#94a3b8;">Checking IndexedDB pushed overrides...</div>
+            <div id="betaPushedList" style="margin-top:8px; padding-top:8px; border-top:1px solid #2a241c; font-size:10px; color:#a09580;">Checking IndexedDB pushed overrides...</div>
         `;
         bodyEl.appendChild(box);
         if (typeof CAPITAL_BUILDING_MANIFEST !== 'undefined') {
@@ -981,23 +982,23 @@ const BetaUI = {
             const capSlots = Object.values(CAPITAL_BUILDING_MANIFEST);
             capWrap.innerHTML = `
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-                    <div style="color:#38bdf8; font-weight:700;">CAPITAL CITY 1 — 7-RING PLACEHOLDER SLOTS (10) → .GLB PASTE-OVER</div>
+                    <div style="color:#b9a57c; font-weight:700;">CAPITAL CITY 1 — 7-RING PLACEHOLDER SLOTS (10) → .GLB PASTE-OVER</div>
                     <button id="betaLoadAllCapGlb" class="btn-ui amber" style="padding:3px 8px; font-size:10px;">⚡ LOAD ALL LOCAL CAPITAL .GLBS</button>
                 </div>
-                <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Simple geometric shape placeholders match each model's true proportions and footprint inside Aethelgard Rings 1–7. Loading a local or uploaded .glb pastes it directly over that slot's placeholder.</div>
+                <div style="font-size:10px; color:#a09580; margin-bottom:8px;">Simple geometric shape placeholders match each model's true proportions and footprint inside Aethelgard Rings 1–7. Loading a local or uploaded .glb pastes it directly over that slot's placeholder.</div>
                 <div class="grid-2">
                     ${capSlots.map(s => {
                         const ctr = World3D?.capitalSlotContainers?.[s.id];
                         const loaded = Boolean(ctr?.userData?.hasLoadedGlb);
                         const srcBadge = loaded
-                            ? `<span class="badge" style="color:#34d399; border-color:#10b981;">GLB LOADED (${ctr.userData.sourceType || 'ACTIVE'})</span>`
-                            : `<span class="badge" style="color:#fde68a; border-color:#d97706;">SIMPLE PLACEHOLDER (${s.placeholderShape})</span>`;
+                            ? `<span class="badge" style="color:#9fae7c; border-color:#10b981;">GLB LOADED (${ctr.userData.sourceType || 'ACTIVE'})</span>`
+                            : `<span class="badge" style="color:#e3cd9b; border-color:#8c6a33;">SIMPLE PLACEHOLDER (${s.placeholderShape})</span>`;
                         return `<div class="sub-card" style="border-color:${loaded ? 'rgba(52,211,153,0.45)' : 'rgba(56,189,248,0.35)'};">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap;">
-                                <b style="color:#e2e8f0; font-size:11px;">${s.label}</b>
+                                <b style="color:#e4dac6; font-size:11px;">${s.label}</b>
                                 ${srcBadge}
                             </div>
-                            <div style="font-size:9px; color:#94a3b8; margin:3px 0;">Quarter: <b>${s.quarter}</b> · Slot Size: <b>${s.targetSize.join('×')}m</b></div>
+                            <div style="font-size:9px; color:#a09580; margin:3px 0;">Quarter: <b>${s.quarter}</b> · Slot Size: <b>${s.targetSize.join('×')}m</b></div>
                             <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
                                 <button class="btn-ui cap-load-local-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">📦 LOAD LOCAL .GLB</button>
                                 <button class="btn-ui frame-upload-btn" data-slot="${s.id}" style="padding:2px 6px; font-size:9px;">📁 UPLOAD .GLB</button>
@@ -1012,8 +1013,8 @@ const BetaUI = {
         if (typeof ActorCategorySystem !== 'undefined') {
             const catWrap = document.createElement('div');
             catWrap.className = 'sub-card';
-            catWrap.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">ACTOR CATEGORY SORTING &amp; MODEL FRAMES (1 → 7 • STUDIO HUMANOID DEFAULTS)</div>
-                <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Barrier Permission: Humanoid NPCs pass past town walls; Wild/Tame Animals, Predators &amp; Monsters are blocked. Upload .glb files to any Category or Preset frame below (saved to IndexedDB with Model Mode Corrector metadata).</div>`;
+            catWrap.innerHTML = `<div style="color:#e3cd9b; font-weight:700; margin-bottom:6px;">ACTOR CATEGORY SORTING &amp; MODEL FRAMES (1 → 7 • STUDIO HUMANOID DEFAULTS)</div>
+                <div style="font-size:10px; color:#a09580; margin-bottom:8px;">Barrier Permission: Humanoid NPCs pass past town walls; Wild/Tame Animals, Predators &amp; Monsters are blocked. Upload .glb files to any Category or Preset frame below (saved to IndexedDB with Model Mode Corrector metadata).</div>`;
             const grouped = (typeof WorldNodesSystem !== 'undefined')
                 ? WorldNodesSystem.getActorsGroupedByCategory()
                 : ActorCategorySystem.groupActorsByCategory([]);
@@ -1024,20 +1025,20 @@ const BetaUI = {
                 cCard.className = 'sub-card';
                 cCard.style.borderColor = category.barrierAllowed ? 'rgba(56,189,248,0.45)' : 'rgba(239,68,68,0.45)';
                 const permBadge = category.barrierAllowed
-                    ? `<span class="badge" style="color:#34d399; border-color:#10b981;">HUMANOID · PASSES BARRIER</span>`
-                    : `<span class="badge" style="color:#fca5a5; border-color:#ef4444;">NON-HUMANOID · BARRIER BLOCKED</span>`;
+                    ? `<span class="badge" style="color:#9fae7c; border-color:#10b981;">HUMANOID · PASSES BARRIER</span>`
+                    : `<span class="badge" style="color:#cf9a8c; border-color:#a63a2e;">NON-HUMANOID · BARRIER BLOCKED</span>`;
                 cCard.innerHTML = `
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <b style="color:#fde68a; font-size:11px;">${category.label}</b>
+                        <b style="color:#e3cd9b; font-size:11px;">${category.label}</b>
                         ${permBadge}
                     </div>
-                    <div style="font-size:10px; color:#cbd5e1; margin:3px 0;">Default: <b>${category.defaultModelLabel}</b> · Active World Actors: <b>${actors.length}</b></div>
+                    <div style="font-size:10px; color:#cbbfa8; margin:3px 0;">Default: <b>${category.defaultModelLabel}</b> · Active World Actors: <b>${actors.length}</b></div>
                     <div style="display:flex; gap:5px; align-items:center; margin:5px 0;">
                         <button class="btn-ui frame-upload-btn" data-slot="${category.categoryFrameSlotId}">📁 UPLOAD CATEGORY .GLB</button>
                         <button class="btn-ui frame-select-btn" data-slot="${category.categoryFrameSlotId}">SELECT FRAME</button>
                     </div>
-                    <div style="display:flex; flex-direction:column; gap:3px; border-top:1px solid #1e293b; padding-top:5px; margin-top:4px;">
-                        ${presets.map(pr => `<div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:10px; color:#94a3b8;"><span>• ${pr.label} <span class="badge" style="font-size:9px;">${pr.modelKind}</span></span><button class="btn-ui frame-upload-btn" data-slot="${pr.frameSlotId}" style="padding:2px 6px; font-size:9px;">UPLOAD .GLB</button></div>`).join('')}
+                    <div style="display:flex; flex-direction:column; gap:3px; border-top:1px solid #2a241c; padding-top:5px; margin-top:4px;">
+                        ${presets.map(pr => `<div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:10px; color:#a09580;"><span>• ${pr.label} <span class="badge" style="font-size:9px;">${pr.modelKind}</span></span><button class="btn-ui frame-upload-btn" data-slot="${pr.frameSlotId}" style="padding:2px 6px; font-size:9px;">UPLOAD .GLB</button></div>`).join('')}
                     </div>
                 `;
                 catGrid.appendChild(cCard);
@@ -1051,7 +1052,7 @@ const BetaUI = {
                 if (!list || !list.length) {
                     pushedListEl.textContent = 'No custom .GLB overrides pushed yet. Use the Standalone Rig & Bone Editor to upload, map bones, and Push to Main Engine.';
                 } else {
-                    pushedListEl.innerHTML = `<b style="color:#34d399;">Active Pushed Overrides (${list.length}):</b> ` + list.map((o) => `<span class="badge">${o.slotId}: ${o.fileName}${o.boneMapping ? ' (Mapped)' : ''}</span>`).join(' ');
+                    pushedListEl.innerHTML = `<b style="color:#9fae7c;">Active Pushed Overrides (${list.length}):</b> ` + list.map((o) => `<span class="badge">${o.slotId}: ${o.fileName}${o.boneMapping ? ' (Mapped)' : ''}</span>`).join(' ');
                 }
             });
         }
@@ -1087,10 +1088,10 @@ const BetaUI = {
         };
 
         dropEl.addEventListener('click', () => fileEl.click());
-        dropEl.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.style.borderColor = '#fbbf24'; });
-        dropEl.addEventListener('dragleave', () => { dropEl.style.borderColor = '#22d3ee'; });
+        dropEl.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.style.borderColor = '#d2a24c'; });
+        dropEl.addEventListener('dragleave', () => { dropEl.style.borderColor = '#c9a66b'; });
         dropEl.addEventListener('drop', (e) => {
-            e.preventDefault(); dropEl.style.borderColor = '#22d3ee';
+            e.preventDefault(); dropEl.style.borderColor = '#c9a66b';
             const f = e.dataTransfer?.files?.[0];
             if (f) f.arrayBuffer().then(buf => handleBuf(buf, f.name));
         });
@@ -1168,8 +1169,8 @@ const BetaUI = {
 
         const cinemaCard = document.createElement('div');
         cinemaCard.className = 'sub-card';
-        cinemaCard.innerHTML = `<div style="color:#f8fafc; font-weight:700; margin-bottom:6px;">🎬 CLASSIC 1931 HORROR CINEMA ("DR. FRANKENSTEIN")</div>
-            <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">High-contrast silver-gelatin monochrome, nitrate warmth, vignette &amp; projector flicker. Hotkey: <b>[P]</b></div>`;
+        cinemaCard.innerHTML = `<div style="color:#f1e8d6; font-weight:700; margin-bottom:6px;">🎬 CLASSIC 1931 HORROR CINEMA ("DR. FRANKENSTEIN")</div>
+            <div style="font-size:10px; color:#a09580; margin-bottom:8px;">High-contrast silver-gelatin monochrome, nitrate warmth, vignette &amp; projector flicker. Hotkey: <b>[P]</b></div>`;
 
         const cinBtn = document.createElement('button');
         cinBtn.className = `btn-ui ${GameState.classicCinema ? 'active' : ''}`;
@@ -1186,10 +1187,10 @@ const BetaUI = {
             const row = document.createElement('div');
             row.style.marginBottom = '7px';
             const valSpanId = `set-val-${key}`;
-            row.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:11px; color:#cbd5e1;"><span>${label}</span><b id="${valSpanId}" style="color:#67e8f9;">${fmt(fx[key])}</b></div>`;
+            row.innerHTML = `<div style="display:flex; justify-content:space-between; font-size:11px; color:#cbbfa8;"><span>${label}</span><b id="${valSpanId}" style="color:#d3bd92;">${fmt(fx[key])}</b></div>`;
             const inp = document.createElement('input');
             inp.type = 'range'; inp.min = String(min); inp.max = String(max); inp.step = String(step); inp.value = String(fx[key]);
-            inp.style.cssText = 'width:100%; accent-color:#22d3ee; cursor:pointer;';
+            inp.style.cssText = 'width:100%; accent-color:#c9a66b; cursor:pointer;';
             inp.addEventListener('input', (e) => {
                 fx[key] = parseFloat(e.target.value);
                 const vs = document.getElementById(valSpanId);
@@ -1215,8 +1216,8 @@ const BetaUI = {
     },
 
     _populateCombatFxCard(fxCard, fx, mkSlider) {
-        fxCard.innerHTML = `<div style="color:#fbbf24; font-weight:700; margin-bottom:6px;">⚔️ COMBAT EFFECTS CONTROLS (ADJUSTABLE &amp; TOGGLEABLE)</div>
-            <div style="font-size:10px; color:#94a3b8; margin-bottom:8px;">Applies live to blade trails, impact sparks, hit-stop, camera shake &amp; trauma FX.</div>`;
+        fxCard.innerHTML = `<div style="color:#d2a24c; font-weight:700; margin-bottom:6px;">⚔️ COMBAT EFFECTS CONTROLS (ADJUSTABLE &amp; TOGGLEABLE)</div>
+            <div style="font-size:10px; color:#a09580; margin-bottom:8px;">Applies live to blade trails, impact sparks, hit-stop, camera shake &amp; trauma FX.</div>`;
         const toggleWrap = document.createElement('div');
         toggleWrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:5px; margin-bottom:9px;';
         [
@@ -1296,8 +1297,8 @@ const BetaUI = {
         mkSlider(fxCard, 'Slope-Aspect Foliage Bias', 'aspectStrength', 0.0, 2.0, 0.05, v => `${v.toFixed(2)}x`);
 
         const palRow = document.createElement('div');
-        palRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';
-        palRow.innerHTML = `<span>Slash×Mask Palette</span><select id="set-swipe-pal" style="background:#0a0f18; color:#fde68a; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+        palRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbbfa8;';
+        palRow.innerHTML = `<span>Slash×Mask Palette</span><select id="set-swipe-pal" style="background:#15110c; color:#e3cd9b; border:1px solid #3f372b; border-radius:4px; padding:3px 6px; font-size:11px;">
             <option value="gold">Fiery Gold</option><option value="cyan">Cyber Cyan</option><option value="crimson">Blood Crimson</option><option value="violet">Void Violet</option><option value="white">Pure Wind White</option>
         </select>`;
         fxCard.appendChild(palRow);
@@ -1310,10 +1311,10 @@ const BetaUI = {
             });
         }
         const jRow = document.createElement('div');
-        jRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbd5e1;';
-        jRow.innerHTML = `<span>Jump Feel &amp; Walk Gait</span><div style="display:flex;gap:4px;"><select id="set-jump-preset" style="background:#0a0f18; color:#6ee7b7; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+        jRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:11px; color:#cbbfa8;';
+        jRow.innerHTML = `<span>Jump Feel &amp; Walk Gait</span><div style="display:flex;gap:4px;"><select id="set-jump-preset" style="background:#15110c; color:#6ee7b7; border:1px solid #3f372b; border-radius:4px; padding:3px 6px; font-size:11px;">
             <option value="natural">Natural (real gravity)</option><option value="balloon">Balloon (Before)</option><option value="juicy">Juicy Pro (After)</option><option value="mario">Snappy Classic</option><option value="celeste">Precision Air</option>
-        </select><select id="set-walk-preset" style="background:#0a0f18; color:#7dd3fc; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+        </select><select id="set-walk-preset" style="background:#15110c; color:#d3bd92; border:1px solid #3f372b; border-radius:4px; padding:3px 6px; font-size:11px;">
             <option value="heroSprint">Hero Sprint</option><option value="spiderverse">Spider-Verse 2s</option><option value="casualJog">Casual Jog</option><option value="heavyPower">Heavy Power</option><option value="cartoonDash">Cartoon Dash</option>
         </select></div>`;
         fxCard.appendChild(jRow);
@@ -1341,10 +1342,10 @@ const BetaUI = {
         const pkRef = (typeof World3D !== 'undefined') ? World3D.playerKinematics : null;
         if (pkRef) {
             const stRow = document.createElement('div');
-            stRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; font-size:11px; color:#cbd5e1; flex-wrap:wrap;';
-            stRow.innerHTML = `<span>Weapon &amp; Stance (30)</span><div style="display:flex;gap:4px;flex-wrap:wrap;"><select id="set-weapon-type" style="background:#0a0f18; color:#fde68a; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;">
+            stRow.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; font-size:11px; color:#cbbfa8; flex-wrap:wrap;';
+            stRow.innerHTML = `<span>Weapon &amp; Stance (30)</span><div style="display:flex;gap:4px;flex-wrap:wrap;"><select id="set-weapon-type" style="background:#15110c; color:#e3cd9b; border:1px solid #3f372b; border-radius:4px; padding:3px 6px; font-size:11px;">
                 <option value="sword_2h">Greatsword (2H)</option><option value="sword_1h">Katana (1H)</option><option value="spear">Spear</option><option value="axe_2h">Greataxe</option><option value="unarmed">Unarmed</option>
-            </select><select id="set-weapon-stance" style="background:#0a0f18; color:#67e8f9; border:1px solid #334155; border-radius:4px; padding:3px 6px; font-size:11px;"></select></div>`;
+            </select><select id="set-weapon-stance" style="background:#15110c; color:#d3bd92; border:1px solid #3f372b; border-radius:4px; padding:3px 6px; font-size:11px;"></select></div>`;
             fxCard.appendChild(stRow);
             const wtSel = stRow.querySelector('#set-weapon-type');
             const wsSel = stRow.querySelector('#set-weapon-stance');
@@ -1422,8 +1423,8 @@ const BetaUI = {
                 FEMALE_PROPORTION_SLIDER_DEFS.body.forEach((def) => {
                     const v = fStruct[def.k] ?? FEMALE_STRUCT_DEFAULTS[def.k];
                     const wrap = document.createElement('div');
-                    wrap.style.cssText = 'font-size:10px;color:#cbd5e1;';
-                    wrap.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>${def.lbl}</span><b style="color:#f9a8d4;font-family:monospace;">${Math.round(v * 100)}%</b></div><input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}" style="width:100%;accent-color:#f472b6;" />`;
+                    wrap.style.cssText = 'font-size:10px;color:#cbbfa8;';
+                    wrap.innerHTML = `<div style="display:flex;justify-content:space-between;"><span>${def.lbl}</span><b style="color:#f9a8d4;font-family:monospace;">${Math.round(v * 100)}%</b></div><input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}" style="width:100%;accent-color:#c49a8e;" />`;
                     const inp = wrap.querySelector('input');
                     const valB = wrap.querySelector('b');
                     inp?.addEventListener('input', (e) => {
@@ -1460,7 +1461,7 @@ const BetaUI = {
             }
         };
         const weatherSel = document.createElement('select');
-        weatherSel.style.cssText = 'background:#0a0f18; color:#c4b5fd; border:1px solid #334155; border-radius:4px; padding:4px 6px; font-size:11px;';
+        weatherSel.style.cssText = 'background:#15110c; color:#c4b5fd; border:1px solid #3f372b; border-radius:4px; padding:4px 6px; font-size:11px;';
         ['clear', 'rain', 'storm', 'hail', 'snow', 'fog', 'wind', 'heat'].forEach(wm => {
             const o = document.createElement('option');
             o.value = wm; o.textContent = `Weather: ${wm.toUpperCase()}`;
@@ -1541,7 +1542,7 @@ const BetaUI = {
         const tel = (typeof ProceduralPlacementEngine !== 'undefined' && typeof World3D !== 'undefined' && World3D._outpostState)
             ? ProceduralPlacementEngine.getOutpostTelemetry(World3D._outpostState)
             : { count: 0, netPower: 0, links: 0 };
-        buildCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#f2b45a;font-weight:700;font-size:12px;">CAREER-END OUTPOST BASE-BUILDING</span><span style="color:#6ee7b7;font-size:11px;font-family:monospace;">Structs:${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W</span></div><div style="font-size:11px;color:${gate.unlocked ? '#6ee7b7' : '#fca5a5'};margin-bottom:6px;">${gate.reason}</div>`;
+        buildCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#f2b45a;font-weight:700;font-size:12px;">CAREER-END OUTPOST BASE-BUILDING</span><span style="color:#6ee7b7;font-size:11px;font-family:monospace;">Structs:${tel.count} · ${tel.netPower >= 0 ? '+' : ''}${tel.netPower}W</span></div><div style="font-size:11px;color:${gate.unlocked ? '#6ee7b7' : '#cf9a8c'};margin-bottom:6px;">${gate.reason}</div>`;
         const bRow = document.createElement('div');
         bRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
         const unlockBtn = document.createElement('button');
@@ -1786,7 +1787,7 @@ const BetaUI = {
             const weaveCard = document.createElement('div');
             weaveCard.className = 'sub-card';
             weaveCard.style.cssText = 'width:100%; margin-top:8px; border-color:rgba(168,85,247,0.45);';
-            weaveCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#c084fc;font-weight:700;font-size:12px;">THE WEAVE (MAGIC TAVERN) &amp; PURPLE POCKET PORTALS</span><span style="color:#67e8f9;font-size:11px;font-family:monospace;">Doors:${wt.activeRandomDoors}/${wt.totalRandomDoors} (Pop:${wt.populatedDoors} · For:${wt.forestDoors}) · Pocket:${wt.pocketItems}</span></div><div style="font-size:11px;color:${wGate.unlocked ? '#6ee7b7' : '#fca5a5'};margin-bottom:6px;">${wGate.reason}</div>`;
+            weaveCard.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:#b9a0a8;font-weight:700;font-size:12px;">THE WEAVE (MAGIC TAVERN) &amp; PURPLE POCKET PORTALS</span><span style="color:#d3bd92;font-size:11px;font-family:monospace;">Doors:${wt.activeRandomDoors}/${wt.totalRandomDoors} (Pop:${wt.populatedDoors} · For:${wt.forestDoors}) · Pocket:${wt.pocketItems}</span></div><div style="font-size:11px;color:${wGate.unlocked ? '#6ee7b7' : '#cf9a8c'};margin-bottom:6px;">${wGate.reason}</div>`;
             const wRow = document.createElement('div');
             wRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;';
             const wUnlockBtn = document.createElement('button');
@@ -1980,8 +1981,8 @@ const BetaUI = {
 
         const topCard = document.createElement('div');
         topCard.className = 'sub-card';
-        topCard.innerHTML = `<div style="color:#67e8f9;font-weight:700;margin-bottom:6px;">THE CONSERVATION LAW &amp; ACCESS POLICY</div>
-            <div style="font-size:11px;color:#cbd5e1;margin-bottom:8px;">Unknown travelers may enter by default. Actively hostile threats are strictly barred. Known actors follow your explicit Allow / Disallow ledger below.</div>`;
+        topCard.innerHTML = `<div style="color:#d3bd92;font-weight:700;margin-bottom:6px;">THE CONSERVATION LAW &amp; ACCESS POLICY</div>
+            <div style="font-size:11px;color:#cbbfa8;margin-bottom:8px;">Unknown travelers may enter by default. Actively hostile threats are strictly barred. Known actors follow your explicit Allow / Disallow ledger below.</div>`;
         const exitBtn = document.createElement('button');
         exitBtn.className = 'btn-ui amber';
         exitBtn.textContent = '↩ EXIT TO EXACT ORIGIN ANCHOR';
@@ -1996,14 +1997,14 @@ const BetaUI = {
         const gateCard = document.createElement('div');
         gateCard.className = 'sub-card';
         gateCard.style.marginTop = '8px';
-        gateCard.innerHTML = `<div style="color:#fbbf24;font-weight:700;margin-bottom:6px;">KNOWN ACTOR PORTAL PERMISSIONS (CLICK TO ALLOW / DISALLOW)</div>`;
+        gateCard.innerHTML = `<div style="color:#d2a24c;font-weight:700;margin-bottom:6px;">KNOWN ACTOR PORTAL PERMISSIONS (CLICK TO ALLOW / DISALLOW)</div>`;
         const gGrid = document.createElement('div');
         gGrid.className = 'grid-2';
         knownList.forEach(act => {
             const barred = ws.disallowedKnownIds.includes(act.id);
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border:1px solid rgba(148,163,184,0.2);border-radius:4px;font-size:11px;';
-            row.innerHTML = `<span>${act.name} <span style="color:${barred ? '#f87171' : '#6ee7b7'};">[${barred ? 'DISALLOWED' : 'ALLOWED'}]</span></span>`;
+            row.innerHTML = `<span>${act.name} <span style="color:${barred ? '#c0705f' : '#6ee7b7'};">[${barred ? 'DISALLOWED' : 'ALLOWED'}]</span></span>`;
             const tg = document.createElement('button');
             tg.className = `btn-ui ${barred ? 'crimson' : ''}`;
             tg.textContent = barred ? 'ALLOW' : 'DISALLOW';
@@ -2030,7 +2031,7 @@ const BetaUI = {
         const card = document.createElement('div');
         card.className = 'sub-card';
         card.style.borderColor = 'rgba(168,85,247,0.5)';
-        card.innerHTML = `<div style="color:#c084fc;font-weight:700;margin-bottom:6px;">SCRYING APERTURE VIEWPORT (OUTSIDE ↔ POCKET)</div>
+        card.innerHTML = `<div style="color:#b9a0a8;font-weight:700;margin-bottom:6px;">SCRYING APERTURE VIEWPORT (OUTSIDE ↔ POCKET)</div>
             <div style="font-size:11px;color:#e9d5ff;margin-bottom:8px;">Looking Out: XZ (${Math.round(GameState.x)}, ${Math.round(GameState.z)}) · Day ${GameState.day} · Non-party observers see empty air. Physical entry blocked.</div>`;
         const depBtn = document.createElement('button');
         depBtn.className = 'btn-ui';
@@ -2047,7 +2048,7 @@ const BetaUI = {
         (ws?.pocketStorage || []).forEach(it => {
             const r = document.createElement('div');
             r.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 6px;border-bottom:1px solid rgba(168,85,247,0.2);font-size:11px;';
-            r.innerHTML = `<span>🟣 ${it.name} × ${it.qty} <span style="color:#94a3b8;">[${it.category}]</span></span>`;
+            r.innerHTML = `<span>🟣 ${it.name} × ${it.qty} <span style="color:#a09580;">[${it.category}]</span></span>`;
             const wBtn = document.createElement('button');
             wBtn.className = 'btn-ui';
             wBtn.textContent = 'WITHDRAW 1';
@@ -2073,7 +2074,7 @@ const BetaUI = {
         invGrid.className = 'grid-2';
         const buyCard = document.createElement('div');
         buyCard.className = 'sub-card';
-        buyCard.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">MERCHANT INVENTORY (BUY)</div>`;
+        buyCard.innerHTML = `<div style="color:#e3cd9b; font-weight:700; margin-bottom:6px;">MERCHANT INVENTORY (BUY)</div>`;
         Object.entries(m.inventory || {}).forEach(([k, qty]) => {
             const price = TradeWindowSystem.prices[k] || 15;
             const row = document.createElement('div');
@@ -2089,9 +2090,9 @@ const BetaUI = {
         if (typeof WorldMapView !== 'undefined') {
             const mapCard = document.createElement('div');
             mapCard.className = 'sub-card';
-            mapCard.innerHTML = `<div style="color:#fde68a; font-weight:700; margin-bottom:6px;">MAP SURVEYS</div>`;
+            mapCard.innerHTML = `<div style="color:#e3cd9b; font-weight:700; margin-bottom:6px;">MAP SURVEYS</div>`;
             const sale = WorldMapView.forSale();
-            if (!sale.length) mapCard.innerHTML += '<div style="font-size:11px; color:#94a3b8;">You own every survey there is.</div>';
+            if (!sale.length) mapCard.innerHTML += '<div style="font-size:11px; color:#a09580;">You own every survey there is.</div>';
             sale.forEach((s) => {
                 const row = document.createElement('div');
                 row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; font-size:11px;';
@@ -2107,9 +2108,9 @@ const BetaUI = {
 
         const sellCard = document.createElement('div');
         sellCard.className = 'sub-card';
-        sellCard.innerHTML = `<div style="color:#22d3ee; font-weight:700; margin-bottom:6px;">SELL FACT DOSSIERS (INTEL)</div>`;
+        sellCard.innerHTML = `<div style="color:#c9a66b; font-weight:700; margin-bottom:6px;">SELL FACT DOSSIERS (INTEL)</div>`;
         if (!CompactedHistoryEngine.packets.length) {
-            sellCard.innerHTML += `<div style="font-size:11px; color:#94a3b8;">No Fact Dossiers held. Knock out &amp; Cage a Specialist, or expose a Hidden Bad Deal!</div>`;
+            sellCard.innerHTML += `<div style="font-size:11px; color:#a09580;">No Fact Dossiers held. Knock out &amp; Cage a Specialist, or expose a Hidden Bad Deal!</div>`;
         } else {
             CompactedHistoryEngine.packets.forEach((pkt, idx) => {
                 const rival = pkt.ceiling === 'THE_CROWN' && m.houseId !== 'aethel';
@@ -2136,7 +2137,7 @@ const BetaUI = {
         top.className = 'grid-2';
         const cCard = document.createElement('div');
         cCard.className = 'sub-card';
-        cCard.innerHTML = `<div style="color:#34d399; font-weight:700; margin-bottom:6px;">DAY-${GameState.day} CAREER CONTRACTS (${avail.length} VISIBLE)</div>`;
+        cCard.innerHTML = `<div style="color:#9fae7c; font-weight:700; margin-bottom:6px;">DAY-${GameState.day} CAREER CONTRACTS (${avail.length} VISIBLE)</div>`;
         avail.slice(0, 6).forEach(sk => {
             const b = document.createElement('button'); b.className = 'btn-ui'; b.style.margin = '2px 4px 2px 0';
             b.textContent = `T${sk.tier}: ${sk.name}`;
@@ -2158,14 +2159,14 @@ const BetaUI = {
             const iCard = document.createElement('div');
             iCard.className = 'sub-card';
             iCard.style.marginTop = '8px';
-            iCard.innerHTML = `<div style="color:#38bdf8; font-weight:700; margin-bottom:4px;">CORRIDOR INTEL & CALIBRATION LEADS AT ${near.data.name.toUpperCase()} (${sigs.length} Signals)</div>`;
+            iCard.innerHTML = `<div style="color:#b9a57c; font-weight:700; margin-bottom:4px;">CORRIDOR INTEL & CALIBRATION LEADS AT ${near.data.name.toUpperCase()} (${sigs.length} Signals)</div>`;
             if (!sigs.length) {
-                iCard.innerHTML += `<div style="font-size:11px; color:#94a3b8;">No courier packets or diffused rumors at this node yet. Advance 1 Day [K] or open [L] Codex → Info Economy!</div>`;
+                iCard.innerHTML += `<div style="font-size:11px; color:#a09580;">No courier packets or diffused rumors at this node yet. Advance 1 Day [K] or open [L] Codex → Info Economy!</div>`;
             } else {
                 sigs.slice(0, 6).forEach(pkt => {
                     const row = document.createElement('div');
-                    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid #1e293b; padding:5px 0; font-size:11px;';
-                    row.innerHTML = `<div><b style="color:${pkt.calibrationRequired ? '#f43f5e' : '#67e8f9'};">[${pkt.claimState}]</b> ${pkt.payload?.title || pkt.packetType}<br><span style="color:#94a3b8; font-size:10px;">${pkt.packetType} • Hops: ${pkt.hops} • Distortion: ${Math.round((pkt.distortionScore || 0) * 100)}% • Target: ${pkt.payload?.targetHouse || 'Unknown'}</span></div>`;
+                    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid #2a241c; padding:5px 0; font-size:11px;';
+                    row.innerHTML = `<div><b style="color:${pkt.calibrationRequired ? '#b5523f' : '#d3bd92'};">[${pkt.claimState}]</b> ${pkt.payload?.title || pkt.packetType}<br><span style="color:#a09580; font-size:10px;">${pkt.packetType} • Hops: ${pkt.hops} • Distortion: ${Math.round((pkt.distortionScore || 0) * 100)}% • Target: ${pkt.payload?.targetHouse || 'Unknown'}</span></div>`;
                     if (pkt.calibrationRequired && typeof calibrateFactPacket === 'function') {
                         const cost = Math.max(2, pkt.calibrationCost || 4);
                         const calBtn = document.createElement('button');
@@ -2209,14 +2210,14 @@ const BetaUI = {
         top.className = 'grid-2';
         top.innerHTML = `
             <div class="sub-card">
-                <div style="color:#38bdf8; font-weight:700;">SETTLEMENT GRAPH (${node?.name || 'The Capital'})</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">VoidTaint: <b>${Math.round((GraphEngine.getNodeTaint(nodeId) || 0) * 100)}%</b> • Links: ${neighbors.map(n => `${n.name} (${n.terrainType})`).join(', ')}</div>
-                <div style="font-size:10px; color:#94a3b8;">ORDERLY Intel: VoidTaint adds latency & redaction. HERESY Rumors: VoidTaint accelerates spread & mutates claims.</div>
+                <div style="color:#b9a57c; font-weight:700;">SETTLEMENT GRAPH (${node?.name || 'The Capital'})</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">VoidTaint: <b>${Math.round((GraphEngine.getNodeTaint(nodeId) || 0) * 100)}%</b> • Links: ${neighbors.map(n => `${n.name} (${n.terrainType})`).join(', ')}</div>
+                <div style="font-size:10px; color:#a09580;">ORDERLY Intel: VoidTaint adds latency & redaction. HERESY Rumors: VoidTaint accelerates spread & mutates claims.</div>
             </div>
             <div class="sub-card">
-                <div style="color:#fbbf24; font-weight:700;">HYBRID PROPAGATION LEDGER</div>
-                <div style="font-size:11px; color:#cbd5e1; margin:4px 0;">Carrier Packets: <b>${CaravanLogisticsEngine.totalPacketsDelivered}</b> • Rumor Hops: <b>${CaravanLogisticsEngine.totalPassiveDiffusions}</b></div>
-                <div style="font-size:10px; color:#94a3b8;">Arrived Here: ${intel.arrivedPackets.length} • Rumors Here: ${intel.rumors.length} • Live Caravans: ${CaravanLogisticsEngine.caravans.filter(c => c.alive).length}</div>
+                <div style="color:#d2a24c; font-weight:700;">HYBRID PROPAGATION LEDGER</div>
+                <div style="font-size:11px; color:#cbbfa8; margin:4px 0;">Carrier Packets: <b>${CaravanLogisticsEngine.totalPacketsDelivered}</b> • Rumor Hops: <b>${CaravanLogisticsEngine.totalPassiveDiffusions}</b></div>
+                <div style="font-size:10px; color:#a09580;">Arrived Here: ${intel.arrivedPackets.length} • Rumors Here: ${intel.rumors.length} • Live Caravans: ${CaravanLogisticsEngine.caravans.filter(c => c.alive).length}</div>
             </div>
         `;
         bodyEl.appendChild(top);
@@ -2267,13 +2268,13 @@ const BetaUI = {
         list.className = 'grid-2';
         const allPackets = [...intel.arrivedPackets, ...intel.rumors];
         if (!allPackets.length) {
-            list.innerHTML = `<div class="sub-card" style="grid-column:span 2; color:#94a3b8;">No arrived packets or rumors here yet. Click "+24H CARAVAN & DIFFUSION TICK"!</div>`;
+            list.innerHTML = `<div class="sub-card" style="grid-column:span 2; color:#a09580;">No arrived packets or rumors here yet. Click "+24H CARAVAN & DIFFUSION TICK"!</div>`;
         } else {
             allPackets.slice(0, 8).forEach(pkt => {
                 const c = document.createElement('div');
                 c.className = 'sub-card';
                 const p = pkt.payload || {};
-                c.innerHTML = `<div style="font-weight:700; color:${pkt.alignment === 'HERESY' ? '#e879f9' : '#fde68a'};">${p.title || pkt.packetType} <span class="badge">${pkt.claimState}</span></div><div style="font-size:10px; color:#94a3b8; margin:3px 0;">${pkt.packetType} (${pkt.alignment}) • Hops: ${pkt.hops} • ${pkt.transitHours}h • Dist: ${Math.round((pkt.distortionScore || 0) * 100)}% • Mut: ${Math.round((pkt.mutationScore || 0) * 100)}%</div><div style="font-size:10px; color:#cbd5e1;">Source: ${p.source} • Owner: ${p.owner}</div><div style="font-size:10px; color:#fca5a5;">Risk: ${p.risk}</div>`;
+                c.innerHTML = `<div style="font-weight:700; color:${pkt.alignment === 'HERESY' ? '#b9a0a8' : '#e3cd9b'};">${p.title || pkt.packetType} <span class="badge">${pkt.claimState}</span></div><div style="font-size:10px; color:#a09580; margin:3px 0;">${pkt.packetType} (${pkt.alignment}) • Hops: ${pkt.hops} • ${pkt.transitHours}h • Dist: ${Math.round((pkt.distortionScore || 0) * 100)}% • Mut: ${Math.round((pkt.mutationScore || 0) * 100)}%</div><div style="font-size:10px; color:#cbbfa8;">Source: ${p.source} • Owner: ${p.owner}</div><div style="font-size:10px; color:#cf9a8c;">Risk: ${p.risk}</div>`;
                 if (pkt.calibrationRequired && typeof calibrateFactPacket === 'function') {
                     const cost = Math.max(2, pkt.calibrationCost || 4);
                     const b = document.createElement('button'); b.className = 'btn-ui amber'; b.style.marginTop = '5px';

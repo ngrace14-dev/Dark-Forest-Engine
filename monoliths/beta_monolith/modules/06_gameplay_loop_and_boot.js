@@ -717,7 +717,7 @@ function bindBetaInputs() {
                 pk?.setAutoBlock?.(GameState.playerAutoBlock);
                 const prof = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
                 const pctStr = prof ? ` (${Math.round(prof.effectiveChance * 100)}% · ${prof.tierLabel})` : '';
-                BetaUI.toast(GameState.playerAutoBlock ? `🛡️ [9] Player Auto-Block: ON${pctStr}` : '🛡️ [9] Player Auto-Block: OFF');
+                BetaUI.toast(GameState.playerAutoBlock ? `Auto-block on${pctStr}` : 'Auto-block off');
             })
             .bindAction('Numpad9', () => {
                 GameState.playerAutoBlock = !GameState.playerAutoBlock;
@@ -725,19 +725,22 @@ function bindBetaInputs() {
                 pk?.setAutoBlock?.(GameState.playerAutoBlock);
                 const prof = (typeof SkillEngine !== 'undefined' && SkillEngine.getMeleeDefenseProfile) ? SkillEngine.getMeleeDefenseProfile() : null;
                 const pctStr = prof ? ` (${Math.round(prof.effectiveChance * 100)}% · ${prof.tierLabel})` : '';
-                BetaUI.toast(GameState.playerAutoBlock ? `🛡️ [9] Player Auto-Block: ON${pctStr}` : '🛡️ [9] Player Auto-Block: OFF');
+                BetaUI.toast(GameState.playerAutoBlock ? `Auto-block on${pctStr}` : 'Auto-block off');
             })
             .bindAction('KeyO', () => {
+                if (!DFE_DEV) return;
                 if (typeof TomographicPipeline === 'undefined') return;
                 TomographicPipeline.enabled = !TomographicPipeline.enabled;
                 BetaUI.toast(TomographicPipeline.enabled ? `3-Layer Tomographic Brain-Scan ON (Slice ${Math.round(TomographicPipeline.clipMax * 48)}/48) • [ / ] to scrub` : 'Tomographic Brain-Scan OFF');
             })
             .bindAction('BracketLeft', () => {
+                if (!DFE_DEV) return;
                 if (typeof TomographicPipeline === 'undefined') return;
                 TomographicPipeline.clipMax = Math.max(0.08, Number((TomographicPipeline.clipMax - 0.08).toFixed(2)));
                 BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
             })
             .bindAction('BracketRight', () => {
+                if (!DFE_DEV) return;
                 if (typeof TomographicPipeline === 'undefined') return;
                 TomographicPipeline.clipMax = Math.min(1.0, Number((TomographicPipeline.clipMax + 0.08).toFixed(2)));
                 BetaUI.toast(`Tomographic Clip Plane: ${Math.round(TomographicPipeline.clipMax * 48)}/48`);
@@ -779,7 +782,7 @@ function bindBetaInputs() {
     document.getElementById('btn-audio')?.addEventListener('click', (e) => {
         BetaSFX.enabled = !BetaSFX.enabled;
         e.currentTarget.classList.toggle('active', BetaSFX.enabled);
-        e.currentTarget.textContent = BetaSFX.enabled ? '♪ SFX' : '♪ MUTE';
+        e.currentTarget.textContent = BetaSFX.enabled ? 'Sound on' : 'Sound off';
     });
 }
 
@@ -1148,7 +1151,7 @@ function stepSimulation(dt) {
     if (RelativityTimeSystem.visualShiftFlashTimer > 0) RelativityTimeSystem.visualShiftFlashTimer = Math.max(0, RelativityTimeSystem.visualShiftFlashTimer - dt);
     const shadeEvt = EntropyShadeSystem.step(GameState.day, GameState.clock);
     if (shadeEvt && shadeEvt.enteredHouse) {
-        BetaUI.toast(`ENTROPY SHADE entered ${shadeEvt.enteredHouse.seat} (Mutation Wave #${shadeEvt.mutationsTriggered})`);
+        if (DFE_DEV) BetaUI.toast(`ENTROPY SHADE entered ${shadeEvt.enteredHouse.seat} (Mutation Wave #${shadeEvt.mutationsTriggered})`);
     }
     const seedBloom = HeraldSeedLifecycle.step(dt);
     if (seedBloom && seedBloom.bloomed) {
@@ -1239,18 +1242,20 @@ function stepSimulation(dt) {
 
     // 19:00 Sunset Scribe Audit + Day Clock + 24h Huntsman's Scorn tick
     // a guest keeps the host's hours
+    GameState.beat = (GameState.beat || 0) + dt * 0.35;
     if (!Coop.guest()) {
-        GameState.clock += dt * 0.35;
-        HuntsmanMantleSystem.tickHours(dt * 0.35);
+        const hours = dt * 24 / (DAY_MINUTES * 60);
+        GameState.clock += hours;
+        HuntsmanMantleSystem.tickHours(hours);
         if (GameState.clock >= 19.0 && GameState.sunsetAuditedDay !== GameState.day) {
             GameState.sunsetAuditedDay = GameState.day;
             if (GameState.heatCheckpoint > 0) {
                 if (GameState.heat === 0) {
                     GameState.heat = GameState.heatCheckpoint;
-                    BetaUI.toast(`19:00 SUNSET AUDIT: 0 Posters left -> Full Heat (${GameState.heat}) re-posted!`);
+                    BetaUI.toast('Sunset. The scribes have put your poster back up.');
                 } else {
                     GameState.heatCheckpoint = GameState.heat;
-                    BetaUI.toast(`19:00 SUNSET AUDIT: Reduced Poster Quota logged (${GameState.heat}).`);
+                    BetaUI.toast('Sunset. The scribes count your posters and find fewer.');
                 }
             }
         }
@@ -1267,7 +1272,7 @@ function stepSimulation(dt) {
     if (GameState.hp < GameState.maxHp * 0.45 && !GameState.sensoryVoid && !GameState.orbMarkActive) {
         GameState.orbMarkActive = true;
         CompactedHistoryEngine.mintFactPacket('FORCE', 'Huntsman Spherical Idol Mark', 'Low Vitae drew the Huntsman & Orb.', 'THE_ORB_DUNE', 'THE_BAIT_LURE');
-        BetaUI.toast('THE HUNTSMAN & ORB MARKED YOU BELOW 45% VITAE!');
+        BetaUI.toast('You are bleeding badly. The Huntsman has marked you.');
     }
 }
 

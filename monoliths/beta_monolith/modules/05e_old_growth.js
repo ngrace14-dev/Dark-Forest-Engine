@@ -4,7 +4,7 @@ const OldGrowth = {
     IDS: [1, 2, 3, 4].map((n) => `env_redwood_${n}`),
     CELL: 19,            // metres between trees
     RADIUS: 170,
-    NEAR: 60,
+    NEAR: { near: 20, mid: 32, far: 45, all: 60 },    // the full model only this close, by how far the player has chosen to see
     HEIGHT: [34, 58],
     CAPITAL_CLEAR: 380,
     kinds: null,
@@ -118,6 +118,7 @@ const OldGrowth = {
         const px = GameState.x, pz = GameState.z, c = this.CELL, span = Math.ceil(this.RADIUS / c);
         const ci = Math.round(px / c), cj = Math.round(pz / c);
         const used = this.kinds.map(() => ({ near: 0, far: 0 }));
+        const close = this.NEAR[Graphics.get().view] ?? 60, edge = Math.min(this.RADIUS, Graphics.reach + 40);
         const dummy = new THREE.Object3D();
         this.trees = [];
         // anything the player has to walk up to keeps a clearing: seams, herb beds, a lost forager's satchel
@@ -131,16 +132,17 @@ const OldGrowth = {
                 if (d > this.RADIUS || this.hash(i, j, 3) > 0.88 || !this.clear(world, x, z)) continue;
                 const k = Math.floor(this.hash(i, j, 4) * this.kinds.length);
                 const height = this.HEIGHT[0] + this.hash(i, j, 5) * (this.HEIGHT[1] - this.HEIGHT[0]);
-                const level = d < this.NEAR ? 'near' : 'far';
+                const level = d < close ? 'near' : 'far';
                 const r = height * this.kinds[k].root;
                 if (keep.some((n) => Math.hypot(n.x - x, n.z - z) < r + 1.5)) continue;
                 const y = (world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0) - 0.3;
+                this.trees.push({ x, z, r });
+                if (d > edge) continue;                  // too far off to be in the picture
                 dummy.position.set(x, y, z);
                 dummy.rotation.y = this.hash(i, j, 6) * Math.PI * 2;
                 dummy.scale.setScalar(height);
                 dummy.updateMatrix();
                 this.kinds[k][`${level}Mesh`].setMatrixAt(used[k][level]++, dummy.matrix);
-                this.trees.push({ x, z, r });
             }
         }
         this.kinds.forEach((kind, k) => {

@@ -181,7 +181,7 @@ const WorldMapView = {
 #world-map .wm-north{position:absolute;right:26px;top:64px;width:44px;height:44px;border:1px solid #8d877a;border-radius:50%;text-align:center;line-height:44px;pointer-events:none}
 </style><div class="wm-marks"></div><div class="wm-bar wm-top"></div><div class="wm-north"><div>&#9650;<br></div></div><div class="wm-info"></div>
 <div class="wm-bar wm-bottom"><span>Merchants sell surveys of uncharted land</span><span>Drag to move</span><span>Wheel to zoom</span><span>Right-drag to turn</span><span>Click to set a marker</span>
-<button data-a="me">Find me [Space]</button><button data-a="land">Whole land [Z]</button><button data-a="dreams">Dreams &amp; news</button><button data-a="close">Close [M]</button></div>`;
+<button data-a="me">Find me [Space]</button><button data-a="land">Whole land [Z]</button><button data-a="dreams">News</button><button data-a="close">Close [M]</button></div>`;
         document.body.appendChild(el);
 
         const renderer = this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });

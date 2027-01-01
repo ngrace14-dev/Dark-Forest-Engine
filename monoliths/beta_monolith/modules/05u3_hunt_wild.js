@@ -132,7 +132,7 @@ const Hunters = {
         // with nobody for a long way round it only walks its ground, and costs nothing to speak of
         if (Math.hypot(px - t.x, pz - t.z) > 200 && !(Coop.hosting() && Coop.peers().some((p) => Math.hypot(p.x - t.x, p.z - t.z) < 200))) {
             this.drop(t.id);
-            const a = (GameState.clock * 0.9 + t.homeX) % (Math.PI * 2), tx = t.homeX + Math.cos(a) * 14, tz = t.homeZ + Math.sin(a) * 14;
+            const a = ((GameState.beat || 0) * 0.9 + t.homeX) % (Math.PI * 2), tx = t.homeX + Math.cos(a) * 14, tz = t.homeZ + Math.sin(a) * 14;
             t.heading = Math.atan2(tx - t.x, tz - t.z);
             return { tx, tz, spd: t.speed * 0.6, mode: 'wander', after: null, peer: null };
         }

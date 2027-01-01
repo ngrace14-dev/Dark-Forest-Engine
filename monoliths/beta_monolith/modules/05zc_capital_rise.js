@@ -554,9 +554,9 @@ const CapitalRise = {
             const len = Math.hypot(r.b.x - r.a.x, r.b.z - r.a.z), nx = -(r.b.z - r.a.z) / len * w / 2, nz = (r.b.x - r.a.x) / len * w / 2;
             list.push([[[r.a.x + nx, y, r.a.z + nz], [r.b.x + nx, y, r.b.z + nz], [r.b.x - nx, y, r.b.z - nz], [r.a.x - nx, y, r.a.z - nz]], [[0, 0], [len, 0], [len, w], [0, w]]]);
         };
-        this.openRuns().forEach((r, i) => { strip(lanes, r, r.w, 0.04 + (i % 5) * 0.002); strip(threads, r, 1.0, 0.075); });
+        this.openRuns().forEach((r, i) => { strip(lanes, r, r.w, 0.04 + (i % 5) * 0.002); strip(threads, r, 0.12, 0.075); });
         const laneStone = this.stone('wall', 7, 0xeee6d4); laneStone.side = THREE.DoubleSide;
-        const ember = new THREE.MeshBasicMaterial({ color: 0xff6a1f, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        const ember = new THREE.MeshBasicMaterial({ color: 0xa8481c, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
         const laneMesh = this.sheet(lanes, laneStone), threadMesh = this.sheet(threads, ember);
         laneMesh.castShadow = threadMesh.castShadow = false;
         group.add(laneMesh, threadMesh);

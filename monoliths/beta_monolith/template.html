@@ -4,30 +4,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>DARK FOREST // Year 12,000 AF (Master Codex Edition — Phase 2.3R)</title>
+    <title>Dark Forest</title>
     <style>
         :root {
-            --iron-bg: rgba(13, 16, 23, 0.93);
-            --iron-panel: rgba(18, 22, 32, 0.95);
-            --iron-border: rgba(120, 113, 108, 0.45);
-            --amber: #fbbf24;
-            --cyan: #22d3ee;
-            --crimson: #ef4444;
-            --emerald: #34d399;
-            --purple: #c084fc;
-            --text: #e2e8f0;
-            --muted: #94a3b8;
+            --type: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
+            --iron-bg: rgba(20, 16, 11, 0.86);
+            --iron-panel: rgba(22, 18, 13, 0.97);
+            --iron-border: rgba(120, 98, 62, 0.5);
+            --amber: #d2a24c;
+            --cyan: #c9a66b;
+            --crimson: #a63a2e;
+            --emerald: #9fae7c;
+            --purple: #b9a0a8;
+            --text: #e4dac6;
+            --muted: #a09580;
         }
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
             background-color: #07090e; color: var(--text);
-            font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: var(--type);
             font-size: 13px;
         }
         .hidden { display: none !important; }
         .font-display { font-family: Cinzel, Georgia, 'Times New Roman', serif; letter-spacing: 0.05em; }
-        .font-mono-ui { font-family: 'JetBrains Mono', Consolas, 'Courier New', monospace; }
+        .font-mono-ui { font-family: var(--type); }
         #viewport-wrap { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; transition: filter 0.22s ease; }
         #viewport-wrap.focus-eagle-eye { filter: saturate(0.28) contrast(1.2) brightness(0.95); }
         #viewport-wrap.sensory-void { filter: brightness(0.76) contrast(1.12) hue-rotate(-14deg); }
@@ -58,7 +59,7 @@
             20% { opacity: 1; transform: translate(-50%, -14px) scale(1.18); }
             100% { opacity: 0; transform: translate(-50%, -44px) scale(0.92); }
         }
-        .beta-dmg-popup { position: absolute; font-family: 'JetBrains Mono', monospace; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.9); animation: betaFloatDmg 0.72s cubic-bezier(0.16,1,0.3,1) forwards; white-space: nowrap; }
+        .beta-dmg-popup { position: absolute; font-family: var(--type); font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.9); animation: betaFloatDmg 0.72s cubic-bezier(0.16,1,0.3,1) forwards; white-space: nowrap; }
         .kd-char { display: inline-block; opacity: 0; transform: translateY(3px) scale(0.85); transition: opacity 0.05s ease-out, transform 0.07s cubic-bezier(0.34,1.56,0.64,1); }
         .kd-char.visible, .kd-char.instant { opacity: 1; transform: translateY(0) scale(1); }
         .kd-char.instant { transition: none; }
@@ -82,67 +83,72 @@
             box-shadow: 0 10px 30px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.08);
             padding: 8px 11px;
         }
-        .bar-track { width: 100%; height: 7px; background: #0f172a; border: 1px solid #334155; border-radius: 3px; overflow: hidden; }
+        .bar-track { width: 100%; height: 7px; background: #15110c; border: 1px solid #3f372b; border-radius: 3px; overflow: hidden; }
         .bar-fill { height: 100%; transition: width 0.15s linear; }
         .btn-ui {
             pointer-events: auto; cursor: pointer;
-            background: linear-gradient(180deg, #1e2433 0%, #111520 100%);
-            color: var(--text); border: 1px solid #475569; border-radius: 4px;
+            background: linear-gradient(180deg, #2a231a 0%, #17130e 100%);
+            color: var(--text); border: 1px solid #544a3a; border-radius: 4px;
             padding: 5px 9px; font-size: 11px; font-weight: 600;
-            font-family: 'JetBrains Mono', Consolas, monospace;
+            font-family: var(--type);
         }
-        .btn-ui:hover { border-color: var(--amber); color: #fde68a; }
-        .btn-ui.active { border-color: var(--cyan); color: var(--cyan); background: #0d2630; }
-        .btn-ui.amber { border-color: #d97706; color: #fde68a; background: linear-gradient(180deg, #451a03 0%, #271002 100%); }
-        .btn-ui.crimson { border-color: #dc2626; color: #fecaca; background: linear-gradient(180deg, #450a0a 0%, #240505 100%); }
-        .modal-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(3, 5, 9, 0.84); display: flex; align-items: center; justify-content: center; padding: 14px; }
-        .modal-shell { width: 100%; max-width: 980px; max-height: 90vh; background: var(--iron-panel); border: 1.5px solid #64748b; border-radius: 8px; box-shadow: 0 24px 64px rgba(0,0,0,0.95); display: flex; flex-direction: column; overflow: hidden; }
-        .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #0a0d14; border-bottom: 1px solid #334155; }
-        .modal-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; background: #0d111a; border-bottom: 1px solid #1e293b; }
-        .tab-pill { cursor: pointer; background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 4px; padding: 5px 10px; font-size: 11px; font-weight: 600; font-family: 'JetBrains Mono', Consolas, monospace; }
-        .tab-pill.active { color: var(--cyan); border-color: rgba(34,211,238,0.45); background: rgba(34,211,238,0.09); }
+        .btn-ui:hover { border-color: var(--amber); color: #e3cd9b; }
+        .btn-ui.active { border-color: var(--cyan); color: var(--cyan); background: #33281a; }
+        .btn-ui.amber { border-color: #8c6a33; color: #e3cd9b; background: linear-gradient(180deg, #451a03 0%, #271002 100%); }
+        .btn-ui.crimson { border-color: #8b3226; color: #e0b9ae; background: linear-gradient(180deg, #450a0a 0%, #240505 100%); }
+        .modal-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(6, 5, 3, 0.72); display: flex; align-items: center; justify-content: center; padding: 14px; }
+        .modal-shell { width: 100%; max-width: 980px; max-height: 90vh; background: var(--iron-panel); border: 1.5px solid #7d7362; border-radius: 8px; box-shadow: 0 24px 64px rgba(0,0,0,0.95); display: flex; flex-direction: column; overflow: hidden; }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #14100b; border-bottom: 1px solid #3f372b; }
+        .modal-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 12px; background: #14100b; border-bottom: 1px solid #2a241c; }
+        .tab-pill { cursor: pointer; background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 4px; padding: 5px 10px; font-size: 11px; font-weight: 600; font-family: var(--type); }
+        .tab-pill.active { color: var(--cyan); border-color: rgba(201,166,107,0.5); background: rgba(201,166,107,0.1); }
         .modal-body { padding: 12px 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
         .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
         .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
-        .sub-card { background: rgba(9, 12, 18, 0.88); border: 1px solid #293244; border-radius: 5px; padding: 8px 10px; }
-        .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-family: monospace; border: 1px solid #475569; }
-        .toast-box { align-self: center; pointer-events: none; background: rgba(8, 12, 20, 0.95); border: 1px solid var(--cyan); color: #cffafe; padding: 6px 14px; border-radius: 5px; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; }
-        .ascii-atlas { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 11px; line-height: 1.18; background: #04060a; color: #a5f3fc; border: 1px solid #1e293b; border-radius: 5px; padding: 8px; overflow-x: auto; white-space: pre; }
+        .sub-card { background: rgba(12, 10, 7, 0.7); border: 1px solid #38302a; border-radius: 5px; padding: 8px 10px; }
+        .badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-family: var(--type); border: 1px solid #544a3a; }
+        .toast-box { align-self: center; pointer-events: none; background: rgba(18, 14, 10, 0.92); border: 1px solid var(--cyan); color: #eadfc8; padding: 6px 14px; border-radius: 5px; font-family: var(--type); font-size: 11px; }
+        .ascii-atlas { font-family: var(--type); font-size: 11px; line-height: 1.18; background: #04060a; color: #d3bd92; border: 1px solid #2a241c; border-radius: 5px; padding: 8px; overflow-x: auto; white-space: pre; }
         .hotkey-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
-        .pill-kv { font-size: 11px; color: #cbd5e1; }
+        .pill-kv { font-size: 11px; color: #cbbfa8; }
         .pill-kv b { color: var(--amber); }
         /* --- Oblivion-Inspired Master Menu & Organized HUD --- */
         .obl-pillar-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px 12px; background: linear-gradient(180deg, #16120d 0%, #0d0b09 100%); border-bottom: 1.5px solid #78552b; }
-        .obl-pillar-btn { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border-radius: 5px; border: 1px solid #473928; background: linear-gradient(180deg, #211b14 0%, #13100c 100%); color: #cbd5e1; font-family: Cinzel, Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; transition: 0.14s ease; }
-        .obl-pillar-btn:hover { border-color: #d97706; color: #fde68a; }
-        .obl-pillar-btn.active { border-color: #fbbf24; color: #fef3c7; background: linear-gradient(180deg, #452809 0%, #241405 100%); box-shadow: inset 0 1px 0 rgba(253,230,138,0.28), 0 0 12px rgba(217,119,6,0.25); }
+        .obl-pillar-btn { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px; border-radius: 5px; border: 1px solid #473928; background: linear-gradient(180deg, #211b14 0%, #13100c 100%); color: #cbbfa8; font-family: Cinzel, Georgia, serif; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; transition: 0.14s ease; }
+        .obl-pillar-btn:hover { border-color: #8c6a33; color: #e3cd9b; }
+        .obl-pillar-btn.active { border-color: #d2a24c; color: #efe2c4; background: linear-gradient(180deg, #452809 0%, #241405 100%); box-shadow: inset 0 1px 0 rgba(253,230,138,0.28), 0 0 12px rgba(217,119,6,0.25); }
         .obl-split { display: grid; grid-template-columns: minmax(290px, 1.15fr) minmax(280px, 0.85fr); gap: 10px; min-height: 410px; }
         @media (max-width: 760px) { .obl-split { grid-template-columns: 1fr; } }
         .obl-pane { background: linear-gradient(180deg, rgba(20, 17, 13, 0.96) 0%, rgba(12, 11, 10, 0.96) 100%); border: 1px solid #57442d; border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
         .obl-list-scroll { overflow-y: auto; max-height: 415px; display: flex; flex-direction: column; gap: 4px; padding-right: 3px; }
-        .obl-row { cursor: pointer; display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 4px; border: 1px solid #2b241c; background: rgba(24, 20, 16, 0.85); color: #e2e8f0; font-size: 11px; transition: 0.1s ease; }
+        .obl-row { cursor: pointer; display: grid; grid-template-columns: 26px 1fr auto auto; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 4px; border: 1px solid #2b241c; background: rgba(24, 20, 16, 0.85); color: #e4dac6; font-size: 11px; transition: 0.1s ease; }
         .obl-row:hover { border-color: #92662f; background: rgba(45, 34, 22, 0.85); }
-        .obl-row.selected { border-color: #fbbf24; background: linear-gradient(90deg, rgba(120, 53, 15, 0.42) 0%, rgba(30, 22, 14, 0.92) 100%); }
-        .obl-row.equipped { border-left: 3px solid #34d399; }
+        .obl-row.selected { border-color: #d2a24c; background: linear-gradient(90deg, rgba(120, 53, 15, 0.42) 0%, rgba(30, 22, 14, 0.92) 100%); }
+        .obl-row.equipped { border-left: 3px solid #9fae7c; }
         .obl-paperdoll { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
         .obl-slot-chip { background: rgba(12, 10, 8, 0.9); border: 1px solid #3d3122; border-radius: 4px; padding: 4px 6px; font-size: 10px; display: flex; justify-content: space-between; align-items: center; gap: 4px; }
         .obl-skill-bar { width: 100%; height: 6px; background: #14110e; border: 1px solid #3d3122; border-radius: 3px; overflow: hidden; margin-top: 3px; }
-        .obl-skill-fill { height: 100%; background: linear-gradient(90deg, #b45309 0%, #fbbf24 100%); }
+        .obl-skill-fill { height: 100%; background: linear-gradient(90deg, #7a5a2a 0%, #d2a24c 100%); }
         .hud-bottom-grid { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; width: 100%; }
         .obl-hud-corner { pointer-events: auto; display: flex; align-items: flex-end; gap: 7px; flex-wrap: wrap; }
         .obl-medallion { cursor: pointer; display: flex; align-items: center; gap: 7px; background: linear-gradient(180deg, rgba(24, 19, 14, 0.94) 0%, rgba(12, 10, 9, 0.95) 100%); border: 1.5px solid #78552b; border-radius: 6px; padding: 6px 9px; min-width: 146px; box-shadow: 0 8px 22px rgba(0,0,0,0.82), inset 0 1px 0 rgba(253,230,138,0.14); transition: 0.12s ease; }
-        .obl-medallion:hover { border-color: #fbbf24; }
-        .obl-medallion.spell-active { border-color: #6366f1; box-shadow: 0 8px 22px rgba(0,0,0,0.82), 0 0 12px rgba(99,102,241,0.32); }
+        .obl-medallion:hover { border-color: #d2a24c; }
+        .obl-medallion.spell-active { border-color: #6f7690; box-shadow: 0 8px 22px rgba(0,0,0,0.82), 0 0 0 transparent; }
         .obl-quickbar { pointer-events: auto; display: flex; gap: 4px; background: rgba(13, 12, 11, 0.92); border: 1px solid #57442d; border-radius: 6px; padding: 4px; }
-        .obl-qslot { cursor: pointer; position: relative; width: 44px; height: 44px; border-radius: 5px; border: 1px solid #3d3122; background: linear-gradient(180deg, #1f1a14 0%, #110f0d 100%); color: #e2e8f0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; transition: 0.1s ease; }
-        .obl-qslot:hover { border-color: #fbbf24; }
-        .obl-qslot.active-glow { border-color: #fbbf24; box-shadow: 0 0 10px rgba(251,191,36,0.45); background: linear-gradient(180deg, #3b260c 0%, #1a1209 100%); }
+        .obl-qslot { cursor: pointer; position: relative; width: 44px; height: 44px; border-radius: 5px; border: 1px solid #3d3122; background: linear-gradient(180deg, #1f1a14 0%, #110f0d 100%); color: #e4dac6; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 16px; transition: 0.1s ease; }
+        .obl-qslot:hover { border-color: #d2a24c; }
+        .obl-qslot.active-glow { border-color: #d2a24c; box-shadow: 0 0 10px rgba(251,191,36,0.45); background: linear-gradient(180deg, #3b260c 0%, #1a1209 100%); }
         .obl-qslot.on-cd { opacity: 0.48; }
-        .obl-qslot-key { position: absolute; top: 2px; left: 4px; font-size: 9px; font-family: 'JetBrains Mono', monospace; color: #fde68a; font-weight: 700; }
-        .obl-qslot-cost { position: absolute; bottom: 1px; right: 3px; font-size: 8px; font-family: 'JetBrains Mono', monospace; color: #93c5fd; }
+        .obl-qslot-key { position: absolute; top: 2px; left: 4px; font-size: 9px; font-family: var(--type); color: #e3cd9b; font-weight: 700; }
+        .obl-qslot-cost { position: absolute; bottom: 1px; right: 3px; font-size: 8px; font-family: var(--type); color: #a9b2bd; }
+        .ico, #hud-wpn-icon, .obl-qslot > span:nth-child(2) { filter: grayscale(1) sepia(0.45) brightness(1.05); }
+        .rune { color: #d9c08a; font-family: 'Segoe UI Historic', 'Noto Sans Runic', var(--type); }
+        .hud-line { display: grid; grid-template-columns: 58px 1fr 34px; align-items: center; gap: 7px; font-size: 11px; color: #cbbfa8; }
+        .hud-line span:last-child { text-align: right; font-size: 10px; color: #a09580; }
+        #modal-body { font-size: 13px; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #090c12; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: #14100b; }
+        ::-webkit-scrollbar-thumb { background: #3f372b; border-radius: 3px; }
     </style>
 </head>
 <body>
@@ -158,88 +164,77 @@
     <!-- MAIN HUD -->
     <div id="hud-root" class="hud-layer">
         <div class="hud-row">
-            <div class="iron-card" style="min-width:255px; max-width:310px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:5px;">
-                    <span class="font-display" style="font-size:13px; font-weight:800; color:#fde68a;" id="hud-identity">SEEKER</span>
-                    <span class="font-mono-ui" style="font-size:10px; color:#67e8f9;" id="hud-clock">DAY 1/14 • 08:00</span>
+            <div class="iron-card" style="width:228px; padding:8px 11px;">
+                <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px;">
+                    <span class="font-display" style="font-size:13px; font-weight:700; color:#e3cd9b;" id="hud-identity">Seeker</span>
+                    <span style="font-size:11px; color:#a09580;" id="hud-clock">Day 1, morning</span>
                 </div>
-                <div style="display:flex; flex-direction:column; gap:4px; margin-bottom:6px;">
-                    <div>
-                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span>VITAE</span><span id="hud-hp-txt">100 / 100</span></div>
-                        <div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#ef4444;"></div></div>
-                    </div>
-                    <div>
-                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span style="color:#a5b4fc;">MAGICKA</span><span id="hud-magicka-txt" style="color:#c7d2fe;">100 / 100</span></div>
-                        <div class="bar-track"><div id="hud-magicka-bar" class="bar-fill" style="width:100%; background:linear-gradient(90deg,#4f46e5,#818cf8);"></div></div>
-                    </div>
-                    <div>
-                        <div style="display:flex; justify-content:space-between; font-size:10px;"><span>WARD / STAMINA</span><span id="hud-ward-txt">100%</span></div>
-                        <div class="bar-track"><div id="hud-ward-bar" class="bar-fill" style="width:100%; background:#22d3ee;"></div></div>
-                    </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:10px;">
-                        <div>HUNGER: <span id="hud-hunger" style="color:#fbbf24;">100%</span></div>
-                        <div>WARMTH: <span id="hud-warmth" style="color:#38bdf8;">100%</span></div>
-                    </div>
+                <div style="display:flex; flex-direction:column; gap:4px;">
+                    <div class="hud-line"><span>Health</span><div class="bar-track"><div id="hud-hp-bar" class="bar-fill" style="width:100%; background:#a63a2e;"></div></div><span id="hud-hp-txt">100</span></div>
+                    <div class="hud-line"><span>Magicka</span><div class="bar-track"><div id="hud-magicka-bar" class="bar-fill" style="width:100%; background:#5d6b93;"></div></div><span id="hud-magicka-txt">100</span></div>
+                    <div class="hud-line"><span>Stamina</span><div class="bar-track"><div id="hud-ward-bar" class="bar-fill" style="width:100%; background:#8c9560;"></div></div><span id="hud-ward-txt">100</span></div>
                 </div>
-                <div class="font-mono-ui" style="display:grid; grid-template-columns:1fr 1fr; gap:3px; font-size:10px; border-top:1px solid #293244; padding-top:5px;">
-                    <div>Tallies: <b id="hud-tallies" style="color:#fde68a;">45</b></div>
-                    <div>Fuel: <b id="hud-fuel" style="color:#22d3ee;">2</b></div>
-                    <div>Story Dens: <b id="hud-density" style="color:#f472b6;">5</b></div>
-                    <div>Heat: <b id="hud-heat" style="color:#f87171;">0/600</b></div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:2px 10px; font-size:11px; color:#a09580; margin-top:6px;">
+                    <div>Food <span id="hud-hunger" style="color:#cbbfa8;">100%</span></div>
+                    <div>Warmth <span id="hud-warmth" style="color:#cbbfa8;">100%</span></div>
+                    <div>Tallies <b id="hud-tallies" style="color:#e3cd9b;">45</b></div>
+                    <div>Fuel <b id="hud-fuel" style="color:#e3cd9b;">2</b></div>
+                    <div id="hud-heat-row" class="hidden" style="grid-column:1/3; color:#cf9a8c;">Bounty on you: <b id="hud-heat">0</b></div>
                 </div>
+                <span id="hud-density" class="hidden"></span>
                 <div id="hud-status-pills" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:5px;"></div>
             </div>
 
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
                 <div class="iron-card" style="display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; border-color:#78552b;">
-                    <button id="btn-master-menu" class="btn-ui amber">[TAB] MENU</button>
-                    <button id="btn-items" class="btn-ui">[I] ITEMS</button>
-                    <button id="btn-magic" class="btn-ui" style="border-color:#6366f1; color:#c7d2fe;">✨ MAGIC</button>
-                    <button id="btn-atlas" class="btn-ui">[M] MAP</button>
-                    <button id="btn-site" class="btn-ui">[SITE]</button>
-                    <button id="btn-cam" class="btn-ui">[V] View</button>
-                    <button id="btn-forge" style="display:none" class="btn-ui" title="Open .GLB Asset Forge [U]">[U] .GLB</button>
-                    <button id="btn-settings" class="btn-ui">[N] SYSTEM</button>
-                    <button id="btn-gfx" class="btn-ui" title="Graphics settings [F8]">⚙ Graphics</button>
-                    <button id="btn-audio" class="btn-ui active">♪ SFX</button>
+                    <button id="btn-master-menu" class="btn-ui">Menu [Tab]</button>
+                    <button id="btn-atlas" class="btn-ui">Map [M]</button>
+                    <button id="btn-items" class="btn-ui hidden">Items</button>
+                    <button id="btn-magic" class="btn-ui hidden">Magic</button>
+                    <button id="btn-site" class="btn-ui hidden">Site</button>
+                    <button id="btn-cam" class="btn-ui">View [V]</button>
+                    <button id="btn-forge" style="display:none" class="btn-ui">[U] .GLB</button>
+                    <button id="btn-settings" class="btn-ui">Settings [N]</button>
+                    <button id="btn-gfx" class="btn-ui" title="Graphics settings [F8]">Graphics</button>
+                    <button id="btn-audio" class="btn-ui active">Sound on</button>
                 </div>
                 <div class="iron-card" style="text-align:right; max-width:340px; border-color:#57442d;">
-                    <div class="font-display" style="font-size:11px; color:#fbbf24;" id="hud-site-name">OBSIDIAN CITADEL // HOUSE AETHEL</div>
-                    <div class="font-mono-ui" style="font-size:10px; color:#94a3b8;" id="hud-coords">XYZ: (0, 0) • Perceived 12,000 AF</div>
-                    <div class="font-mono-ui" style="font-size:10px; color:#cbd5e1; margin-top:3px;" id="hud-prompt">Press [TAB] or [I] for Oblivion Menu • [Y/RMB] Cast Spell</div>
+                    <div class="font-display" style="font-size:14px; color:#e3cd9b;" id="hud-site-name">The Capital</div>
+                    <div style="font-size:11px; color:#a09580;" id="hud-coords"></div>
+                    <div style="font-size:12px; color:#e4dac6; margin-top:3px;" id="hud-prompt"></div>
                 </div>
             </div>
         </div>
 
         <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
-            <div id="kenshi-dialogue-box" class="hidden iron-card" style="width:min(94vw, 680px); border-color:#fbbf24;">
+            <div id="kenshi-dialogue-box" class="hidden iron-card" style="width:min(94vw, 680px); border-color:#d2a24c;">
                 <div style="display:flex; gap:10px; align-items:flex-start;">
-                    <div id="kd-portrait-wrap" style="position:relative; width:56px; height:56px; shrink:0; border-radius:8px; border:1px solid #475569; background:linear-gradient(180deg,#1e1b2e 0%,#0f131f 100%); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                    <div id="kd-portrait-wrap" style="position:relative; width:56px; height:56px; shrink:0; border-radius:8px; border:1px solid #544a3a; background:linear-gradient(180deg,#1e1b2e 0%,#0f131f 100%); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                         <span id="kd-mood-prop" class="hidden" style="position:absolute; top:-8px; right:-6px; font-size:14px; font-weight:800; pointer-events:none;">❗</span>
                         <div id="kd-portrait-rig" style="width:46px; height:46px;">
                             <svg viewBox="0 0 100 100" style="width:100%; height:100%;">
-                                <rect x="16" y="16" width="68" height="72" rx="22" fill="#334155" stroke="#fbbf24" stroke-width="3"/>
-                                <g id="kd-face-neutral"><rect x="33" y="40" width="9" height="16" rx="4" fill="#fde68a"/><rect x="58" y="40" width="9" height="16" rx="4" fill="#fde68a"/></g>
-                                <g id="kd-face-happy" style="display:none;"><path d="M30 50 Q38 38 46 50" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/><path d="M54 50 Q62 38 70 50" fill="none" stroke="#fde68a" stroke-width="4.5" stroke-linecap="round"/><path d="M44 62 Q50 68 56 62" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/></g>
-                                <g id="kd-face-thinking" style="display:none;"><rect x="34" y="43" width="8" height="11" rx="4" fill="#fde68a"/><rect x="58" y="43" width="8" height="11" rx="4" fill="#fde68a"/><path d="M30 37 L45 40" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/><path d="M55 37 Q63 32 70 37" fill="none" stroke="#fde68a" stroke-width="3.5" stroke-linecap="round"/></g>
-                                <g id="kd-face-surprised" style="display:none;"><circle cx="38" cy="46" r="6" fill="#fde68a"/><circle cx="62" cy="46" r="6" fill="#fde68a"/><ellipse cx="50" cy="63" rx="4.5" ry="6" fill="#fde68a"/></g>
-                                <g id="kd-face-angry" style="display:none;"><path d="M29 37 L46 44" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/><path d="M71 37 L54 44" stroke="#fca5a5" stroke-width="4.5" stroke-linecap="round"/><circle cx="38" cy="50" r="5" fill="#f87171"/><circle cx="62" cy="50" r="5" fill="#f87171"/><path d="M42 64 Q50 58 58 64" fill="none" stroke="#fca5a5" stroke-width="3" stroke-linecap="round"/></g>
-                                <g id="kd-face-sad" style="display:none;"><path d="M31 42 L44 38" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/><path d="M69 42 L56 38" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round"/><rect x="34" y="45" width="8" height="12" rx="4" fill="#93c5fd"/><rect x="58" y="45" width="8" height="12" rx="4" fill="#93c5fd"/><path d="M44 65 Q50 60 56 65" fill="none" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/></g>
+                                <rect x="16" y="16" width="68" height="72" rx="22" fill="#3f372b" stroke="#d2a24c" stroke-width="3"/>
+                                <g id="kd-face-neutral"><rect x="33" y="40" width="9" height="16" rx="4" fill="#e3cd9b"/><rect x="58" y="40" width="9" height="16" rx="4" fill="#e3cd9b"/></g>
+                                <g id="kd-face-happy" style="display:none;"><path d="M30 50 Q38 38 46 50" fill="none" stroke="#e3cd9b" stroke-width="4.5" stroke-linecap="round"/><path d="M54 50 Q62 38 70 50" fill="none" stroke="#e3cd9b" stroke-width="4.5" stroke-linecap="round"/><path d="M44 62 Q50 68 56 62" fill="none" stroke="#e3cd9b" stroke-width="3" stroke-linecap="round"/></g>
+                                <g id="kd-face-thinking" style="display:none;"><rect x="34" y="43" width="8" height="11" rx="4" fill="#e3cd9b"/><rect x="58" y="43" width="8" height="11" rx="4" fill="#e3cd9b"/><path d="M30 37 L45 40" stroke="#e3cd9b" stroke-width="3.5" stroke-linecap="round"/><path d="M55 37 Q63 32 70 37" fill="none" stroke="#e3cd9b" stroke-width="3.5" stroke-linecap="round"/></g>
+                                <g id="kd-face-surprised" style="display:none;"><circle cx="38" cy="46" r="6" fill="#e3cd9b"/><circle cx="62" cy="46" r="6" fill="#e3cd9b"/><ellipse cx="50" cy="63" rx="4.5" ry="6" fill="#e3cd9b"/></g>
+                                <g id="kd-face-angry" style="display:none;"><path d="M29 37 L46 44" stroke="#cf9a8c" stroke-width="4.5" stroke-linecap="round"/><path d="M71 37 L54 44" stroke="#cf9a8c" stroke-width="4.5" stroke-linecap="round"/><circle cx="38" cy="50" r="5" fill="#c0705f"/><circle cx="62" cy="50" r="5" fill="#c0705f"/><path d="M42 64 Q50 58 58 64" fill="none" stroke="#cf9a8c" stroke-width="3" stroke-linecap="round"/></g>
+                                <g id="kd-face-sad" style="display:none;"><path d="M31 42 L44 38" stroke="#a9b2bd" stroke-width="3.5" stroke-linecap="round"/><path d="M69 42 L56 38" stroke="#a9b2bd" stroke-width="3.5" stroke-linecap="round"/><rect x="34" y="45" width="8" height="12" rx="4" fill="#a9b2bd"/><rect x="58" y="45" width="8" height="12" rx="4" fill="#a9b2bd"/><path d="M44 65 Q50 60 56 65" fill="none" stroke="#a9b2bd" stroke-width="3" stroke-linecap="round"/></g>
                             </svg>
                         </div>
                     </div>
                     <div style="flex:1; min-width:0;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
                             <div style="display:flex; align-items:center; gap:6px;">
-                                <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#fde68a;">SPEAKER</span>
-                                <span id="kd-mood-pill" style="font-size:9px; padding:1px 6px; border-radius:999px; background:#1e293b; color:#cbd5e1; border:1px solid #334155;">neutral</span>
+                                <span id="kd-speaker" class="font-display" style="font-size:12px; font-weight:800; color:#e3cd9b;">SPEAKER</span>
+                                <span id="kd-mood-pill" style="display:none; font-size:9px; padding:1px 6px; border-radius:999px; background:#2a241c; color:#cbbfa8; border:1px solid #3f372b;">neutral</span>
                             </div>
                             <div style="display:flex; align-items:center; gap:6px;">
-                                <button id="kd-skip-btn" class="btn-ui" style="padding:2px 6px; font-size:9px;">⏭ Skip</button>
-                                <span style="font-size:10px; color:#94a3b8;">Walk away to end</span>
+                                <button id="kd-skip-btn" class="btn-ui" style="padding:2px 6px; font-size:9px;">Skip</button>
+                                <span style="font-size:10px; color:#a09580;">Walk away to end</span>
                             </div>
                         </div>
-                        <div id="kd-line" style="font-size:13px; color:#e2e8f0; margin-bottom:7px; min-height:22px; cursor:pointer;"></div>
+                        <div id="kd-line" style="font-size:13px; color:#e4dac6; margin-bottom:7px; min-height:22px; cursor:pointer;"></div>
                     </div>
                 </div>
                 <div id="kd-options" style="display:flex; flex-direction:column; gap:4px; margin-top:4px;"></div>
@@ -250,28 +245,26 @@
                     <div id="hud-active-weapon" class="obl-medallion" title="Click to open Master Item Selection [I]">
                         <span id="hud-wpn-icon" style="font-size:20px;">⚔️</span>
                         <div>
-                            <div id="hud-wpn-name" class="font-display" style="font-size:10px; font-weight:700; color:#fde68a;">Ironbark Great-Cleaver</div>
-                            <div id="hud-wpn-sub" class="font-mono-ui" style="font-size:9px; color:#94a3b8;">[J] Melee • 2H</div>
+                            <div id="hud-wpn-name" class="font-display" style="font-size:10px; font-weight:700; color:#e3cd9b;">Ironbark Great-Cleaver</div>
+                            <div id="hud-wpn-sub" class="font-mono-ui" style="font-size:9px; color:#a09580;"></div>
                         </div>
                     </div>
                     <div id="hud-active-spell" class="obl-medallion spell-active" title="Click to open Magic Spellbook • [Y/RMB] to Cast">
                         <span id="hud-spl-icon" style="font-size:20px;">⚡</span>
                         <div>
-                            <div id="hud-spl-name" class="font-display" style="font-size:10px; font-weight:700; color:#c7d2fe;">Arc Lightning Stroke</div>
-                            <div id="hud-spl-sub" class="font-mono-ui" style="font-size:9px; color:#93c5fd;">[Y/RMB] Cast • 18 MP</div>
+                            <div id="hud-spl-name" class="font-display" style="font-size:10px; font-weight:700; color:#cfd3dc;">Arc Lightning Stroke</div>
+                            <div id="hud-spl-sub" class="font-mono-ui" style="font-size:9px; color:#a9b2bd;">[Y/RMB] Cast • 18 MP</div>
                         </div>
                     </div>
                     <div id="hud-quickbar" class="obl-quickbar"></div>
                 </div>
-                <div class="iron-card hotkey-bar" style="border-color:#57442d; padding:5px 10px;">
-                    <span class="pill-kv"><b>[WASD]</b> Move</span>
-                    <span class="pill-kv"><b>[J]</b> Melee</span>
-                    <span class="pill-kv"><b>[Y/RMB]</b> Cast Magic</span>
-                    <span class="pill-kv"><b>[3-8]</b> Quick-Cast</span>
-                    <span class="pill-kv"><b>[TAB/I]</b> Menu</span>
-                    <span class="pill-kv"><b>[E]</b> Interact</span>
-                    <span class="pill-kv"><b>[H]</b> Parry</span>
-                    <span class="pill-kv"><b>[Q]</b> Dodge</span>
+                <div class="iron-card hotkey-bar" style="padding:5px 10px;">
+                    <span class="pill-kv"><b>WASD</b> Move</span>
+                    <span class="pill-kv"><b>J</b> Strike</span>
+                    <span class="pill-kv"><b>H</b> Block</span>
+                    <span class="pill-kv"><b>Q</b> Dodge</span>
+                    <span class="pill-kv"><b>Y</b> Cast</span>
+                    <span class="pill-kv"><b>E</b> Use</span>
                 </div>
             </div>
         </div>
@@ -281,10 +274,10 @@
         <div class="modal-shell" style="border-color:#78552b;">
             <div class="modal-head" style="background:linear-gradient(180deg,#18130e 0%,#0c0a08 100%); border-bottom-color:#57442d;">
                 <div>
-                    <div class="font-display" id="modal-title" style="font-size:15px; font-weight:800; color:#fde68a;">MASTER CODEX</div>
-                    <div class="font-mono-ui" id="modal-sub" style="font-size:10px; color:#94a3b8;">Year 12,000 Perceived // 18,000 Objective</div>
+                    <div class="font-display" id="modal-title" style="font-size:15px; font-weight:800; color:#e3cd9b;">Menu</div>
+                    <div class="font-mono-ui" id="modal-sub" style="font-size:10px; color:#a09580;"></div>
                 </div>
-                <button id="btn-modal-close" class="btn-ui crimson">✕ CLOSE [ESC]</button>
+                <button id="btn-modal-close" class="btn-ui crimson">Close [Esc]</button>
             </div>
             <div id="modal-pillars" class="obl-pillar-bar hidden"></div>
             <div id="modal-tabs" class="modal-tabs"></div>
