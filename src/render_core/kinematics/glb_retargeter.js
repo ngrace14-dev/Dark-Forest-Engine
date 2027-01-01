@@ -3416,6 +3416,10 @@ const CLIP_MOVES = {
     spear_piston_thrust: ['kk', 'stab2', [[0, 0], [0.25, 0.15], [0.35, 0.27], [0.60, 0.50], [1, 1]]],
     dual_daggers_cross: ['ual', 'cutA', [[0, 0], [0.33, 0.60], [1, 1]]],
     shield_bash_riposte: ['kk', 'bash', [[0, 0], [0.25, 0.33], [1, 1]]],
+    // the two-handers take their footwork, hips and back from a reference, and keep their own arms and blade (BODY_ONLY)
+    heavy_overhead_cleave: ['ual', 'heavyOver', [[0, 0.03], [0.21, 0.135], [0.28, 0.16], [0.40, 0.205], [0.50, 0.25], [0.68, 0.52], [1, 0.92]]],
+    heavy_slam: ['ual', 'heavyOver', [[0, 0.03], [0.24, 0.135], [0.31, 0.16], [0.46, 0.205], [0.55, 0.25], [0.78, 0.52], [1, 0.92]]],
+    heavy_horizontal_sweep: ['ual', 'heavySweep', [[0, 0], [0.22, 0.31], [0.30, 0.375], [0.42, 0.48], [0.54, 0.58], [0.70, 0.74], [1, 0.78]]],
     cut1: ['ual', 'cutA', [[0, 0], [0.30, 0.42], [0.50, 0.69], [1, 1]]],
     cut2: ['ual', 'cutB', [[0, 0], [0.30, 0.34], [0.50, 0.60], [1, 1]]],
     cut3: ['ual', 'cutC', [[0, 0], [0.32, 0.27], [0.52, 0.38], [1, 0.62]]],
@@ -3426,18 +3430,22 @@ const CLIP_MOVES = {
     block: ['ual', 'block', [[0, 0], [1, 0.30]]]
 };
 
+const BODY_ONLY = /^heavy_/;
+const TWO_HANDER = /^(sword|axe)_2h$/;   // the warhammer's arms are placed another way; it keeps its own swing
+
 function clipWanted(glbState, state) {
     const aa = state.actionAttack, c = state.combo, dt = glbState.dt || 1 / 60;
     // one knife jabs: the crossed two-knife cut and the sword cuts throw it up over the head
     if (state.weaponType === 'dagger_1h' && (aa?.active || c?.active)) return { move: 'thrust', u: aa?.active ? aa.u || 0 : c.time / Math.max(0.01, c.duration) };
-    if (aa?.active) return CLIP_MOVES[aa.moveId] ? { move: aa.moveId, u: aa.u || 0 } : null;
+    if (aa?.active) return CLIP_MOVES[aa.moveId] && (!BODY_ONLY.test(aa.moveId) || TWO_HANDER.test(state.weaponType || '')) ? { move: aa.moveId, u: aa.u || 0 } : null;
     if (c?.active) {
         const u = c.time / Math.max(0.01, c.duration), step = Math.min(3, c.step || 1), kind = c.kind || '';
         if (/unarmed/.test(kind)) return CLIP_MOVES['punch' + step] ? { move: 'punch' + step, u } : null;
         if (/spear/.test(kind)) return { move: 'thrust', u };
         if (/hammer/.test(kind) || /^(axe|mace)_1h$/.test(state.weaponType || '')) return { move: 'smash', u };   // an axe chops down
         if (/katana|juicy_sword|sword_chain|dagger/.test(kind)) return { move: 'cut' + step, u };
-        return null;   // the two-handed slam finisher keeps its own pose
+        if (TWO_HANDER.test(state.weaponType || '') && state.weaponPhysics?.active && state.weaponPhysics.moveKey === 'diving_slam') return { move: 'heavy_slam', u };
+        return null;
     }
     const free = state.jumpPhase === 'NONE' && !state.dodge?.active && !state.vault?.active && !state.parkour?.active && !state.isMounted && !state.pickup?.active;
     if (free && state.magic?.active) return { move: 'cast', u: state.magic.u || (state.magic.time / Math.max(0.01, state.magic.duration)) };
@@ -3513,9 +3521,11 @@ function playClip(THREE, glbState, state) {
     const rest = clipBind(THREE, glbState), frame = clipFrame(THREE, glbState.clip.move, glbState.clip.u);
     if (!frame) return false;
     // the reference whips its trunk round between two frames; a heavy man's follows through
-    const trunk = glbState.trunk && w > 0.1 ? glbState.trunk : (glbState.trunk = {});
-    for (const slot of ['spine', 'chest', 'neck', 'head']) if (frame.turn[slot]) {
-        if (trunk[slot]) frame.turn[slot].copy(trunk[slot].slerp(frame.turn[slot], 1 - Math.exp(-24 * dt)));
+    const trunk = glbState.trunk && w > 0.1 ? glbState.trunk : (glbState.trunk = {}), bodyOnly = BODY_ONLY.test(glbState.clip.move);
+    // the swing climbs the body: hips first, then the small of the back, then the shoulders
+    const lag = bodyOnly ? { hips: 30, spine: 22, chest: 14, neck: 15, head: 20 } : {};
+    for (const slot of bodyOnly ? ['hips', 'spine', 'chest', 'neck', 'head'] : ['spine', 'chest', 'neck', 'head']) if (frame.turn[slot]) {
+        if (trunk[slot]) frame.turn[slot].copy(trunk[slot].slerp(frame.turn[slot], 1 - Math.exp(-(lag[slot] || 24) * dt)));
         else trunk[slot] = frame.turn[slot].clone();
     }
     const up = new THREE.Vector3(0, 1, 0), face = new THREE.Quaternion().setFromAxisAngle(up, state.yaw);
@@ -3534,6 +3544,7 @@ function playClip(THREE, glbState, state) {
         b.hips.updateWorldMatrix(true, true);
     }
     for (const slot of globalThis.DF_CLIP_SLOTS) {
+        if (bodyOnly && /Shoulder|Arm|Hand/.test(slot)) continue;
         const bone = b[slot], isLeg = /UpLeg|Leg$|Foot|hips/.test(slot), k = w * (isLeg ? legs : 1);
         if (!bone || !rest.q[slot] || k <= 0) continue;
         const q = face.clone().multiply(frame.turn[slot]);
@@ -3551,6 +3562,7 @@ function playClip(THREE, glbState, state) {
         b.hips.position.copy(b.hips.parent.worldToLocal(wp(b.hips).addScaledVector(up, -sink * w * legs)));
         b.hips.updateWorldMatrix(true, true);
     }
+    if (bodyOnly) return false;
     glbState.clipBlade = frame.blade.applyQuaternion(face);
     return true;
 }
@@ -4276,6 +4288,16 @@ function seatWeapon(THREE, glbState, rig, state) {
         if (wind) {
             now.addScaledVector(fwd, (wind.sweep ? -0.34 : -0.2) * wind.w).addScaledVector(left, (wind.sweep ? -0.22 : 0) * wind.w)
                 .addScaledVector(up, (wind.sweep ? -0.04 : 0.1) * wind.w);
+        }
+        // coiled and leaning, his own chest is in the way: the fists go round the front of it, not through
+        if (b.hips && glbState.clip?.move === 'heavy_overhead_cleave') {
+            const across = wp(b.lUpperArm).sub(wp(b.rUpperArm)).normalize(), spine = wp(b.hips).sub(centre), long = spine.length();
+            spine.normalize();
+            const front = spine.clone().cross(across).normalize(); // down his back x to his left = the way his chest faces
+            const along = now.dot(spine), edge = THREE.MathUtils.smoothstep(along, -0.16, 0.0) * (1 - THREE.MathUtils.smoothstep(along, long, long + 0.15));
+            const side = Math.abs(now.dot(across)), need = 0.25 * (1 - THREE.MathUtils.smoothstep(side, 0.2, 0.34));
+            const short = need - now.dot(front);
+            if (short > 0) now.addScaledVector(front, short * edge * (glbState.clipW || 0));
         }
         reachTo(THREE, glbState, 'r', now.add(centre), left.clone().multiplyScalar(-1).addScaledVector(up, -0.6).addScaledVector(fwd, 0.3).normalize(), axis, 1);
     } else { glbState.fist = null; wrapHilt(THREE, glbState, 'r', axis); }
