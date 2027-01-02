@@ -229,6 +229,7 @@ const PlayerMenus = {
         ui.partOfDay = () => { const h = GameState.clock % 24; return h < 5 ? 'night' : h < 7 ? 'dawn' : h < 11 ? 'morning' : h < 14 ? 'midday' : h < 18 ? 'afternoon' : h < 20 ? 'dusk' : 'night'; };
         ui.placeName = (near, biome) => {
             if (Math.hypot(GameState.x, GameState.z) < 335) return 'The Capital';
+            if (typeof Village !== 'undefined' && Math.hypot(GameState.x - Village.x, GameState.z - Village.z) < Village.RADIUS) return Village.NAME;
             if (near.dist < 32) return near.data.seat || near.data.name;
             return { DARK_FOREST: 'The Dark Forest' }[biome] || biome.toLowerCase().replace(/_/g, ' ').replace(/\b[a-z]/g, (c) => c.toUpperCase());
         };

@@ -68,6 +68,68 @@ const Bench = {
         BetaUI.toast(`${r.name}: ${r.text}.`);
         return true;
     },
+    sell(kind) { return Village.sell(kind); },
+    haul(kind) { return Village.buy(kind); },
+    hire() { return Village.hire(); },
+
+    // anything made from a recipe, at the station it belongs to
+    make(id) {
+        const r = RECIPES[id], ld = ensurePlayerLoadout();
+        if (!r || !ld || Vitals.out() || (r.station === 'forge' && !this.inCity()) || !this.has(r.need) || (r.tool && LifeSkills.has(r.tool))) return false;
+        this.take(r.need);
+        let said;
+        if (r.tool) { (GameState.tools || (GameState.tools = {}))[r.tool] = true; said = `You have a ${r.name.toLowerCase()}.`; }
+        else if (r.makes) {
+            let grade = LifeSkills.rollGrade(r.tier);
+            // rootwood in the haft
+            if (ItemAndMagicCatalog.getItemById(r.makes).slot === 'weapon' && this.mats().rootwood > 0 && grade < 3) { this.mats().rootwood--; grade++; }
+            const held = (ld.items[r.makes] || 0) > 0;
+            const q = GameState.quality || (GameState.quality = {});
+            // the best you have made is the one you keep to hand
+            q[r.makes] = held ? Math.max(LifeSkills.grade(r.makes), grade) : grade;
+            ld.items[r.makes] = (ld.items[r.makes] || 0) + 1;
+            said = `${GRADES[grade][0]} work: ${ItemAndMagicCatalog.getItemById(r.makes).name}.`;
+        } else if (r.yields) {
+            const n = LifeSkills.yield(r.trade);
+            this.mats()[r.yields] = (this.mats()[r.yields] || 0) + n;
+            said = `+${n} ${r.yields}.`;
+        } else { LifeSkills.take(r.gives, r.trade); said = `${r.name}: ${r.text}.`; }
+        LifeSkills.train(r.trade, r.makes || r.tool ? 1.5 : 1, r.tier);
+        SkillEngine.evolveInField(r.station === 'forge' ? 'TOUGHNESS' : 'SURVIVAL', r.station === 'forge' ? 0.1 : 0.15);
+        BetaUI.toast(said);
+        return true;
+    },
+    // put on or take up something you own
+    wear(id) {
+        const ld = ensurePlayerLoadout();
+        if (!ld || !(ld.items[id] > 0) || Vitals.out()) return false;
+        equipPlayerItem(id);
+        return true;
+    },
+    use(name) { return LifeSkills.use(name); },
+    drop(name) { return Spoils.drop(name); },
+    buy(tool) {
+        const t = TOOLS[tool];
+        if (!t || !this.inCity() || LifeSkills.has(tool) || GameState.tallies < t.price) return false;
+        GameState.tallies -= t.price;
+        (GameState.tools || (GameState.tools = {}))[tool] = true;
+        BetaUI.toast(`You buy a ${t.name.toLowerCase()} for ${t.price} tallies.`);
+        return true;
+    },
+    camp(key) {
+        const r = RECIPES[key];
+        if (r?.station !== 'camp' || !this.has(r.need) || Vitals.out()) return false;
+        this.take(r.need);
+        const g = r.gives;
+        if (g.hunger) GameState.hunger = Math.min(100, GameState.hunger + g.hunger);
+        if (g.warmth) GameState.warmth = Math.min(100, GameState.warmth + g.warmth);
+        if (g.hp) GameState.hp = Math.min(GameState.maxHp, GameState.hp + g.hp);
+        if (g.cure) GameState.venom = 0;
+        LifeSkills.train(r.trade, 1, r.tier);
+        SkillEngine.evolveInField('SURVIVAL', 0.2);
+        BetaUI.toast(`${r.name}: ${r.text}.`);
+        return true;
+    },
     sell(kind) {
         const n = this.mats()[kind] || 0;
         if (!n || !GOODS[kind] || !this.inCity()) return 0;
@@ -97,7 +159,7 @@ const Bench = {
         this.render();
     },
     render() {
-        const m = this.mats(), city = this.inCity(), ld = ensurePlayerLoadout();
+        const m = this.mats(), city = this.inCity(), ld = ensurePlayerLoadout(), town = Village.where();
         const btn = (act, id, label, on) => `<button data-act="${act}" data-id="${id}" ${on ? '' : 'disabled'} style="margin:2px;font:12px Georgia;background:#231c12;color:${on ? '#ffd257' : '#776a52'};border:1px solid #6b5630;border-radius:3px;cursor:${on ? 'pointer' : 'default'}">${label}</button>`;
         const cost = (need) => Object.entries(need).map(([k, n]) => `${n} ${k}`).join(', ');
         const held = Object.entries(m).filter(([, n]) => n > 0);
@@ -121,6 +183,9 @@ const Bench = {
             + head('Cook') + list('camp', ['cooking'], true)
             + head('Remedies') + list('camp', ['alchemy'], true)
             + head(`The smith${city ? '' : ' (in the Capital)'}`) + list('forge', ['smithing'], city)
-            + head(`The merchant${city ? '' : ' (in the Capital)'}`) + '<br>' + (held.filter(([k]) => GOODS[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${n * GOODS[k].price}T)`, city)).join('') || '<span style="opacity:.6">Nothing to sell.</span>');
+            + head(town === 'village' ? `${Village.NAME} market` : `The merchant${city ? '' : ` (in the Capital, or ${Village.NAME})`}`) + '<br>' + (held.filter(([k]) => GOODS[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${Village.price(town || 'capital', k)}T each)`, Boolean(town))).join('') || '<span style="opacity:.6">Nothing to sell.</span>')
+            + head('Trade loads') + `<div style="opacity:.75">${Village.NAME} lies ${Woods.heading(Village.x, Village.z, GameState.x, GameState.z)}, ${Math.round(Math.hypot(Village.x - GameState.x, Village.z - GameState.z) / 10) * 10} m. Loads weigh 14 kg.</div>`
+            + Object.entries(Village.CARGO).map(([k, c]) => `<div>${btn('haul', k, `Buy ${k} (${c.buy}T)`, town === c.from && GameState.tallies >= c.buy)} <span style="opacity:.75">sells in ${c.from === 'capital' ? Village.NAME : 'the Capital'} for up to ${c.sell}T</span></div>`).join('')
+            + `<div>${btn('hire', 'guard', Village.state().escort ? 'Road guard hired' : `Hire a road guard (${Village.ESCORT_COST}T)`, Boolean(town) && !Village.state().escort && GameState.tallies >= Village.ESCORT_COST)}</div>`;
     }
 };

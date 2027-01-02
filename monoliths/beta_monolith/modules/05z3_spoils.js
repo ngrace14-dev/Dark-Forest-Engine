@@ -48,6 +48,7 @@ const Spoils = {
         GameState.stashes[a.id] = stash;
         GameState.bleed = 0;            // he wants you alive to rob again
         a.sated = this.SATED;
+        a.ambushT = 0;
         World3D?.syncPlayerEquipmentFromLoadout?.();
         BetaUI.toast(`${a.name} strips you and leaves. ${this.where(a.id)}`);
         Chronicle.note('robbed', { by: a.name });

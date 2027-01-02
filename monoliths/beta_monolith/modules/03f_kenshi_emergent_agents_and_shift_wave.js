@@ -294,7 +294,8 @@ const NavigationAgendaSystem = {
                 }
             } else if (a.actorCategory === 'HOSTILE_BANDIT') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
-                const watch = typeof Stealth !== 'undefined' && !GameState.sensoryVoid && !GameState.down && !(a.sated > 0) && dPlayer < 45 ? Stealth.step(a, dt, playerX, playerZ, true) : null;
+                // one lying in wait for a load already knows where you are
+                const watch = a.ambushT > 0 && !GameState.down ? { tx: playerX, tz: playerZ, chase: true, spd: 1, sees: true } : typeof Stealth !== 'undefined' && !GameState.sensoryVoid && !GameState.down && !(a.sated > 0) && dPlayer < 45 ? Stealth.step(a, dt, playerX, playerZ, true) : null;
                 if (watch) {
                     tx = watch.tx; tz = watch.tz; spd = (a.speed || 3.2) * (watch.chase ? 1 : watch.spd);
                     if (watch.face !== undefined) a.faceTo = watch.face;

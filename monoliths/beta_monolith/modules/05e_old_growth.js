@@ -139,6 +139,7 @@ const OldGrowth = {
                 const r = height * this.kinds[k].root;
                 if (keep.some((n) => Math.hypot(n.x - x, n.z - z) < r + 1.5)) continue;
                 if (camps.some((n) => Math.hypot(n.x - x, n.z - z) < r + 9)) continue;
+                if (typeof Village !== 'undefined' && Math.hypot(Village.x - x, Village.z - z) < r + Village.RADIUS) continue;
                 const y = (world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0) - 0.3;
                 const key = `${i},${j}`, [dx, dz] = GameState.walkers?.[key] || [0, 0];
                 const tree = { x: x + dx, z: z + dz, hx: x, hz: z, r, key, height, kind: k, level, turn: this.hash(i, j, 6) * Math.PI * 2 };

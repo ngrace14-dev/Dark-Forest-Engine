@@ -2276,6 +2276,7 @@ const World3D = {
         }
         if (typeof OldGrowth !== 'undefined') obs.push(...OldGrowth.obstacles());
         if (typeof Opening !== 'undefined') obs.push(...Opening.obstacles());
+        if (typeof Village !== 'undefined') obs.push(...Village.obstacles());
         return obs;
     },
 

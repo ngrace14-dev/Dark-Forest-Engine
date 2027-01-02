@@ -181,6 +181,7 @@ const WalkingTrees = {
         }
         const things = (typeof Resources !== 'undefined' ? Resources.nodes : []).concat(typeof ForestDressing !== 'undefined' ? ForestDressing.obstacles() : []);
         if (typeof Spoils !== 'undefined' && Object.values(Spoils.CAMPS).some((c) => Math.hypot(c.x - x, c.z - z) < t.r + 9)) return false;
+        if (typeof Village !== 'undefined' && Math.hypot(Village.x - x, Village.z - z) < t.r + Village.RADIUS) return false;
         return !things.some((n) => Math.hypot(n.x - x, n.z - z) < t.r + (n.r || 1) + 0.5);
     },
 

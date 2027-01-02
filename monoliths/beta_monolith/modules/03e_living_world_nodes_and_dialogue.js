@@ -568,6 +568,11 @@ const DialogueRegistry = {
 
         if (actor.runeCarver && !actor.isKO && !actor.bound) {
             this.currentLine = Runecraft.talk(actor, opts);
+        } else if ((actor.role === 'FACTOR' || actor.role === 'WATCH' || actor.role === 'ESCORT') && !actor.isKO && !actor.bound) {
+            if (actor.role === 'FACTOR') {
+                this.currentLine = `"Salt and cloth fetch a good price here. Take honey or furs back with you, if your back can bear them."`;
+                opts.push({ label: 'TRADE', fn: () => { this.close(); Bench.toggle(true); } });
+            } else this.currentLine = actor.role === 'WATCH' ? `"Quiet enough inside the posts. It is the road you want to watch."` : `"Walk on. I have your back."`;
         } else if (actor.id === 'npc_companion' && !actor.isKO && !actor.bound) {
             this.currentLine = Companion.talk(actor, opts);
         } else if (actor.isKO || actor.bound) {

@@ -304,6 +304,10 @@
       "summary": "Carry weight, robbery, bandit camps and what the beaten drop"
     },
     {
+      "file": "05z4_village.js",
+      "summary": "Fernmere village, local prices, cargo, road ambushes and escorts"
+    },
+    {
       "file": "05z_resources.js",
       "summary": "Farmable seams, herbs and timber; forest undergrowth"
     },
