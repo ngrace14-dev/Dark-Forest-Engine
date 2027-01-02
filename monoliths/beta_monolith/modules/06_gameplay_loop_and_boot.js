@@ -371,6 +371,8 @@ function resolveBetaStrike(comboStep = 1) {
         const hit = typeof ItemAndMagicCatalog !== 'undefined' && ld1 ? ItemAndMagicCatalog.computeWeaponDamage(ld1, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
         if (Leafborn.strike(GameState.x, GameState.z, GameState.heading, Math.round(hit * Leafborn.power() * (typeof Runecraft !== 'undefined' ? Runecraft.might() : 1) * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
     }
+    const mld = ensurePlayerLoadout(), mdmg = typeof ItemAndMagicCatalog !== 'undefined' && mld ? ItemAndMagicCatalog.computeWeaponDamage(mld, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
+    if (Mourners.strike(GameState.x, GameState.z, GameState.heading, Math.round(mdmg * (comboStep === 3 ? 1.65 : (comboStep === 2 ? 1.25 : 1))))) { BetaSFX.carve(); SkillEngine.evolveInField('MELEE_ATT', 1.5); return true; }
     if (typeof Wolves !== 'undefined') {
         const ld0 = ensurePlayerLoadout();
         const wd = typeof ItemAndMagicCatalog !== 'undefined' && ld0 ? ItemAndMagicCatalog.computeWeaponDamage(ld0, GameState.str || 12, SkillEngine.getSkill('MELEE_ATT')?.points || 20) : 38;
@@ -1204,6 +1206,7 @@ function stepSimulation(dt) {
     }
     Vitals.step(dt);
     WalkingTrees.step(dt);
+    Mourners.step(dt);
     MicroPhysicsAndVoid.rollPhaseShiftBreach();
     if (GameState.foundationFireTimer > 0) GameState.foundationFireTimer = Math.max(0, GameState.foundationFireTimer - dt);
     if (GameState.speedBuffTimer > 0) GameState.speedBuffTimer = Math.max(0, GameState.speedBuffTimer - dt);

@@ -80,6 +80,10 @@
       "summary": "Unseen redwoods creep toward your trail, faster while you bleed"
     },
     {
+      "file": "05e3_mourners.js",
+      "summary": "Mourners: root-taken dead that move only while nobody faces them"
+    },
+    {
       "file": "05f_duel_ring.js",
       "summary": "Sparring ring: one swordsman, hits decided by blade contact"
     },

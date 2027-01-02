@@ -93,7 +93,8 @@ const Coop = {
         else if (kind === 'WORLD' && this.guest()) {
             if (!this.hostId) { this.hostId = from; BetaUI.toast('Joined the host\'s world.'); }
             if (from === this.hostId) { this.seenHost = Date.now(); this.apply(m); }
-        } else if (kind === 'TREES' && this.guest()) { if (from === this.hostId) WalkingTrees.take(m.offs); }
+        } else if (kind === 'MOURN' && this.guest()) { if (from === this.hostId) Mourners.take(m.list); }
+        else if (kind === 'TREES' && this.guest()) { if (from === this.hostId) WalkingTrees.take(m.offs); }
         else if (kind === 'HIT' && this.hosting()) this.struck(from, m);
         else if (m?.to === CoopSessionManager.net.peerId && from === this.hostId) {
             if (kind === 'HURT') {
@@ -113,6 +114,7 @@ const Coop = {
 
     struck(from, { kind, id, dmg }) {
         dmg = Math.max(0, Math.min(400, Number(dmg) || 0));
+        if (kind === 'mourner') { const m = Mourners.list.find((o) => o.id === id); if (m) Mourners.hurt(m, dmg); return; }
         const foe = kind === 'wolf' ? Wolves.packs[id[0]]?.wolves[id[1]] : kind === 'snake' ? Snakes.list[id] : HostileThreatsSystem.threats.find((t) => t.id === id);
         if (!foe || foe.isKO) return;
         if (kind === 'wolf') Wolves.hurt(foe, dmg);
