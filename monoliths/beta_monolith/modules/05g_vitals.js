@@ -109,7 +109,7 @@ const Fuel = {
     strength(c) { return Object.values(this.guard(c)).reduce((n, v) => n + v, 0); },
 
     // the convoy whose column (x, z) is in or against
-    convoyAt(x, z) { return this.caravans().find((c) => !c.isKO && this.strength(c) > 0 && Math.hypot(c.x - x, c.z - z) < 18) || null; },
+    convoyAt(x, z, within = 18) { return this.caravans().find((c) => !c.isKO && this.strength(c) > 0 && Math.hypot(c.x - x, c.z - z) < within) || null; },
 
     // a blow at the column meets one of the guard: elite, so most are turned aside
     strike(c, dmg, roll = Math.random()) {

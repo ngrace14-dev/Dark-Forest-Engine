@@ -296,7 +296,7 @@ const WorldNodesSystem = {
     },
 
     strikeNearestActor(x, z, dmg = 34, opts = {}) {
-        const convoy = Fuel.convoyAt(x, z);
+        const convoy = Fuel.convoyAt(x, z, Hitbox.reach() + 1.2);
         if (convoy) return Fuel.strike(convoy, Feral.damage(dmg, false));
         const target = this.findNearestActor(x, z, 5, a => !a.isKO && !a.containedIn && a.carriedBy !== 'player' && a.role !== 'ESCORT' && Hitbox.can(a, 'actor'));
         if (!target) return { hit: false, reason: 'Your blow meets nothing.' };
