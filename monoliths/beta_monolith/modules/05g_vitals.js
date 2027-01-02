@@ -478,7 +478,10 @@ const Vitals = {
             scrapes += slot.bleeding;
             slot.bleeding = Math.max(0, slot.bleeding - 0.15 * dt);
         }
-        const drain = GameState.bleed * this.WOUND_RATE + this.stumps().length * this.STUMP_RATE + Math.min(4, scrapes) * 0.05;
+        // a staunching draught slows what a stump loses; only a bandage closes it
+        const slow = GameState.staunch > 0 ? 0.4 : 1;
+        GameState.staunch = Math.max(0, (GameState.staunch || 0) - dt);
+        const drain = (GameState.bleed * this.WOUND_RATE + this.stumps().length * this.STUMP_RATE + Math.min(4, scrapes) * 0.05) * slow;
         const blood = this.blood();
         GameState.blood = drain > 0 ? Math.max(0, blood - drain * dt) : Math.min(this.BLOOD, blood + 0.25 * dt);
         if (GameState.blood <= 0) { this.die(); return; }

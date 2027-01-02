@@ -33,7 +33,7 @@ const Armory = {
     // armour turns part of every blow
     soften(damage) {
         const t = GameState.armorSet?.split('_')[2];
-        const a = t ? this.TIERS[t][1] : 0;
+        const a = Math.max(t ? this.TIERS[t][1] : 0, typeof LifeSkills !== 'undefined' ? LifeSkills.armour() : 0);
         return damage * (100 / (100 + a));
     },
 

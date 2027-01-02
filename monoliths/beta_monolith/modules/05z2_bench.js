@@ -10,17 +10,38 @@ const Bench = {
 
     recipes(station) { return Object.entries(RECIPES).filter(([, r]) => r.station === station); },
 
-    forge(id) {
+    // anything made from a recipe, at the station it belongs to
+    make(id) {
         const r = RECIPES[id], ld = ensurePlayerLoadout();
-        if (r?.station !== 'forge' || !ld || !this.inCity() || !this.has(r.need) || (r.tool && LifeSkills.has(r.tool))) return false;
+        if (!r || !ld || Vitals.out() || (r.station === 'forge' && !this.inCity()) || !this.has(r.need) || (r.tool && LifeSkills.has(r.tool))) return false;
         this.take(r.need);
-        if (r.tool) (GameState.tools || (GameState.tools = {}))[r.tool] = true;
-        else ld.items[r.makes] = (ld.items[r.makes] || 0) + 1;
-        LifeSkills.train(r.trade, 1.5, r.tier);
-        SkillEngine.evolveInField('TOUGHNESS', 0.1);
-        BetaUI.toast(`The smith hands you a ${r.tool ? r.name.toLowerCase() : ItemAndMagicCatalog.getItemById(r.makes).name}.`);
+        let said;
+        if (r.tool) { (GameState.tools || (GameState.tools = {}))[r.tool] = true; said = `You have a ${r.name.toLowerCase()}.`; }
+        else if (r.makes) {
+            const grade = LifeSkills.rollGrade(r.tier), held = (ld.items[r.makes] || 0) > 0;
+            const q = GameState.quality || (GameState.quality = {});
+            // the best you have made is the one you keep to hand
+            q[r.makes] = held ? Math.max(LifeSkills.grade(r.makes), grade) : grade;
+            ld.items[r.makes] = (ld.items[r.makes] || 0) + 1;
+            said = `${GRADES[grade][0]} work: ${ItemAndMagicCatalog.getItemById(r.makes).name}.`;
+        } else if (r.yields) {
+            const n = LifeSkills.yield(r.trade);
+            this.mats()[r.yields] = (this.mats()[r.yields] || 0) + n;
+            said = `+${n} ${r.yields}.`;
+        } else { LifeSkills.take(r.gives, r.trade); said = `${r.name}: ${r.text}.`; }
+        LifeSkills.train(r.trade, r.makes || r.tool ? 1.5 : 1, r.tier);
+        SkillEngine.evolveInField(r.station === 'forge' ? 'TOUGHNESS' : 'SURVIVAL', r.station === 'forge' ? 0.1 : 0.15);
+        BetaUI.toast(said);
         return true;
     },
+    // put on or take up something you own
+    wear(id) {
+        const ld = ensurePlayerLoadout();
+        if (!ld || !(ld.items[id] > 0) || Vitals.out()) return false;
+        equipPlayerItem(id);
+        return true;
+    },
+    use(name) { return LifeSkills.use(name); },
     buy(tool) {
         const t = TOOLS[tool];
         if (!t || !this.inCity() || LifeSkills.has(tool) || GameState.tallies < t.price) return false;
@@ -72,16 +93,27 @@ const Bench = {
         this.render();
     },
     render() {
-        const m = this.mats(), city = this.inCity();
+        const m = this.mats(), city = this.inCity(), ld = ensurePlayerLoadout();
         const btn = (act, id, label, on) => `<button data-act="${act}" data-id="${id}" ${on ? '' : 'disabled'} style="margin:2px;font:12px Georgia;background:#231c12;color:${on ? '#ffd257' : '#776a52'};border:1px solid #6b5630;border-radius:3px;cursor:${on ? 'pointer' : 'default'}">${label}</button>`;
         const cost = (need) => Object.entries(need).map(([k, n]) => `${n} ${k}`).join(', ');
         const held = Object.entries(m).filter(([, n]) => n > 0);
+        const item = (id) => ItemAndMagicCatalog.getItemById(id);
+        const head = (t) => `<hr style="border-color:#4a3b20"><b>${t}</b>`;
+        const list = (station, trade, open) => Object.entries(RECIPES).filter(([, r]) => r.station === station && trade.includes(r.trade) && !(r.tool && LifeSkills.has(r.tool)))
+            .map(([id, r]) => `<div>${btn('make', id, r.name || item(r.makes)?.name || id, open && this.has(r.need))} <span style="opacity:.75">${cost(r.need)}${r.text ? ` (${r.text})` : ''}</span></div>`).join('');
+        const usable = held.filter(([k]) => GOODS[k]?.gives);
+        const gear = Object.values(RECIPES).filter((r) => r.makes && (ld?.items[r.makes] || 0) > 0).map((r) => r.makes);
+        const worn = new Set(Object.values(ld?.equipped || {}));
         this.panel.innerHTML = `<div style="letter-spacing:.14em">PACK AND BENCH <button data-act="close" style="float:right">×</button></div>`
             + `<div style="opacity:.8">${held.length ? held.map(([k, n]) => `${n} ${k}`).join(' · ') : 'You have gathered nothing yet. Seams, herbs and fallen redwoods lie beyond the barrier.'}</div>`
-            + `<hr style="border-color:#4a3b20"><b>Your trades</b><div style="opacity:.8">${['gathering', 'hunting', 'smithing', 'cooking', 'alchemy', 'trading'].map((t) => `${LifeSkills.TRADES[t].name}: ${LifeSkills.rankName(t)}`).join(' · ')}</div>`
-            + `<hr style="border-color:#4a3b20"><b>Your tools</b><div>${Object.entries(TOOLS).map(([id, t]) => LifeSkills.has(id) ? `<span style="margin-right:8px">${t.name} ✓</span>` : btn('buy', id, `Buy ${t.name.toLowerCase()} (${t.price}T)`, city && GameState.tallies >= t.price)).join('')}</div>`
-            + `<hr style="border-color:#4a3b20"><b>At your campfire</b>` + this.recipes('camp').map(([k, r]) => `<div>${btn('camp', k, r.name, this.has(r.need))} ${cost(r.need)} (${r.text})</div>`).join('')
-            + `<hr style="border-color:#4a3b20"><b>The smith${city ? '' : ' (in the Capital)'}</b>` + this.recipes('forge').filter(([, r]) => !(r.tool && LifeSkills.has(r.tool))).map(([id, r]) => `<div>${btn('forge', id, r.name || ItemAndMagicCatalog.getItemById(id)?.name || id, city && this.has(r.need))} ${cost(r.need)}</div>`).join('')
-            + `<hr style="border-color:#4a3b20"><b>The merchant${city ? '' : ' (in the Capital)'}</b><br>` + (held.filter(([k]) => GOODS[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${n * GOODS[k].price}T)`, city)).join('') || '<span style="opacity:.6">Nothing to sell.</span>');
+            + (usable.length ? `<div>${usable.map(([k, n]) => btn('use', k, `${GOODS[k].use} ${k} (${n})`, true)).join('')}</div>` : '')
+            + (gear.length ? head('Your gear') + ` <span style="opacity:.75">armour ${Math.round(LifeSkills.armour(ld))}</span>` + gear.map((id) => `<div>${btn('wear', id, worn.has(id) ? 'In use' : 'Use', !worn.has(id))} ${GRADES[LifeSkills.grade(id)][0]} ${item(id).name}</div>`).join('') : '')
+            + head('Your trades') + `<div style="opacity:.8">${['gathering', 'hunting', 'processing', 'smithing', 'cooking', 'alchemy', 'trading'].map((t) => `${LifeSkills.TRADES[t].name}: ${LifeSkills.rankName(t)}`).join(' · ')}</div>`
+            + head('Your tools') + `<div>${Object.entries(TOOLS).map(([id, t]) => LifeSkills.has(id) ? `<span style="margin-right:8px">${t.name} ✓</span>` : btn('buy', id, `Buy ${t.name.toLowerCase()} (${t.price}T)`, city && GameState.tallies >= t.price)).join('')}</div>`
+            + head('Work the raw stock') + list('camp', ['processing'], true) + list('forge', ['processing'], city)
+            + head('Cook') + list('camp', ['cooking'], true)
+            + head('Remedies') + list('camp', ['alchemy'], true)
+            + head(`The smith${city ? '' : ' (in the Capital)'}`) + list('forge', ['smithing'], city)
+            + head(`The merchant${city ? '' : ' (in the Capital)'}`) + '<br>' + (held.filter(([k]) => GOODS[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${n * GOODS[k].price}T)`, city)).join('') || '<span style="opacity:.6">Nothing to sell.</span>');
     }
 };
