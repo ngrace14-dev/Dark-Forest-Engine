@@ -105,7 +105,7 @@ const Coop = {
             } else if (kind === 'REWARD') {
                 GameState.tallies += m.tallies;
                 const bag = GameState.materials || (GameState.materials = {});
-                bag.pelt = (bag.pelt || 0) + m.pelt; bag.meat = (bag.meat || 0) + m.meat;
+                bag.pelt = (bag.pelt || 0) + LifeSkills.skin(m.pelt); bag.meat = (bag.meat || 0) + (m.meat ? LifeSkills.yield('hunting', m.meat) : 0);
                 if (m.pelt) LifeSkills.train('hunting', 1.5, 1);
                 BetaUI.toast(`${m.name} falls.`);
                 if (m.type !== 'threat') Woods.slain(m.type, m.which);

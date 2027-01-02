@@ -316,10 +316,11 @@ const Wolves = {
         w.isKO = true; w.echoReady = 40; w.hp = 0;
         GameState.tallies += w.alpha ? 9 : 3;
         const m = GameState.materials || (GameState.materials = {});
-        m.pelt = (m.pelt || 0) + 1; m.meat = (m.meat || 0) + 2;
+        const pelt = LifeSkills.skin(1), meat = LifeSkills.yield('hunting', 2);
+        m.pelt = (m.pelt || 0) + pelt; m.meat = (m.meat || 0) + meat;
         LifeSkills.train('hunting', 1.5, 1);
         Chronicle.note('slain', { name: w.name });
-        BetaUI.toast(`${w.name} falls. +1 pelt, +2 meat.`);
+        BetaUI.toast(`${w.name} falls. +${pelt} pelt, +${meat} meat.`);
         Woods.slain('wolf', this.packs.indexOf(w.pack));
         if (typeof Bears !== 'undefined') Bears.carrion(w.x, w.z);
         if (typeof WendigoLore !== 'undefined') WendigoLore.carrion(w.x, w.z);

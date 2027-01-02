@@ -12,12 +12,21 @@ const Bench = {
 
     forge(id) {
         const r = RECIPES[id], ld = ensurePlayerLoadout();
-        if (r?.station !== 'forge' || !ld || !this.inCity() || !this.has(r.need)) return false;
+        if (r?.station !== 'forge' || !ld || !this.inCity() || !this.has(r.need) || (r.tool && LifeSkills.has(r.tool))) return false;
         this.take(r.need);
-        ld.items[r.makes] = (ld.items[r.makes] || 0) + 1;
+        if (r.tool) (GameState.tools || (GameState.tools = {}))[r.tool] = true;
+        else ld.items[r.makes] = (ld.items[r.makes] || 0) + 1;
         LifeSkills.train(r.trade, 1.5, r.tier);
         SkillEngine.evolveInField('TOUGHNESS', 0.1);
-        BetaUI.toast(`The smith hands you a ${ItemAndMagicCatalog.getItemById(r.makes).name}.`);
+        BetaUI.toast(`The smith hands you a ${r.tool ? r.name.toLowerCase() : ItemAndMagicCatalog.getItemById(r.makes).name}.`);
+        return true;
+    },
+    buy(tool) {
+        const t = TOOLS[tool];
+        if (!t || !this.inCity() || LifeSkills.has(tool) || GameState.tallies < t.price) return false;
+        GameState.tallies -= t.price;
+        (GameState.tools || (GameState.tools = {}))[tool] = true;
+        BetaUI.toast(`You buy a ${t.name.toLowerCase()} for ${t.price} tallies.`);
         return true;
     },
     camp(key) {
@@ -70,8 +79,9 @@ const Bench = {
         this.panel.innerHTML = `<div style="letter-spacing:.14em">PACK AND BENCH <button data-act="close" style="float:right">×</button></div>`
             + `<div style="opacity:.8">${held.length ? held.map(([k, n]) => `${n} ${k}`).join(' · ') : 'You have gathered nothing yet. Seams, herbs and fallen redwoods lie beyond the barrier.'}</div>`
             + `<hr style="border-color:#4a3b20"><b>Your trades</b><div style="opacity:.8">${['gathering', 'hunting', 'smithing', 'cooking', 'alchemy', 'trading'].map((t) => `${LifeSkills.TRADES[t].name}: ${LifeSkills.rankName(t)}`).join(' · ')}</div>`
+            + `<hr style="border-color:#4a3b20"><b>Your tools</b><div>${Object.entries(TOOLS).map(([id, t]) => LifeSkills.has(id) ? `<span style="margin-right:8px">${t.name} ✓</span>` : btn('buy', id, `Buy ${t.name.toLowerCase()} (${t.price}T)`, city && GameState.tallies >= t.price)).join('')}</div>`
             + `<hr style="border-color:#4a3b20"><b>At your campfire</b>` + this.recipes('camp').map(([k, r]) => `<div>${btn('camp', k, r.name, this.has(r.need))} ${cost(r.need)} (${r.text})</div>`).join('')
-            + `<hr style="border-color:#4a3b20"><b>The smith${city ? '' : ' (in the Capital)'}</b>` + this.recipes('forge').map(([id, { need }]) => `<div>${btn('forge', id, ItemAndMagicCatalog.getItemById(id)?.name || id, city && this.has(need))} ${cost(need)}</div>`).join('')
+            + `<hr style="border-color:#4a3b20"><b>The smith${city ? '' : ' (in the Capital)'}</b>` + this.recipes('forge').filter(([, r]) => !(r.tool && LifeSkills.has(r.tool))).map(([id, r]) => `<div>${btn('forge', id, r.name || ItemAndMagicCatalog.getItemById(id)?.name || id, city && this.has(r.need))} ${cost(r.need)}</div>`).join('')
             + `<hr style="border-color:#4a3b20"><b>The merchant${city ? '' : ' (in the Capital)'}</b><br>` + (held.filter(([k]) => GOODS[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${n * GOODS[k].price}T)`, city)).join('') || '<span style="opacity:.6">Nothing to sell.</span>');
     }
 };

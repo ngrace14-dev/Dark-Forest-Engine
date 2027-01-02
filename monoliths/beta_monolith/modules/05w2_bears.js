@@ -71,10 +71,11 @@ const Bears = {
             this.mind(b).fell();
             GameState.tallies += 25;
             const m = GameState.materials || (GameState.materials = {});
-            m.pelt = (m.pelt || 0) + 3; m.meat = (m.meat || 0) + 8;
+            const pelt = LifeSkills.skin(3), meat = LifeSkills.yield('hunting', 8);
+            m.pelt = (m.pelt || 0) + pelt; m.meat = (m.meat || 0) + meat;
             LifeSkills.train('hunting', 4, 2);
             Chronicle.note('slain', { name: b.name });
-            BetaUI.toast('The bear goes down. +3 pelt, +8 meat.');
+            BetaUI.toast(`The bear goes down. +${pelt} pelt, +${meat} meat.`);
         } else if (b.state !== 'charge' && b.state !== 'maul') { b.bluffed = true; b.heat = 0; this.to(b, 'charge'); }
     },
     strike(x, z, heading, dmg) {

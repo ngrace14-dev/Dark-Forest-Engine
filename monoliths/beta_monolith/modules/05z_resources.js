@@ -2,11 +2,11 @@
 // rises, the node runs out and comes back after some days. Also the forest's undergrowth: ferns, stumps, logs, rocks.
 const Resources = {
     KINDS: {
-        iron: { name: 'Iron seam', model: 'env_ore_iron', give: 'iron ore', skill: 'TOUGHNESS', secs: 4.5, stock: 8, size: 1.7, regrow: 4, verb: 'Mining' },
-        copper: { name: 'Copper seam', model: 'env_ore_copper', give: 'copper ore', skill: 'TOUGHNESS', secs: 5.5, stock: 6, size: 1.6, regrow: 5, verb: 'Mining' },
-        stone: { name: 'Stone outcrop', model: 'env_stone_outcrop', give: 'stone', skill: 'TOUGHNESS', secs: 3, stock: 12, size: 1.9, regrow: 3, verb: 'Quarrying' },
-        wood: { name: 'Fallen redwood', model: 'env_fallen_log', give: 'timber', skill: 'TOUGHNESS', secs: 3.5, stock: 10, size: 3.4, regrow: 3, verb: 'Cutting' },
-        herb: { name: 'Herb bed', model: 'env_herb_patch', give: 'healing herbs', skill: 'SURVIVAL', secs: 2.5, stock: 4, size: 1.1, regrow: 2, verb: 'Gathering' }
+        iron: { name: 'Iron seam', model: 'env_ore_iron', give: 'iron ore', tool: 'pick', rare: 'silver ore', skill: 'TOUGHNESS', secs: 4.5, stock: 8, size: 1.7, regrow: 4, verb: 'Mining' },
+        copper: { name: 'Copper seam', model: 'env_ore_copper', give: 'copper ore', tool: 'pick', rare: 'silver ore', skill: 'TOUGHNESS', secs: 5.5, stock: 6, size: 1.6, regrow: 5, verb: 'Mining' },
+        stone: { name: 'Stone outcrop', model: 'env_stone_outcrop', give: 'stone', tool: 'pick', skill: 'TOUGHNESS', secs: 3, stock: 12, size: 1.9, regrow: 3, verb: 'Quarrying' },
+        wood: { name: 'Fallen redwood', model: 'env_fallen_log', give: 'timber', tool: 'hatchet', rare: 'heartwood', skill: 'TOUGHNESS', secs: 3.5, stock: 10, size: 3.4, regrow: 3, verb: 'Cutting' },
+        herb: { name: 'Herb bed', model: 'env_herb_patch', give: 'healing herbs', tool: 'sickle', rare: 'bloodroot', skill: 'SURVIVAL', secs: 2.5, stock: 4, size: 1.1, regrow: 2, verb: 'Gathering' }
     },
     SCENERY: [['env_fern_clump', 520, 1.5], ['env_stump_roots', 70, 2.6], ['env_fallen_log', 50, 3.6], ['env_stone_outcrop', 60, 2.0]],
     nodes: [], beds: [], at: null, job: null, models: {}, built: false, bar: null,
@@ -110,7 +110,8 @@ const Resources = {
         if (!n) return false;
         this.job = { n, t: 0, x: GameState.x, z: GameState.z, swing: 0 };
         GameState.heading = Math.atan2(n.x - GameState.x, n.z - GameState.z);
-        BetaUI.toast(`${this.KINDS[n.kind].verb} the ${this.KINDS[n.kind].name.toLowerCase()}. Move to stop.`);
+        const k = this.KINDS[n.kind];
+        BetaUI.toast(`${k.verb} the ${k.name.toLowerCase()}${LifeSkills.has(k.tool) ? '' : ` bare-handed (slow without a ${TOOLS[k.tool].name.toLowerCase()})`}. Move to stop.`);
         return true;
     },
     stop() { this.job = null; this.bar?.remove(); this.bar = null; },
@@ -128,7 +129,7 @@ const Resources = {
         GameState.x = j.x; GameState.z = j.z;
         if (pk?.pos) { pk.pos.x = j.x; pk.pos.z = j.z; }
         const skill = SkillEngine.getSkill(k.skill)?.points || 0;
-        j.t += dt * (1 + skill / 120);
+        j.t += dt * (1 + skill / 240) * LifeSkills.speed('gathering') * (LifeSkills.has(k.tool) ? 1 : TOOLS[k.tool].bare);
         j.swing -= dt;
         if (j.swing <= 0 && j.n.kind !== 'herb') { j.swing = 1.5; World3D.playerKinematics?.triggerAction?.(); BetaSFX.carve(); Hunters.noise(j.n.x, j.n.z, 35); World3D.triggerImpactVfx?.({ x: j.n.x, y: 0.8, z: j.n.z }, 6); }
         if (j.t >= k.secs) {
@@ -136,10 +137,17 @@ const Resources = {
             const took = GameState.harvest[j.n.id] || (GameState.harvest[j.n.id] = { n: 0, day: GameState.day });
             took.n++; took.day = GameState.day;
             const m = GameState.materials || (GameState.materials = {});
-            m[k.give] = (m[k.give] || 0) + 1;
+            const got = LifeSkills.yield('gathering');
+            m[k.give] = (m[k.give] || 0) + got;
+            // the deep woods give up their rarer things to a practised hand
+            let find = '';
+            if (k.rare && Math.hypot(j.n.x, j.n.z) > DEEP_WOODS && LifeSkills.rank('gathering') >= 1 && Math.random() < 0.06 * LifeSkills.rank('gathering')) {
+                m[k.rare] = (m[k.rare] || 0) + 1;
+                find = ` — and ${k.rare}!`;
+            }
             LifeSkills.train('gathering', 0.8, GOODS[k.give].tier);
             SkillEngine.evolveInField(k.skill, 0.3);
-            BetaUI.toast(`+1 ${k.give} (${m[k.give]} held)${this.left(j.n) <= 0 ? ' — worked out' : ''}`);
+            BetaUI.toast(`+${got} ${k.give} (${m[k.give]} held)${find}${this.left(j.n) <= 0 ? ' — worked out' : ''}`);
         }
         if (!this.bar) {
             this.bar = document.createElement('div');
