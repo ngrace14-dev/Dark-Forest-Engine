@@ -296,6 +296,10 @@
       "summary": "Snakes: serpenoid locomotion, follow-the-head body, coil and strike, venom"
     },
     {
+      "file": "05z0_goods.js",
+      "summary": "Goods, recipes and life skill ranks as data"
+    },
+    {
       "file": "05z_resources.js",
       "summary": "Farmable seams, herbs and timber; forest undergrowth"
     },

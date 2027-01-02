@@ -143,6 +143,8 @@ const FOLK_POEMS_11 = POEMS_RAW.map(line => {
 
 
 const SKILLS_RAW = [
+    'processor|Smelting, Sawing & Tanning|JOB|1|grim|PRACTICAL|',
+    'angler|River & Night-Water Fishing|JOB|1|mire|PRACTICAL|',
     'MELEE_ATT|Melee Attack Precision|CORE|1|dusken|COMBAT|',
     'MELEE_DEF|Melee Parry & Guard Defense|CORE|1|terminus|COMBAT|',
     'RANGED|Ranged Marksmanship & Ballistics|CORE|1|wraith|COMBAT|',

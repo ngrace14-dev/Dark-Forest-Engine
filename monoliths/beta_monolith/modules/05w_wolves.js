@@ -317,6 +317,7 @@ const Wolves = {
         GameState.tallies += w.alpha ? 9 : 3;
         const m = GameState.materials || (GameState.materials = {});
         m.pelt = (m.pelt || 0) + 1; m.meat = (m.meat || 0) + 2;
+        LifeSkills.train('hunting', 1.5, 1);
         Chronicle.note('slain', { name: w.name });
         BetaUI.toast(`${w.name} falls. +1 pelt, +2 meat.`);
         Woods.slain('wolf', this.packs.indexOf(w.pack));

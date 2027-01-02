@@ -122,7 +122,11 @@ const Resources = {
         const j = this.job;
         if (!j) return;
         const k = this.KINDS[j.n.kind];
-        if (Math.hypot(px - j.x, pz - j.z) > 0.7 || Vitals.out() || this.left(j.n) <= 0) return this.stop();
+        // walking off, dodging or being thrown clear stops the work; the swing's own lunge does not, so he is held to his spot
+        const pk = World3D?.playerKinematics?.state;
+        if (GameState._moving || pk?.dodge?.active || Math.hypot(px - j.x, pz - j.z) > 2.5 || Vitals.out() || this.left(j.n) <= 0) return this.stop();
+        GameState.x = j.x; GameState.z = j.z;
+        if (pk?.pos) { pk.pos.x = j.x; pk.pos.z = j.z; }
         const skill = SkillEngine.getSkill(k.skill)?.points || 0;
         j.t += dt * (1 + skill / 120);
         j.swing -= dt;
@@ -133,7 +137,8 @@ const Resources = {
             took.n++; took.day = GameState.day;
             const m = GameState.materials || (GameState.materials = {});
             m[k.give] = (m[k.give] || 0) + 1;
-            SkillEngine.evolveInField(k.skill, 0.8);
+            LifeSkills.train('gathering', 0.8, GOODS[k.give].tier);
+            SkillEngine.evolveInField(k.skill, 0.3);
             BetaUI.toast(`+1 ${k.give} (${m[k.give]} held)${this.left(j.n) <= 0 ? ' — worked out' : ''}`);
         }
         if (!this.bar) {

@@ -173,7 +173,7 @@ const OblivionMasterMenu = {
         const sf = GameState.skillFilter || 'ALL';
         const fRow = document.createElement('div');
         fRow.style.cssText = 'display:flex;gap:5px;flex-wrap:wrap;align-items:center;';
-        [['ALL', 'All 56 Disciplines'], ['CORE', 'Core Attributes (10)'], ['COMBAT', 'Combat Arts (12)'], ['JOB', 'Guild Careers (34)']].forEach(([k, l]) => {
+        [['ALL', 'All Disciplines'], ['CORE', 'Core Attributes'], ['COMBAT', 'Combat Arts'], ['JOB', 'Guild Careers']].forEach(([k, l]) => {
             const b = document.createElement('button');
             b.className = `btn-ui ${sf === k ? 'active' : ''}`;
             b.textContent = l;

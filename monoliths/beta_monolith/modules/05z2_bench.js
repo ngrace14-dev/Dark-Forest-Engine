@@ -1,16 +1,6 @@
 // What the gathering is for: forge common arms, cook, brew, and sell. Forging and selling need the Capital's smiths and
 // merchants; cooking and salves can be done at any campfire you make yourself. [-] opens it.
 const Bench = {
-    FORGE: [
-        ['arm_dagger', { 'iron ore': 2 }], ['arm_shortsword', { 'iron ore': 4, timber: 1 }], ['arm_axe', { 'iron ore': 4, timber: 2 }],
-        ['arm_spear', { 'iron ore': 3, timber: 4 }], ['arm_longsword', { 'iron ore': 6, timber: 2 }], ['arm_greatsword', { 'iron ore': 9, timber: 2 }],
-        ['arm_crossbow', { 'iron ore': 3, 'copper ore': 2, timber: 5 }]
-    ],
-    CAMP: {
-        roast: { name: 'Roast meat', need: { meat: 1, timber: 1 }, text: '+30 hunger, +15 warmth', fn: () => { GameState.hunger = Math.min(100, GameState.hunger + 30); GameState.warmth = Math.min(100, GameState.warmth + 15); } },
-        salve: { name: 'Herb salve', need: { 'healing herbs': 3 }, text: '+35 vitae', fn: () => { GameState.hp = Math.min(GameState.maxHp, GameState.hp + 35); GameState.venom = 0; } }
-    },
-    PRICE: { 'iron ore': 3, 'copper ore': 4, stone: 1, timber: 1, 'healing herbs': 2, pelt: 6, hide: 5, meat: 2 },
     panel: null,
 
     mats() { return GameState.materials || (GameState.materials = {}); },
@@ -18,29 +8,39 @@ const Bench = {
     has(need) { return Object.entries(need).every(([k, n]) => (this.mats()[k] || 0) >= n); },
     take(need) { for (const [k, n] of Object.entries(need)) this.mats()[k] -= n; },
 
+    recipes(station) { return Object.entries(RECIPES).filter(([, r]) => r.station === station); },
+
     forge(id) {
-        const recipe = this.FORGE.find((r) => r[0] === id), ld = ensurePlayerLoadout();
-        if (!recipe || !ld || !this.inCity() || !this.has(recipe[1])) return false;
-        this.take(recipe[1]);
-        ld.items[id] = (ld.items[id] || 0) + 1;
-        SkillEngine.evolveInField('TOUGHNESS', 0.3);
-        BetaUI.toast(`The smith hands you a ${ItemAndMagicCatalog.getItemById(id).name}.`);
+        const r = RECIPES[id], ld = ensurePlayerLoadout();
+        if (r?.station !== 'forge' || !ld || !this.inCity() || !this.has(r.need)) return false;
+        this.take(r.need);
+        ld.items[r.makes] = (ld.items[r.makes] || 0) + 1;
+        LifeSkills.train(r.trade, 1.5, r.tier);
+        SkillEngine.evolveInField('TOUGHNESS', 0.1);
+        BetaUI.toast(`The smith hands you a ${ItemAndMagicCatalog.getItemById(r.makes).name}.`);
         return true;
     },
     camp(key) {
-        const r = this.CAMP[key];
-        if (!r || !this.has(r.need) || Vitals.out()) return false;
-        this.take(r.need); r.fn();
-        SkillEngine.evolveInField('SURVIVAL', 0.4);
+        const r = RECIPES[key];
+        if (r?.station !== 'camp' || !this.has(r.need) || Vitals.out()) return false;
+        this.take(r.need);
+        const g = r.gives;
+        if (g.hunger) GameState.hunger = Math.min(100, GameState.hunger + g.hunger);
+        if (g.warmth) GameState.warmth = Math.min(100, GameState.warmth + g.warmth);
+        if (g.hp) GameState.hp = Math.min(GameState.maxHp, GameState.hp + g.hp);
+        if (g.cure) GameState.venom = 0;
+        LifeSkills.train(r.trade, 1, r.tier);
+        SkillEngine.evolveInField('SURVIVAL', 0.2);
         BetaUI.toast(`${r.name}: ${r.text}.`);
         return true;
     },
     sell(kind) {
         const n = this.mats()[kind] || 0;
-        if (!n || !this.inCity()) return 0;
-        const paid = n * this.PRICE[kind];
+        if (!n || !GOODS[kind] || !this.inCity()) return 0;
+        const paid = n * GOODS[kind].price;
         this.mats()[kind] = 0;
         GameState.tallies += paid;
+        LifeSkills.train('trading', Math.min(3, paid * 0.05), GOODS[kind].tier);
         BetaUI.toast(`Sold ${n} ${kind} for ${paid} tallies.`);
         return paid;
     },
@@ -69,8 +69,9 @@ const Bench = {
         const held = Object.entries(m).filter(([, n]) => n > 0);
         this.panel.innerHTML = `<div style="letter-spacing:.14em">PACK AND BENCH <button data-act="close" style="float:right">×</button></div>`
             + `<div style="opacity:.8">${held.length ? held.map(([k, n]) => `${n} ${k}`).join(' · ') : 'You have gathered nothing yet. Seams, herbs and fallen redwoods lie beyond the barrier.'}</div>`
-            + `<hr style="border-color:#4a3b20"><b>At your campfire</b>` + Object.entries(this.CAMP).map(([k, r]) => `<div>${btn('camp', k, r.name, this.has(r.need))} ${cost(r.need)} (${r.text})</div>`).join('')
-            + `<hr style="border-color:#4a3b20"><b>The smith${city ? '' : ' (in the Capital)'}</b>` + this.FORGE.map(([id, need]) => `<div>${btn('forge', id, ItemAndMagicCatalog.getItemById(id)?.name || id, city && this.has(need))} ${cost(need)}</div>`).join('')
-            + `<hr style="border-color:#4a3b20"><b>The merchant${city ? '' : ' (in the Capital)'}</b><br>` + (held.filter(([k]) => this.PRICE[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${n * this.PRICE[k]}T)`, city)).join('') || '<span style="opacity:.6">Nothing to sell.</span>');
+            + `<hr style="border-color:#4a3b20"><b>Your trades</b><div style="opacity:.8">${['gathering', 'hunting', 'smithing', 'cooking', 'alchemy', 'trading'].map((t) => `${LifeSkills.TRADES[t].name}: ${LifeSkills.rankName(t)}`).join(' · ')}</div>`
+            + `<hr style="border-color:#4a3b20"><b>At your campfire</b>` + this.recipes('camp').map(([k, r]) => `<div>${btn('camp', k, r.name, this.has(r.need))} ${cost(r.need)} (${r.text})</div>`).join('')
+            + `<hr style="border-color:#4a3b20"><b>The smith${city ? '' : ' (in the Capital)'}</b>` + this.recipes('forge').map(([id, { need }]) => `<div>${btn('forge', id, ItemAndMagicCatalog.getItemById(id)?.name || id, city && this.has(need))} ${cost(need)}</div>`).join('')
+            + `<hr style="border-color:#4a3b20"><b>The merchant${city ? '' : ' (in the Capital)'}</b><br>` + (held.filter(([k]) => GOODS[k]).map(([k, n]) => btn('sell', k, `Sell ${n} ${k} (${n * GOODS[k].price}T)`, city)).join('') || '<span style="opacity:.6">Nothing to sell.</span>');
     }
 };
