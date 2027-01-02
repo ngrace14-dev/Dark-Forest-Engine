@@ -116,7 +116,7 @@ const Stealth = {
         for (const a of WorldNodesSystem.actors) {
             if (a.isKO || a.containedIn || a.carriedBy === 'player' || a.actorCategory === 'HOSTILE_PREDATOR') continue;
             const dx = GameState.x - a.x, dz = GameState.z - a.z, d = Math.hypot(dx, dz);
-            if (d > 2.0) continue;
+            if (d > 1.4) continue;
             const m = this.mind(a);
             const behind = Math.cos(Math.atan2(dx, dz) - (a.heading || 0)) < -0.2;
             if (!behind || m.state === 'ALERT' || m.aware >= 0.6) continue;

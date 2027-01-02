@@ -431,7 +431,7 @@ function resolveBetaStrike(comboStep = 1) {
         else { BetaSFX.coin(); BetaUI.toast(`${hit.partial ? '🛡️ Glancing Hit on ' : 'Struck '}${hit.actor.name} (${Math.round(hit.actor.hp)}/${hit.actor.maxHp} HP)`); }
         return true;
     }
-    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, floraDmg, 8.5) : null;
+    const fHit = (typeof FloraSystem !== 'undefined' && FloraSystem.strikeNearest) ? FloraSystem.strikeNearest(GameState.x, GameState.z, floraDmg, Hitbox.reach() + 0.9) : null;
     if (fHit) {
         if (fHit.immune) { BetaUI.toast('Node Mercy i-Frame active!'); return true; }
         World3D?.triggerResourceHitJuice?.(fHit.node, fHit);
@@ -859,16 +859,21 @@ function stepSimulation(dt) {
             const fx = GameState.fxSettings || null;
             BetaSFX?.playSwing?.(activeCombo.step === 3 ? 0.80 : 1.02, !fx || (fx.enabled && fx.swipeEnabled));
         }
-        if (GameState._pendingStrikeHit && !GameState._pendingStrikeHit.fired) {
-            if (swing.impact) {
-                GameState._pendingStrikeHit.fired = true;
-                executeBetaStrikeHit(GameState._pendingStrikeHit.step);
+        const due = GameState._pendingStrikeHit;
+        if (due && !due.fired) {
+            if (!due.traced) { due.traced = true; Hitbox.begin(); }
+            // the wind-up cuts nothing; from there on the blow lands the moment the weapon meets a body
+            if (swing.time >= swing.duration * 0.22) {
+                Hitbox.trace();
+                if (Hitbox.touching()) { due.fired = true; Hitbox.during(() => executeBetaStrikeHit(due.step)); }
             }
+            // met nobody: what is left (timber, stone) is judged by plain reach, and bodies the edge never met are safe
+            if (!due.fired && swing.time >= swing.duration * 0.8) { due.fired = true; Hitbox.during(() => executeBetaStrikeHit(due.step)); }
         }
     } else if (GameState._pendingStrikeHit) {
         if (!GameState._pendingStrikeHit.fired) {
             GameState._pendingStrikeHit.fired = true;
-            executeBetaStrikeHit(GameState._pendingStrikeHit.step);
+            Hitbox.during(() => executeBetaStrikeHit(GameState._pendingStrikeHit.step));
         }
         GameState._pendingStrikeHit = null;
         GameState._lastComboStep = 0;

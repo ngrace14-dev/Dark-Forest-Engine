@@ -26,7 +26,7 @@ const Leafborn = {
     // the nearest one still standing
     get wild() { const d = (w) => Math.hypot(w.x - GameState.x, w.z - GameState.z) + (w.isKO ? 1e6 : 0); return this.wilds.length ? this.wilds.reduce((a, b) => d(b) < d(a) ? b : a) : null; },
     strike(x, z, heading, dmg) {
-        const w = this.foes().find((e) => Math.hypot(e.x - x, e.z - z) < 3.4 && Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.2);
+        const w = this.foes().find((e) => Hitbox.can(e, 'leaf', heading));
         if (!w) return null;
         this.hurt(w, dmg);
         return w;
@@ -233,10 +233,10 @@ const Leafborn = {
                 const breaks = w.plan === 'break';
                 w.slam = 9; w.ctrl.triggerSlam(2.05); w.act = { kind: 'slam', t: 0, hitAt: 1.05, end: 2.1, dmg: 20, reach: 4, breaks, plan: breaks ? 'break' : null };
                 if (breaks) { LeafHive.tell('break'); w.plan = 'plain'; }
-            } else if (d < 2.1) {
+            } else if (d < 1.7) {
                 if (w.rest <= 0 && this.free(w)) {
                     const feint = w.plan === 'feint';
-                    w.act = { kind: 'swipe', t: 0, hitAt: feint ? 1.05 : 0.55, end: feint ? 1.4 : 0.9, dmg: 14, reach: 2.5, feint, plan: w.plan === 'plain' ? null : w.plan };
+                    w.act = { kind: 'swipe', t: 0, hitAt: feint ? 1.05 : 0.55, end: feint ? 1.4 : 0.9, dmg: 14, reach: 2.0, feint, plan: w.plan === 'plain' ? null : w.plan };
                     if (feint) LeafHive.tell('feint');
                     w.plan = 'plain';
                 }

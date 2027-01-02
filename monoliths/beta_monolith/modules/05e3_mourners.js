@@ -180,7 +180,7 @@ const Mourners = {
 
     // the player's blow: only what is standing still in front of you can be broken
     strike(x, z, heading, dmg) {
-        const m = this.list.find((e) => Math.hypot(e.x - x, e.z - z) < 3.4 && Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.2);
+        const m = this.list.find((e) => Hitbox.can(e, 'mourner', heading));
         if (!m) return null;
         if (typeof Coop !== 'undefined' && Coop.guest?.()) Coop.blow('mourner', m.id, dmg);
         else this.hurt(m, dmg);

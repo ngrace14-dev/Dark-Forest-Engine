@@ -31,7 +31,8 @@ const HostileThreatsSystem = {
     },
 
     strikeNearestThreat(x, z, dmg = 38, opts = {}) {
-        const t = this.findNearestThreat(x, z, 8.0);
+        const t = this.threats.filter((e) => e.active && !e.isKO && e.hp > 0 && Hitbox.can(e, e.kind === 'WENDIGO' ? 'wendigo' : 'man'))
+            .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
         if (!t) return null;
         dmg = Feral.damage(dmg, t.actorCategory === 'MONSTER');
         if (Coop.guest()) {
@@ -127,7 +128,7 @@ const HostileThreatsSystem = {
             } else if (t.kind === 'CONTRACT_HUNTER') {
                 if (ContractHunterSystem.activeContract?.hunterStatus === 'AMBUSH_READY') {
                     tx = px; tz = pz; spd = 3.6;
-                    if (dPlayer < 2.2 && t.atkCooldown <= 0) {
+                    if (dPlayer < 1.7 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.2;
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(t)) {
                             events.push({ kind: 'THREAT_DODGED', threat: t, dmg: 0 });
@@ -165,7 +166,7 @@ const HostileThreatsSystem = {
                 }
             } else if (t.kind === 'HUNTSMAN') {
                 tx = px; tz = pz;
-                if (dPlayer < 2.4 && t.atkCooldown <= 0) {
+                if (dPlayer < 1.8 && t.atkCooldown <= 0) {
                     t.atkCooldown = 4.0;
                     const scorn = HuntsmanMantleSystem.inflictBeatdownAndScorn(GameState);
                     t.active = false;
@@ -178,9 +179,9 @@ const HostileThreatsSystem = {
                 if (hunt.after === 'player') {
                     const way = learned.steer(t, px, pz);
                     if (way) { tx = way.x; tz = way.z; spd = Math.max(spd, t.speed) * way.mul; }
-                    if (dPlayer < 3.4 && t.atkCooldown <= 0 && t.plan === 'feint' && !t.cocked) {
+                    if (dPlayer < 2.6 && t.atkCooldown <= 0 && t.plan === 'feint' && !t.cocked) {
                         t.cocked = true; t.atkCooldown = 0.8; learned.tell('feint');
-                    } else if (dPlayer < 3.4 && t.atkCooldown <= 0) {
+                    } else if (dPlayer < 2.6 && t.atkCooldown <= 0) {
                         t.atkCooldown = 2.4; t.cocked = false;
                         if (t.plan === 'break' && canAutoBlk) {
                             // straight through the guard it has learned

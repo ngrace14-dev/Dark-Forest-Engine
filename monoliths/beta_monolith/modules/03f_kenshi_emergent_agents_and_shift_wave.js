@@ -259,7 +259,7 @@ const NavigationAgendaSystem = {
                 if (dPlayer < 32 && !GameState.sensoryVoid && !GameState.down) {
                     tx = playerX; tz = playerZ; spd = a.speed || 3.8;
                     a.currentTask = 'Stalking Prey';
-                    if (dPlayer < 2.3 && a.tradeCooldown <= 0) {
+                    if (dPlayer < 1.7 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.4;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
@@ -300,7 +300,7 @@ const NavigationAgendaSystem = {
                     tx = watch.tx; tz = watch.tz; spd = (a.speed || 3.2) * (watch.chase ? 1 : watch.spd);
                     if (watch.face !== undefined) a.faceTo = watch.face;
                     a.currentTask = watch.chase ? 'Ambushing Traveler' : a.currentTask;
-                    if (watch.sees && !a.routed && dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                    if (watch.sees && !a.routed && dPlayer < 1.7 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {
@@ -341,7 +341,7 @@ const NavigationAgendaSystem = {
                     tx = watch.tx; tz = watch.tz; spd = watch.chase ? 3.4 : 2.8 * watch.spd;
                     if (watch.face !== undefined) a.faceTo = watch.face;
                     if (watch.chase) a.currentTask = 'Pursuing Criminal';
-                    if (watch.sees && !a.routed && dPlayer < 2.2 && a.tradeCooldown <= 0) {
+                    if (watch.sees && !a.routed && dPlayer < 1.7 && a.tradeCooldown <= 0) {
                         a.tradeCooldown = 2.5;
                         const canAutoBlk = Boolean(GameState.playerAutoBlock || (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.guardHold));
                         if (typeof AutoDodge !== 'undefined' && AutoDodge.try(a)) {

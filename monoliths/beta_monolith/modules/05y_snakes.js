@@ -299,7 +299,7 @@ const Snakes = {
 
     strike(x, z, heading, dmg) {
         // wound round you there is no missing it
-        const s = GameState.grip && !GameState.grip.isKO ? GameState.grip : this.list.filter((e) => !e.isKO && Math.hypot(e.x - x, e.z - z) < 3 && (e.state === 'lurk' || Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.1))[0];
+        const s = GameState.grip && !GameState.grip.isKO ? GameState.grip : this.list.filter((e) => !e.isKO && (Hitbox.can(e, 'snake', heading) || (e.state === 'lurk' && Hitbox.gap(e, 'snake', x, z) <= Hitbox.reach())))[0];
         if (!s) return null;
         this.hurt(s, dmg);
         return s;

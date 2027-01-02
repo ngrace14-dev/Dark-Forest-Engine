@@ -79,7 +79,7 @@ const Bears = {
         } else if (b.state !== 'charge' && b.state !== 'maul') { b.bluffed = true; b.heat = 0; this.to(b, 'charge'); }
     },
     strike(x, z, heading, dmg) {
-        const b = this.foes().find((e) => Math.hypot(e.x - x, e.z - z) < 3.8 && Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.2);
+        const b = this.foes().find((e) => Hitbox.can(e, 'bear', heading));
         if (!b) return null;
         this.hurt(b, dmg);
         World3D?.triggerImpactVfx?.({ x: b.x, y: 1.2, z: b.z }, dmg);
@@ -177,13 +177,13 @@ const Bears = {
             if (d > 3.2 && b.t < 2) go(px, pz, this.CHARGE);
             else if (fleeing) { b.heat = 0; this.to(b, 'charge'); }
             else if (b.t > 2.2) {
-                if (d < 2.5) this.to(b, 'maul');
+                if (d < 2.1) this.to(b, 'maul');
                 else { b.rest = 20; this.to(b, 'leave'); this.say(b, 'You held your ground. The bear breaks off.'); }
             }
         } else if (b.state === 'charge') {
             b.heat += dt;
             if (b.heat > this.BURST) { b.rest = 25; this.to(b, 'leave'); this.say(b, 'Blowing hard, the bear gives up the chase.'); }
-            else if (d < 2.5) this.to(b, 'maul');
+            else if (d < 2.1) this.to(b, 'maul');
             else {
                 const way = learned.steer(b, px, pz);
                 if (way) go(way.x, way.z, this.CHARGE * way.mul);
@@ -191,8 +191,10 @@ const Bears = {
             }
         } else if (b.state === 'maul') {
             face = Math.atan2(px - b.x, pz - b.z);
-            if (d > 3.4) { this.to(b, 'charge'); }
-            else if (b.swipe <= 0) {
+            // it closes until a paw can reach
+            if (d > 1.9 && d <= 2.9) go(px, pz, 2.5);
+            if (d > 2.9) { this.to(b, 'charge'); }
+            else if (b.swipe <= 0 && (b.cocked || d < 2.3)) {
                 // once it knows you slip aside, it rears and hangs there before it comes down
                 if (b.plan === 'feint' && !b.cocked) { b.cocked = true; b.swipe = 0.8; learned.tell('feint'); }
                 else { if (b.plan === 'break') learned.tell('break'); b.cocked = false; b.swipe = 2.4; this.maul(b); }

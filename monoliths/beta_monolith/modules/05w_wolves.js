@@ -296,7 +296,7 @@ const Wolves = {
     },
 
     strike(x, z, heading, dmg) {
-        const w = this.all().filter((e) => !e.isKO && Math.hypot(e.x - x, e.z - z) < 3.2 && Math.cos(Math.atan2(e.x - x, e.z - z) - heading) > 0.2)
+        const w = this.all().filter((e) => !e.isKO && Hitbox.can(e, 'wolf', heading))
             .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
         if (!w) return null;
         this.hurt(w, dmg);
@@ -446,7 +446,7 @@ const Wolves = {
                 else if (L.t < 0.85) {
                     if (!L.dir) L.dir = [dx / d, dz / d];
                     vx = L.dir[0]; vz = L.dir[1]; pace = 11;
-                    if (!L.bit && d < 1.7) { L.bit = true; this.bite(w); }
+                    if (!L.bit && d < 1.35) { L.bit = true; this.bite(w); }
                     if (d < 1.0) pace = 0;
                 } else { if (!L.bit && !Coop.target) mind.landed(L.plan, 'dodge'); w.lunge = null; w.rest = 2.2 + Math.random() * 1.8; }
             } else if (pack.state === 'flee') {
