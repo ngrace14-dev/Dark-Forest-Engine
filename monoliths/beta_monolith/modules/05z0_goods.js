@@ -13,6 +13,8 @@ const GOODS = {
     'silver ore': { tier: 3, weight: 2, price: 14 },
     heartwood: { tier: 3, weight: 2, price: 9 },
     bloodroot: { tier: 2, weight: 0.2, price: 8 },
+    // what a Mourner leaves: worked into a weapon, it makes the piece a grade better
+    rootwood: { tier: 3, weight: 1, price: 30 },
     // worked goods: worth more than what went into them
     'iron ingot': { tier: 1, weight: 2, price: 8 },
     'silver ingot': { tier: 3, weight: 2, price: 36 },

@@ -427,6 +427,7 @@ const Vitals = {
         Object.assign(GameState, { down: true, downTime: 0, hp: 0, _moving: false, _sprinting: false, vx: 0, vz: 0 });
         Chronicle.note('knockout', { by: GameState.lastFoe });
         BetaUI?.toast?.('You are knocked unconscious.');
+        if (typeof Spoils !== 'undefined') Spoils.robbed();
         SaveSystem?.save?.(true);
     },
 

@@ -300,6 +300,10 @@
       "summary": "Goods, recipes and life skill ranks as data"
     },
     {
+      "file": "05z3_spoils.js",
+      "summary": "Carry weight, robbery, bandit camps and what the beaten drop"
+    },
+    {
       "file": "05z_resources.js",
       "summary": "Farmable seams, herbs and timber; forest undergrowth"
     },

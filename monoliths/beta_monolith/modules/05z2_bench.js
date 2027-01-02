@@ -18,7 +18,10 @@ const Bench = {
         let said;
         if (r.tool) { (GameState.tools || (GameState.tools = {}))[r.tool] = true; said = `You have a ${r.name.toLowerCase()}.`; }
         else if (r.makes) {
-            const grade = LifeSkills.rollGrade(r.tier), held = (ld.items[r.makes] || 0) > 0;
+            let grade = LifeSkills.rollGrade(r.tier);
+            // rootwood in the haft
+            if (ItemAndMagicCatalog.getItemById(r.makes).slot === 'weapon' && this.mats().rootwood > 0 && grade < 3) { this.mats().rootwood--; grade++; }
+            const held = (ld.items[r.makes] || 0) > 0;
             const q = GameState.quality || (GameState.quality = {});
             // the best you have made is the one you keep to hand
             q[r.makes] = held ? Math.max(LifeSkills.grade(r.makes), grade) : grade;
@@ -42,6 +45,7 @@ const Bench = {
         return true;
     },
     use(name) { return LifeSkills.use(name); },
+    drop(name) { return Spoils.drop(name); },
     buy(tool) {
         const t = TOOLS[tool];
         if (!t || !this.inCity() || LifeSkills.has(tool) || GameState.tallies < t.price) return false;
@@ -106,6 +110,9 @@ const Bench = {
         const worn = new Set(Object.values(ld?.equipped || {}));
         this.panel.innerHTML = `<div style="letter-spacing:.14em">PACK AND BENCH <button data-act="close" style="float:right">×</button></div>`
             + `<div style="opacity:.8">${held.length ? held.map(([k, n]) => `${n} ${k}`).join(' · ') : 'You have gathered nothing yet. Seams, herbs and fallen redwoods lie beyond the barrier.'}</div>`
+            + `<div style="color:${Spoils.overloaded() ? '#ff8a6a' : 'inherit'}">Load ${Math.round(Spoils.load())} of ${Math.round(Spoils.capacity())} kg${Spoils.overloaded() ? ' — too heavy to run' : ''}</div>`
+            + (held.length ? `<div>${held.map(([k]) => btn('drop', k, `Drop ${k}`, true)).join('')}</div>` : '')
+            + Spoils.owed().map((t) => `<div style="color:#ffb46a">${t}</div>`).join('')
             + (usable.length ? `<div>${usable.map(([k, n]) => btn('use', k, `${GOODS[k].use} ${k} (${n})`, true)).join('')}</div>` : '')
             + (gear.length ? head('Your gear') + ` <span style="opacity:.75">armour ${Math.round(LifeSkills.armour(ld))}</span>` + gear.map((id) => `<div>${btn('wear', id, worn.has(id) ? 'In use' : 'Use', !worn.has(id))} ${GRADES[LifeSkills.grade(id)][0]} ${item(id).name}</div>`).join('') : '')
             + head('Your trades') + `<div style="opacity:.8">${['gathering', 'hunting', 'processing', 'smithing', 'cooking', 'alchemy', 'trading'].map((t) => `${LifeSkills.TRADES[t].name}: ${LifeSkills.rankName(t)}`).join(' · ')}</div>`

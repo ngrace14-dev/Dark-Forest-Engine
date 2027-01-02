@@ -518,6 +518,7 @@ function handleBetaInteract() {
     if (GuildHall.interact()) return;
     if (Feral.eat()) return;
     if (Woods.interact()) return;
+    if (typeof Spoils !== 'undefined' && Spoils.recover()) return;
     if (typeof Resources !== 'undefined' && Resources.start()) return;
     const cart = Fuel.cartAt(GameState.x, GameState.z);
     if (cart && Raid.open({ cart })) return;
@@ -840,6 +841,7 @@ function stepSimulation(dt) {
     if (typeof WendigoLore !== 'undefined') WendigoLore.step(dt);
     if (typeof Snakes !== 'undefined') Snakes.step(dt, GameState.x, GameState.z);
     if (typeof Resources !== 'undefined') Resources.step(dt, GameState.x, GameState.z);
+    if (typeof Spoils !== 'undefined') Spoils.step(dt);
 
     const activeCombo = (typeof World3D !== 'undefined' && World3D.playerKinematics?.state?.combo) ? World3D.playerKinematics.state.combo : null;
     const swing = typeof World3D !== 'undefined' ? World3D.playerKinematics?.getSwing?.() : null;
@@ -916,7 +918,7 @@ function stepSimulation(dt) {
         if (mag > 0 && swing && swing.impact && swing.time >= swing.duration * 0.55 && !(GameState._bufferedStrike > 0)
             && World3D.playerKinematics.cancelRecovery?.()) GameState._attackLockTimer = 0;
         const isSwinging = Boolean(World3D?.playerKinematics?.getSwing?.()) || (typeof DuelRing !== 'undefined' && DuelRing.active && DuelRing.player?.phase === 'strike');
-        const canSprint = mag > 0 && wantSprint && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
+        const canSprint = mag > 0 && wantSprint && !Spoils.overloaded() && !isSwinging && !GameState._staminaExhausted && (GameState.ward || 0) > 0;
         GameState._sprinting = canSprint;
         if (canSprint) spendStamina(18 * dt, 0.50);
         if (mag > 0) {
@@ -928,7 +930,7 @@ function stepSimulation(dt) {
             const cultMult = 1.0 + (Math.min(200, athPts) / 200) * 0.45;
             const buffMult = GameState.foundationFireTimer > 0 ? 1.55 : (GameState.speedBuffTimer > 0 ? 1.6 : (GameState.speedBuffMult || 1.0));
             // jog 3.6 m/s, sprint 6.6 m/s: the paces the characters are animated at
-            const spd = (sprint > 1 ? 6.6 : 3.6 * paceMult) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * (typeof Runecraft !== 'undefined' ? Runecraft.haste() : 1) * (GameState._crouched && !canSprint ? 0.55 : 1);
+            const spd = (sprint > 1 ? 6.6 : 3.6 * paceMult) * cultMult * buffMult * mobMult * swingMoveMult * Feral.speed() * Spoils.pace() * (typeof Runecraft !== 'undefined' ? Runecraft.haste() : 1) * (GameState._crouched && !canSprint ? 0.55 : 1);
             const targetHeading = Math.atan2(ix, iz);
             let hDiff = targetHeading - GameState.heading;
             while (hDiff > Math.PI) hDiff -= Math.PI * 2;

@@ -191,7 +191,9 @@ const Mourners = {
         m.hp -= dmg;
         if (m.hp > 0) return;
         this.remove(m);
-        BetaUI?.toast?.('The Mourner comes apart into dead roots.');
+        const bag = GameState.materials || (GameState.materials = {});
+        bag.rootwood = (bag.rootwood || 0) + 1;
+        BetaUI?.toast?.('The Mourner comes apart into dead roots. +1 rootwood.');
     },
 
     remove(m) {

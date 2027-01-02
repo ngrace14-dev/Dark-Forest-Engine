@@ -144,6 +144,8 @@ const NavigationAgendaSystem = {
         const a = WorldNodesSystem.getActor(actorId);
         if (!a) return { ok: false, msg: 'Actor missing.' };
         if (!a.isKO && !a.bound) return { ok: false, msg: `${a.name} is conscious! Knock them out [J] first to loot.` };
+        // stripping a highwayman is no crime
+        if (typeof Spoils !== 'undefined' && Spoils.isBandit(a)) return Spoils.loot(a);
         let lootedFuel = a.inventory?.fuelCrates || 0;
         let lootedRations = a.inventory?.rations || 0;
         const lootedTallies = a.baseTallyReserve || 0;
@@ -292,7 +294,7 @@ const NavigationAgendaSystem = {
                 }
             } else if (a.actorCategory === 'HOSTILE_BANDIT') {
                 const dPlayer = Math.hypot(playerX - a.x, playerZ - a.z);
-                const watch = typeof Stealth !== 'undefined' && !GameState.sensoryVoid && !GameState.down && dPlayer < 45 ? Stealth.step(a, dt, playerX, playerZ, true) : null;
+                const watch = typeof Stealth !== 'undefined' && !GameState.sensoryVoid && !GameState.down && !(a.sated > 0) && dPlayer < 45 ? Stealth.step(a, dt, playerX, playerZ, true) : null;
                 if (watch) {
                     tx = watch.tx; tz = watch.tz; spd = (a.speed || 3.2) * (watch.chase ? 1 : watch.spd);
                     if (watch.face !== undefined) a.faceTo = watch.face;

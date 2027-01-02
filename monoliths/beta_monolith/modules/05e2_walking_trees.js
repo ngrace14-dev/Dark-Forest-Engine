@@ -180,6 +180,7 @@ const WalkingTrees = {
             if (then < Math.min(this.GAP, now)) return false;
         }
         const things = (typeof Resources !== 'undefined' ? Resources.nodes : []).concat(typeof ForestDressing !== 'undefined' ? ForestDressing.obstacles() : []);
+        if (typeof Spoils !== 'undefined' && Object.values(Spoils.CAMPS).some((c) => Math.hypot(c.x - x, c.z - z) < t.r + 9)) return false;
         return !things.some((n) => Math.hypot(n.x - x, n.z - z) < t.r + (n.r || 1) + 0.5);
     },
 

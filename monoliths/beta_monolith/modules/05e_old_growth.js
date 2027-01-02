@@ -125,6 +125,8 @@ const OldGrowth = {
         // anything the player has to walk up to keeps a clearing: seams, herb beds, a lost forager's satchel
         if (typeof Resources !== 'undefined') Resources.plan();
         const keep = (typeof Resources !== 'undefined' ? Resources.nodes : []).concat((GameState.woods?.taken || []).filter((q) => q.type === 'lost'));
+        // a camp is a clearing you can see into
+        const camps = typeof Spoils !== 'undefined' ? Object.values(Spoils.CAMPS) : [];
         for (let i = ci - span; i <= ci + span; i++) {
             for (let j = cj - span; j <= cj + span; j++) {
                 const x = i * c + (this.hash(i, j, 1) - 0.5) * c * 0.75;
@@ -136,6 +138,7 @@ const OldGrowth = {
                 const level = d < close ? 'near' : 'far';
                 const r = height * this.kinds[k].root;
                 if (keep.some((n) => Math.hypot(n.x - x, n.z - z) < r + 1.5)) continue;
+                if (camps.some((n) => Math.hypot(n.x - x, n.z - z) < r + 9)) continue;
                 const y = (world.sampleGroundHeight ? world.sampleGroundHeight(x, z) : 0) - 0.3;
                 const key = `${i},${j}`, [dx, dz] = GameState.walkers?.[key] || [0, 0];
                 const tree = { x: x + dx, z: z + dz, hx: x, hz: z, r, key, height, kind: k, level, turn: this.hash(i, j, 6) * Math.PI * 2 };

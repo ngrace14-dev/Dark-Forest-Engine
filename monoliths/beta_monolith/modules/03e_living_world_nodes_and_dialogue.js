@@ -575,7 +575,7 @@ const DialogueRegistry = {
             this.currentRawLine = `[sad]${this.currentLine}`;
             opts.push({ label: 'PICK UP / CARRY (KENSHI LAW)', fn: () => { const r = WorldNodesSystem.pickUpActor(actor.id); this.close(); BetaUI.toast(r.ok ? `Carrying ${r.actor.name} — take to a Cage [E] or Drop/Bind [R]` : r.reason); } });
             if (typeof NavigationAgendaSystem !== 'undefined') {
-                opts.push({ label: `LOOT INVENTORY (${actor.inventory?.fuelCrates || 0} Fuel, ${actor.baseTallyReserve || 0}T)`, fn: () => { const r = NavigationAgendaSystem.lootActor(actor.id); this.close(); BetaUI.toast(r.msg); } });
+                opts.push({ label: typeof Spoils !== 'undefined' && Spoils.isBandit(actor) ? 'TAKE WHAT HE CARRIES' : `LOOT INVENTORY (${actor.inventory?.fuelCrates || 0} Fuel, ${actor.baseTallyReserve || 0}T)`, fn: () => { const r = NavigationAgendaSystem.lootActor(actor.id); this.close(); BetaUI.toast(r.msg); } });
             }
             opts.push({ label: 'LEAVE ON GROUND', fn: () => this.close() });
             this.currentOptions = opts;
